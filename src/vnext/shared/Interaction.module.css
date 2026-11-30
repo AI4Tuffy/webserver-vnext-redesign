@@ -35,7 +35,6 @@
 .actionButton:focus-visible {
   outline: 2px solid var(--yn-color-focus);
   outline-offset: 2px;
-  box-shadow: var(--yn-shadow-focus);
 }
 
 .actionButton[aria-busy='true'] {
@@ -43,7 +42,7 @@
   opacity: 0.85;
 }
 
-.actionButton > svg {
+.actionButton > :global(.lucide) {
   flex-shrink: 0;
 }
 
@@ -101,6 +100,11 @@
 .actionButton_danger {
   background: var(--yn-color-danger-soft);
   color: var(--yn-color-danger);
+}
+
+.actionButton_danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--yn-color-danger) 45%, var(--yn-color-border));
+  background: color-mix(in srgb, var(--yn-color-danger) 12%, var(--yn-color-danger-soft));
 }
 
 .actionButton_ghost {

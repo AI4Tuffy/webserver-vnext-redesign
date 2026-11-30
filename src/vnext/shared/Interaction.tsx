@@ -15,7 +15,7 @@ const drawerCloseFallbackMs = 1000
 let bodyScrollLockCount = 0
 let bodyOverflowBeforeLock = ''
 
-function acquireBodyScrollLock() {
+export function acquireBodyScrollLock() {
   if (bodyScrollLockCount === 0) {
     bodyOverflowBeforeLock = document.body.style.overflow
     document.body.style.overflow = 'hidden'

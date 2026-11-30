@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { IconButton } from './Toolbar'
 import styles from './ToolbarDisclosure.module.css'
 
-/** Group adjacent disclosure buttons under a common end-aligned popover anchor. */
+/** Keep related toolbar controls together while each panel opens from its own trigger. */
 export function ToolbarDisclosureGroup({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={className ? `${styles.group} ${className}` : styles.group}>{children}</div>
 }
@@ -12,6 +12,7 @@ export function ToolbarDisclosure({
   icon,
   heading,
   detail,
+  headingLayout = 'stacked',
   indicator = false,
   wide = false,
   onOpen,
@@ -21,6 +22,7 @@ export function ToolbarDisclosure({
   icon: ReactNode
   heading?: string
   detail?: string
+  headingLayout?: 'stacked' | 'inline'
   indicator?: boolean
   wide?: boolean
   onOpen?: () => void
@@ -77,7 +79,7 @@ export function ToolbarDisclosure({
       </IconButton>
       <div className={styles.panel} data-wide={wide || undefined} hidden={!open} id={id}>
         {heading && (
-          <div className={styles.heading}>
+          <div className={styles.heading} data-inline={headingLayout === 'inline' || undefined}>
             <strong>{heading}</strong>
             {detail && <span className={styles.detail}>{detail}</span>}
           </div>
