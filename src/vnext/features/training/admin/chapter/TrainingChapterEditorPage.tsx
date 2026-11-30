@@ -4,11 +4,12 @@ import { useNavigate, useParams } from 'react-router'
 import { TrainingArticleContentType, TrainingCourseChapterEditModel, TrainingCourseVideoProvider } from '@Api'
 import { FileField, SelectField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
+import { EditorActionBar, EditorSection } from '../../../../shared/Layout'
 import { MarkdownContent } from '../../../../shared/MarkdownContent'
-import { DataState, StatusPill } from '../../../../shared/Primitives'
+import { SectionHeader, DataState, StatusPill } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
-import { EditorActionBar, EditorSection, TrainingEditorShell } from '../TrainingEditorShell'
+import { TrainingEditorShell } from '../TrainingEditorShell'
 import {
   trainingAdminApi,
   uploadTrainingAsset,
@@ -164,7 +165,6 @@ export function TrainingChapterEditorPage() {
 
   return (
     <TrainingEditorShell
-      eyebrow="CHAPTER WORKSPACE"
       meta={
         <StatusPill tone={draft.isPublished ? 'success' : 'warning'}>
           {draft.isPublished ? '发布后可见' : '教师草稿'}
@@ -188,6 +188,7 @@ export function TrainingChapterEditorPage() {
                   value={draft.title}
                 />
                 <TextAreaField
+                  className={styles.source}
                   label="章节摘要"
                   maxLength={512}
                   onValueChange={(value) => updateDraftField('summary', value)}
@@ -242,6 +243,7 @@ export function TrainingChapterEditorPage() {
                   <option value={TrainingArticleContentType.Html}>HTML</option>
                 </SelectField>
                 <TextAreaField
+                  className={styles.source}
                   label="章节内容"
                   onValueChange={(value) => updateDraftField('content', value)}
                   placeholder="# 本章目标"
@@ -346,11 +348,7 @@ export function TrainingChapterEditorPage() {
           </div>
 
           <aside className={styles.previewColumn}>
-            <header>
-              <span>LIVE PREVIEW</span>
-              <h2>{draft.title || '未命名章节'}</h2>
-              {draft.summary ? <p>{draft.summary}</p> : null}
-            </header>
+            <SectionHeader title={draft.title || '未命名章节'} description={draft.summary} />
             <MarkdownContent source={draft.content || '暂无章节内容。'} />
           </aside>
         </div>
@@ -360,7 +358,7 @@ export function TrainingChapterEditorPage() {
             <div className={styles.deleteRow}>
               <div>
                 <strong>删除当前章节</strong>
-                <p>已有学习记录或关联内容时可能无法删除。</p>
+                <p className={styles.dangerCopy}>已有学习记录或关联内容时可能无法删除。</p>
               </div>
               <ActionButton icon={<Trash2 size={16} />} onClick={() => setDeleteOpen(true)} tone="danger" type="button">
                 删除章节
@@ -378,7 +376,6 @@ export function TrainingChapterEditorPage() {
 
       <VNextDialog
         description="该操作不可撤销。建议先将章节设为未发布，确认不再使用后再删除。"
-        eyebrow="DANGER ZONE"
         footer={
           <>
             <ActionButton onClick={() => setDeleteOpen(false)} type="button">

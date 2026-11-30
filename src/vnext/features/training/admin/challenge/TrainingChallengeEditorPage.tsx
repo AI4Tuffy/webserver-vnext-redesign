@@ -12,12 +12,13 @@ import {
 } from '@Api'
 import { FileField, SelectField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
+import { EditorActionBar, EditorSection } from '../../../../shared/Layout'
 import { MarkdownContent } from '../../../../shared/MarkdownContent'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { runtimeTemplateAvailable } from '../../../challenge-runtime/imageTemplateCapabilities'
-import { EditorActionBar, EditorSection, TrainingEditorShell } from '../TrainingEditorShell'
+import { TrainingEditorShell } from '../TrainingEditorShell'
 import {
   trainingAdminApi,
   uploadTrainingAsset,
@@ -163,7 +164,6 @@ export function TrainingChallengeEditorPage() {
 
   return (
     <TrainingEditorShell
-      eyebrow="COURSE CHALLENGE"
       meta={detail?.hasSubmittedAnswers ? <StatusPill tone="warning">已有学员提交记录</StatusPill> : null}
       title={editing ? '编辑课程题目' : '创建课程题目'}
     >
@@ -233,13 +233,14 @@ export function TrainingChallengeEditorPage() {
         <EditorSection description="支持 Markdown。" title="题目内容">
           <div className={styles.markdownGrid}>
             <TextAreaField
+              className={styles.source}
               label="题目说明 Markdown"
               onValueChange={(value) => updateDraftField('content', value)}
               rows={22}
               value={draft.content}
             />
             <article className={styles.preview}>
-              <header>实时预览</header>
+              <header className={styles.previewTitle}>实时预览</header>
               <MarkdownContent source={draft.content || '暂无题目说明。'} />
             </article>
           </div>

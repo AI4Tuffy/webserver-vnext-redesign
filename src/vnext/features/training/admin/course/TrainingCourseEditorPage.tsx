@@ -4,13 +4,14 @@ import { useNavigate, useParams } from 'react-router'
 import { TrainingCourseEditModel, TrainingCourseEnrollmentPolicy, TrainingCourseStatus } from '@Api'
 import { FileField, SelectField, TextAreaField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
+import { EditorActionBar, EditorSection } from '../../../../shared/Layout'
 import { MarkdownContent } from '../../../../shared/MarkdownContent'
 import { DataState, PosterImage, StatusPill } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { useCurrentAccount } from '../../../account/useCurrentAccount'
 import { courseStatusLabel, courseStatusTone } from '../../training'
-import { EditorActionBar, EditorSection, TrainingEditorShell } from '../TrainingEditorShell'
+import { TrainingEditorShell } from '../TrainingEditorShell'
 import { trainingAdminApi, uploadTrainingAsset, useTrainingAdminCourse } from '../trainingAdminApi'
 import styles from './TrainingCourseEditorPage.module.css'
 
@@ -185,7 +186,6 @@ export function TrainingCourseEditorPage() {
         ) : null
       }
       description="保存课程后，可在课程详情中添加教学内容。"
-      eyebrow="COURSE WORKSPACE"
       meta={course ? <StatusPill tone={courseStatusTone(course)}>{courseStatusLabel(course)}</StatusPill> : null}
       title={editing ? '编辑课程' : '创建课程'}
     >
@@ -241,6 +241,7 @@ export function TrainingCourseEditorPage() {
             />
             <div className={styles.markdownGrid}>
               <TextAreaField
+                className={styles.source}
                 label="课程介绍 Markdown"
                 onValueChange={(value) => updateDraftField('description', value)}
                 placeholder="## 课程目标"
@@ -248,7 +249,7 @@ export function TrainingCourseEditorPage() {
                 value={draft.description}
               />
               <article className={styles.preview}>
-                <header>实时预览</header>
+                <header className={styles.previewTitle}>实时预览</header>
                 <MarkdownContent source={draft.description || '暂无课程介绍。'} />
               </article>
             </div>
@@ -283,9 +284,9 @@ export function TrainingCourseEditorPage() {
             <div className={styles.dangerRow}>
               <div>
                 <strong>归档或删除课程</strong>
-                <p>归档保留全部教学数据；删除不可撤销，并可能受到已有学习记录限制。</p>
+                <p className={styles.dangerCopy}>归档保留全部教学数据；删除不可撤销，并可能受到已有学习记录限制。</p>
               </div>
-              <div>
+              <div className={styles.dangerActions}>
                 {course.status !== TrainingCourseStatus.Archived ? (
                   <ActionButton
                     disabled={changingStatus}
@@ -322,7 +323,6 @@ export function TrainingCourseEditorPage() {
 
       <VNextDialog
         description="课程及其章节、资源、题目和学习配置将被删除。已有学习记录时可能无法删除。"
-        eyebrow="DANGER ZONE"
         footer={
           <>
             <ActionButton onClick={() => setDeleteOpen(false)} type="button">

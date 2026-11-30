@@ -1,15 +1,4 @@
-import {
-  ArrowRight,
-  BookOpen,
-  Check,
-  Clock3,
-  GraduationCap,
-  Pencil,
-  Plus,
-  Send,
-  UserRound,
-  UsersRound,
-} from 'lucide-react'
+import { BookOpen, Pencil, Plus, Send } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import {
@@ -18,18 +7,18 @@ import {
   TrainingCourseProgressStatus,
   TrainingCourseStatus,
 } from '@Api'
-import { ActionButton, InlineFeedback, VNextDialog } from '../../../shared/Interaction'
+import { HairlineItem, HairlineList } from '../../../shared/DataView'
+import { TextAreaField } from '../../../shared/FormControls'
+import { ActionButton, ActionLink, InlineFeedback, VNextDialog } from '../../../shared/Interaction'
+import { PageShell } from '../../../shared/Layout'
 import { MarkdownContent } from '../../../shared/MarkdownContent'
-import { DataState, PosterImage, StatusPill } from '../../../shared/Primitives'
+import { DataState, PageHeader, PosterImage, SectionHeader, StatusPill } from '../../../shared/Primitives'
+import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
+import { SpecStrip, SpecItem, ResourceMeter } from '../../../shared/SpecStrip'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { trainingLearnerApi, useTrainingCourseDetail } from '../api/trainingLearnerApi'
-import {
-  courseProgress,
-  courseStatusLabel,
-  courseStatusTone,
-  formatTrainingDate,
-} from '../training'
+import { courseProgress, courseStatusLabel, courseStatusTone, formatTrainingDate } from '../training'
 import styles from './TrainingCoursePage.module.css'
 import { CourseChallengesPanel } from './management/CourseChallengesPanel'
 import { CourseEnvironmentPanel } from './management/CourseEnvironmentPanel'
@@ -117,7 +106,10 @@ export function TrainingCoursePage() {
     [course?.resources]
   )
   const progress = course ? courseProgress(course) : { completed: 0, total: 0, percent: 0 }
-  const firstChapter = chapters[0]
+  const firstChapter =
+    chapters.find((chapter) => chapter.progressStatus === TrainingCourseProgressStatus.Learning) ??
+    chapters.find((chapter) => chapter.progressStatus !== TrainingCourseProgressStatus.Completed) ??
+    chapters[0]
 
   const setTab = (tab: CourseTab) => {
     const next = new URLSearchParams(searchParams)
@@ -159,68 +151,107 @@ export function TrainingCoursePage() {
   }
 
   if (!validId) return <DataState description="课程编号不是有效数字。" title="课程参数错误" />
-  if (!course && !courseRequest.error)
-    return <DataState loading title="课程加载中" />
+  if (!course && !courseRequest.error) return <DataState loading title="课程加载中" />
   if (!course) return <DataState description="课程不存在，或当前账户没有查看权限。" title="无法打开课程" />
 
   const enrollmentAction = (() => {
     if (course.canEdit || course.enrollmentStatus === TrainingCourseEnrollmentStatus.Approved || course.canLearn) {
       return firstChapter ? (
-        <Link className={styles.primaryLink} to={`/training/courses/${id}/chapters/${firstChapter.id}`}>
-          <BookOpen size={17} />
+        <ActionLink
+          icon={<BookOpen size={17} />}
+          shape="pill"
+          tone="primary"
+          to={`/training/courses/${id}/chapters/${firstChapter.id}`}
+        >
           {progress.percent > 0 ? '继续学习' : '开始学习'}
-          <ArrowRight size={17} />
-        </Link>
+        </ActionLink>
       ) : null
     }
     if (course.enrollmentStatus === TrainingCourseEnrollmentStatus.Pending) {
       return (
-        <ActionButton disabled={submitting} onClick={() => cancelEnrollment()} type="button">
+        <ActionButton shape="pill" disabled={submitting} onClick={() => cancelEnrollment()} type="button">
           {submitting ? '正在撤回' : '撤回申请'}
         </ActionButton>
       )
     }
     return (
-      <ActionButton icon={<Send size={17} />} onClick={() => setEnrollOpen(true)} tone="primary" type="button">
+      <ActionButton
+        shape="pill"
+        icon={<Send size={17} />}
+        onClick={() => setEnrollOpen(true)}
+        tone="primary"
+        type="button"
+      >
         {course.enrollmentStatus === TrainingCourseEnrollmentStatus.Rejected ? '重新申请' : '申请报名'}
       </ActionButton>
     )
   })()
 
   return (
-    <div className={styles.page}>
-      <section className={styles.hero}>
-        <div className={styles.poster}>
-          <PosterImage alt={`${course.title || '课程'}课程海报`} seed={id} src={course.coverUrl} tone="blue" />
+    <PageShell className={styles.page}>
+      <PageHeader
+        title={course.title || `课程 ${id}`}
+        description={course.summary}
+        illustration={
+          <PosterImage
+            key={course.coverUrl}
+            alt={`${course.title || '课程'}封面`}
+            seed={id}
+            src={course.coverUrl}
+            tone="blue"
+          />
+        }
+        actions={
+          <>
+            {enrollmentAction}
+            {course.canEdit && (
+              <ActionLink shape="pill" icon={<Pencil size={16} />} to={`/training/courses/${id}/edit`}>
+                编辑课程
+              </ActionLink>
+            )}
+          </>
+        }
+      />
+      <div className={styles.ribbon}>
+        <div className={styles.badges}>
+          <StatusPill tone={courseStatusTone(course)}>{courseStatusLabel(course)}</StatusPill>
+          <StatusPill tone={course.status === TrainingCourseStatus.Draft ? 'warning' : 'neutral'}>
+            {course.status === TrainingCourseStatus.Published
+              ? '已发布'
+              : course.status === TrainingCourseStatus.Archived
+                ? '已归档'
+                : '草稿'}
+          </StatusPill>
+          {course.tags?.map((tag) => (
+            <StatusPill key={tag}>{tag}</StatusPill>
+          ))}
         </div>
-        <div className={styles.heroBody}>
-          <div className={styles.heroStatus}>
-            <StatusPill tone={courseStatusTone(course)}>{courseStatusLabel(course)}</StatusPill>
-            <StatusPill tone={course.status === TrainingCourseStatus.Published ? 'success' : 'warning'}>
-              {course.status === TrainingCourseStatus.Published
-                ? '已发布'
-                : course.status === TrainingCourseStatus.Archived
-                  ? '已归档'
-                  : '草稿'}
-            </StatusPill>
-          </div>
-          <h1>{course.title || `课程 ${id}`}</h1>
-          <p>{course.summary || '课程简介尚未填写。'}</p>
-          <div className={styles.tags}>
-            {(course.tags ?? []).map((tag) => (
-              <StatusPill key={tag}>{tag}</StatusPill>
-            ))}
-          </div>
-          <div className={styles.heroMeta}>
-            <span>
-              <UserRound size={16} />
-              任课教师：
-              {(course.teachers ?? []).length
-                ? course.teachers?.map((teacher, index) => (
-                    <span key={teacher.teacherId || teacher.userName}>
-                      {index > 0 ? '、' : ''}
+        <div className={styles.progress}>
+          <ResourceMeter
+            tone="ink"
+            label="我的学习进度"
+            value={progress.completed}
+            max={progress.total}
+            detail={`${progress.percent}%`}
+          />
+        </div>
+      </div>
+      <SpecStrip>
+        <SpecItem label="章节" value={course.chapterCount ?? chapters.length} />
+        <SpecItem label="参考学时" value="未提供" />
+        <SpecItem label="学员" value={course.enrollmentCount ?? 0} />
+        <SpecItem
+          label="任课教师"
+          value={
+            <span className={styles.byline}>
+              {course.teachers?.length
+                ? course.teachers.map((teacher, index) => (
+                    <span key={teacher.teacherId || index}>
+                      {index > 0 && '、'}
                       {teacher.teacherId ? (
-                        <Link to={`/users/${teacher.teacherId}`}>{teacher.realName || teacher.userName}</Link>
+                        <Link className={styles.textLink} to={`/users/${teacher.teacherId}`}>
+                          {teacher.realName || teacher.userName}
+                        </Link>
                       ) : (
                         teacher.realName || teacher.userName
                       )}
@@ -228,34 +259,9 @@ export function TrainingCoursePage() {
                   ))
                 : '暂未指定教师'}
             </span>
-            <span>
-              <UsersRound size={16} />
-              {course.enrollmentCount ?? 0} 名学员
-            </span>
-            <span>
-              <BookOpen size={16} />
-              {course.chapterCount ?? 0} 个章节
-            </span>
-          </div>
-          <div className={styles.heroProgress}>
-            <div>
-              <span>我的学习进度</span>
-              <strong>{progress.percent}%</strong>
-            </div>
-            <progress aria-label="课程学习进度" max={100} value={progress.percent} />
-          </div>
-          <div className={styles.heroActions}>
-            {course.canEdit ? (
-              <Link className={styles.secondaryLink} to={`/training/courses/${id}/edit`}>
-                <Pencil size={16} />
-                编辑课程
-              </Link>
-            ) : null}
-            {enrollmentAction}
-          </div>
-        </div>
-      </section>
-
+          }
+        />
+      </SpecStrip>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       {course.enrollmentStatus === TrainingCourseEnrollmentStatus.Rejected ? (
         <InlineFeedback tone="danger">上次报名未通过，可以修改申请理由后重新提交。</InlineFeedback>
@@ -264,10 +270,11 @@ export function TrainingCoursePage() {
         <InlineFeedback>当前只能查看课程介绍和资源摘要。报名审核通过后将开放章节与学习状态。</InlineFeedback>
       ) : null}
 
-      <nav aria-label="课程内容" className={styles.tabs}>
+      <SegmentedControl as="nav" aria-label="课程内容" activeKey={activeTab} className={styles.tabs} size="sm">
         {availableTabs.map((tab) => (
           <button
-            className={activeTab === tab ? styles.tabActive : styles.tab}
+            className={segmentedItemClassName}
+            aria-current={activeTab === tab ? 'page' : undefined}
             key={tab}
             onClick={() => setTab(tab)}
             type="button"
@@ -275,101 +282,91 @@ export function TrainingCoursePage() {
             {tabLabels[tab]}
           </button>
         ))}
-      </nav>
+      </SegmentedControl>
 
       <div className={styles.tabContent}>
-        {activeTab === 'about' ? (
-          <div className={styles.aboutLayout}>
-            <article className={styles.article}>
-              <header>
-                <span>ABOUT THIS COURSE</span>
-                <h2>课程介绍</h2>
-              </header>
+        {activeTab === 'about' && (
+          <div className={styles.about}>
+            <article className={styles.reading}>
+              <SectionHeader title="课程介绍" />
               <MarkdownContent source={course.description || course.summary || '课程介绍尚未填写。'} />
             </article>
-            <aside className={styles.courseFacts}>
-              <div>
-                <strong>{course.chapterCount ?? 0}</strong>
-                <span>章节</span>
-              </div>
-              <div>
-                <strong>{course.challenges?.length ?? 0}</strong>
-                <span>实验</span>
-              </div>
-              <div>
-                <strong>{chapters.filter((chapter) => chapter.theoryPaper?.isPublished).length}</strong>
-                <span>理论练习</span>
-              </div>
-              <div>
-                <strong>{course.resourceCount ?? resources.length}</strong>
-                <span>资源</span>
-              </div>
+            <aside aria-label="课程构成">
+              <SpecStrip>
+                <SpecItem label="实验" value={course.challenges?.length ?? 0} />
+                <SpecItem
+                  label="理论练习"
+                  value={chapters.filter((chapter) => chapter.theoryPaper?.isPublished).length}
+                />
+                <SpecItem label="资源" value={course.resourceCount ?? resources.length} />
+              </SpecStrip>
             </aside>
           </div>
-        ) : null}
-
-        {activeTab === 'chapters' ? (
-          <section className={styles.chapterSection}>
-            <header>
-              <div>
-                <span>SYLLABUS</span>
-                <h2>课程章节</h2>
-              </div>
-              <div className={styles.sectionActions}>
-                <StatusPill tone="info">
-                  已完成 {progress.completed} / {progress.total}
-                </StatusPill>
-                {course.canEdit ? (
-                  <Link className={styles.secondaryLink} to={`/training/courses/${id}/chapters/new`}>
-                    <Plus size={16} />
-                    添加章节
-                  </Link>
-                ) : null}
-              </div>
-            </header>
+        )}
+        {activeTab === 'chapters' && (
+          <section>
+            <SectionHeader
+              title="课程章节"
+              actions={
+                <>
+                  <StatusPill>
+                    已完成 {progress.completed} / {progress.total}
+                  </StatusPill>
+                  {course.canEdit && (
+                    <ActionLink shape="pill" icon={<Plus size={16} />} to={`/training/courses/${id}/chapters/new`}>
+                      添加章节
+                    </ActionLink>
+                  )}
+                </>
+              }
+            />
             {chapters.length ? (
-              <div className={styles.chapterList}>
+              <HairlineList aria-label="章节大纲">
                 {chapters.map((chapter, index) => {
                   const state = chapterState(chapter)
+                  const path = `/training/courses/${id}/chapters/${chapter.id}`
                   return (
-                    <article className={styles.chapterRow} key={chapter.id}>
-                      <span className={styles.chapterNumber}>{String(index + 1).padStart(2, '0')}</span>
-                      <Link className={styles.chapterIdentity} to={`/training/courses/${id}/chapters/${chapter.id}`}>
-                        <strong>{chapter.title || `章节 ${index + 1}`}</strong>
-                        <small>{chapter.summary || '暂无章节摘要。'}</small>
-                      </Link>
-                      <span className={styles.chapterFeatures}>
-                        {(chapter.challenges?.length ?? 0) > 0 ? <span>实验 {chapter.challenges?.length}</span> : null}
-                        {chapter.theoryPaper?.isPublished ? <span>课后测试</span> : null}
-                      </span>
-                      <StatusPill tone={state.tone}>{state.label}</StatusPill>
-                      {course.canEdit ? (
-                        <Link
-                          aria-label={`编辑章节 ${chapter.title || index + 1}`}
-                          className={styles.chapterEditLink}
-                          to={`/training/courses/${id}/chapters/${chapter.id}/edit`}
-                        >
-                          <Pencil size={16} />
+                    <HairlineItem
+                      key={chapter.id}
+                      leading={String(index + 1).padStart(2, '0')}
+                      title={
+                        <Link className={styles.textLink} to={path}>
+                          {chapter.title || `章节 ${index + 1}`}
                         </Link>
-                      ) : (
-                        <Link
-                          aria-label={`打开章节 ${chapter.title || index + 1}`}
-                          className={styles.chapterOpenLink}
-                          to={`/training/courses/${id}/chapters/${chapter.id}`}
-                        >
-                          <ArrowRight size={17} />
-                        </Link>
-                      )}
-                    </article>
+                      }
+                      summary={chapter.summary}
+                      meta={
+                        <>
+                          {(chapter.challenges?.length ?? 0) > 0 && <span>实验 {chapter.challenges?.length}</span>}
+                          {chapter.theoryPaper?.isPublished && <span>课后测试</span>}
+                          <StatusPill tone={state.tone}>{state.label}</StatusPill>
+                        </>
+                      }
+                      trailing={
+                        course.canEdit ? (
+                          <ActionLink
+                            size="sm"
+                            aria-label={`编辑章节 ${chapter.title || index + 1}`}
+                            to={`${path}/edit`}
+                            icon={<Pencil size={15} />}
+                          >
+                            编辑
+                          </ActionLink>
+                        ) : (
+                          <ActionLink size="sm" to={path}>
+                            进入
+                          </ActionLink>
+                        )
+                      }
+                    />
                   )
                 })}
-              </div>
+              </HairlineList>
             ) : (
               <DataState description="课程教师尚未发布章节。" title="暂无课程章节" />
             )}
           </section>
-        ) : null}
-
+        )}
         {activeTab === 'resources' ? (
           <CourseResourcesPanel
             canOpenLearning={canOpenLearning}
@@ -379,51 +376,35 @@ export function TrainingCoursePage() {
         ) : null}
 
         {activeTab === 'progress' ? (
-          <section className={styles.progressSection}>
-            <header>
-              <div>
-                <span>MY LEARNING</span>
-                <h2>学习状态</h2>
-              </div>
-              <StatusPill tone={progress.percent === 100 ? 'success' : 'info'}>{progress.percent}%</StatusPill>
-            </header>
-            <div className={styles.progressSummary}>
-              <div>
-                <GraduationCap size={19} />
-                <span>课程进度</span>
-                <strong>{progress.percent}%</strong>
-              </div>
-              <div>
-                <Check size={19} />
-                <span>完成章节</span>
-                <strong>{progress.completed}</strong>
-              </div>
-              <div>
-                <Clock3 size={19} />
-                <span>最近学习</span>
-                <strong>{formatTrainingDate(course.lastStudiedAt)}</strong>
-              </div>
-            </div>
-            <div className={styles.progressChapters}>
+          <section>
+            <SectionHeader title="学习状态" />
+            <SpecStrip>
+              <SpecItem label="课程进度" value={`${progress.percent}%`} />
+              <SpecItem label="完成章节" value={progress.completed} />
+              <SpecItem label="最近学习" value={formatTrainingDate(course.lastStudiedAt)} />
+            </SpecStrip>
+            <HairlineList aria-label="章节进度">
               {chapters.map((chapter, index) => {
                 const state = chapterState(chapter)
+                const percent =
+                  chapter.readPercent ?? (chapter.progressStatus === TrainingCourseProgressStatus.Completed ? 100 : 0)
                 return (
-                  <div key={chapter.id}>
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                    <strong>{chapter.title || `章节 ${index + 1}`}</strong>
-                    <progress
-                      aria-label={`${chapter.title || '章节'}阅读进度`}
-                      max={100}
-                      value={
-                        chapter.readPercent ??
-                        (chapter.progressStatus === TrainingCourseProgressStatus.Completed ? 100 : 0)
-                      }
-                    />
-                    <StatusPill tone={state.tone}>{state.label}</StatusPill>
-                  </div>
+                  <HairlineItem
+                    key={chapter.id}
+                    title={
+                      <ResourceMeter
+                        tone="ink"
+                        label={chapter.title || `章节 ${index + 1}`}
+                        value={percent}
+                        max={100}
+                        detail={`${percent}%`}
+                      />
+                    }
+                    trailing={<StatusPill tone={state.tone}>{state.label}</StatusPill>}
+                  />
                 )
               })}
-            </div>
+            </HairlineList>
           </section>
         ) : null}
 
@@ -450,7 +431,6 @@ export function TrainingCoursePage() {
             ? '修改申请理由后重新提交，教师将再次审核。'
             : '提交后可在课程页查看审核状态，审核通过前只能查看课程简介和资源摘要。'
         }
-        eyebrow="COURSE ENROLLMENT"
         footer={
           <>
             <ActionButton disabled={submitting} onClick={() => setEnrollOpen(false)} type="button">
@@ -473,18 +453,16 @@ export function TrainingCoursePage() {
         open={enrollOpen}
         title="申请加入课程"
       >
-        <label className={styles.enrollReason}>
-          <span>申请理由</span>
-          <textarea
-            maxLength={512}
-            onChange={(event) => setApplyReason(event.currentTarget.value)}
-            placeholder="说明希望学习本课程的原因，可留空。"
-            rows={5}
-            value={applyReason}
-          />
-          <small>{applyReason.length} / 512</small>
-        </label>
+        <TextAreaField
+          label="申请理由"
+          hint={`${applyReason.length} / 512`}
+          maxLength={512}
+          onValueChange={setApplyReason}
+          placeholder="说明希望学习本课程的原因，可留空。"
+          rows={5}
+          value={applyReason}
+        />
       </VNextDialog>
-    </div>
+    </PageShell>
   )
 }

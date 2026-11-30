@@ -1,0 +1,86 @@
+.panel,
+.importForm,
+.identity {
+  display: grid;
+  min-width: 0;
+  gap: var(--yn-space-4);
+}
+
+.identity {
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.rowActions,
+.registryBar,
+.searchForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yn-space-2);
+}
+
+.rowActions {
+  justify-content: flex-end;
+}
+
+.searchForm {
+  align-items: end;
+}
+
+.registryBar {
+  justify-content: space-between;
+  padding-block: var(--yn-space-2);
+  border-block-end: 1px solid var(--yn-color-border);
+  color: var(--yn-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.openResource {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: var(--yn-radius-pill);
+}
+
+.openResource:is(:hover, :focus-visible) {
+  background: var(--yn-color-surface-muted);
+  color: var(--yn-color-text);
+}
+
+.filters {
+  justify-content: flex-start;
+  align-items: end;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--yn-space-4);
+}
+
+.formGrid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.importPreview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yn-space-2);
+}
+
+@media (max-width: 720px) {
+  .formGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .searchForm {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .filters {
+    align-items: stretch;
+  }
+}

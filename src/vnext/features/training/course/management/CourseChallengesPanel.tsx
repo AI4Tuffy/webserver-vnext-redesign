@@ -1,13 +1,14 @@
 import { Box, FileArchive, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { EnvironmentType, TrainingCourseModel } from '@Api'
-import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
+import { HairlineItem, HairlineList } from '../../../../shared/DataView'
+import { ActionButton, ActionLink, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
+import { SectionHeader } from '../../../../shared/Primitives'
+import { IconButton } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { trainingAdminApi } from '../../admin/trainingAdminApi'
-import styles from './CourseChallengesPanel.module.css'
-import { CourseManagementActionLink, CourseManagementPanelHeader } from './CourseManagementPanelHeader'
+import styles from './CourseManagement.module.css'
 
 export function CourseChallengesPanel({
   course,
@@ -40,62 +41,58 @@ export function CourseChallengesPanel({
 
   return (
     <section className={styles.panel}>
-      <CourseManagementPanelHeader
+      <SectionHeader
         actions={
-          <CourseManagementActionLink icon={<Plus size={17} />} to={`/training/courses/${courseId}/challenges/new`}>
+          <ActionLink icon={<Plus size={17} />} to={`/training/courses/${courseId}/challenges/new`}>
             创建题目
-          </CourseManagementActionLink>
+          </ActionLink>
         }
-        eyebrow="COURSE CHALLENGES"
         title="课程题目"
       />
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       {challenges.length ? (
-        <div className={styles.challengeList}>
+        <HairlineList aria-label="课程题目列表">
           {challenges.map((challenge) => (
-            <article key={challenge.exerciseChallengeId}>
-              <span className={styles.challengeIcon}>
-                {challenge.environment === EnvironmentType.None ? <FileArchive size={18} /> : <Box size={18} />}
-              </span>
-              <div>
-                <strong>{challenge.displayTitle || challenge.title || `题目 ${challenge.exerciseChallengeId}`}</strong>
-                <small>
-                  #{challenge.exerciseChallengeId} · {challenge.category} · {challenge.type}
-                </small>
-              </div>
-              <StatusPill tone={challenge.isRequired ? 'warning' : 'neutral'}>
-                {challenge.isRequired ? '必做' : '选做'}
-              </StatusPill>
-              <span className={styles.chapterLabel}>
-                {challenge.chapterId ? `章节 #${challenge.chapterId}` : '未绑定章节'}
-              </span>
-              <div className={styles.rowActions}>
-                <Link
-                  aria-label="编辑课程题目"
-                  title="编辑课程题目"
-                  to={`/training/courses/${courseId}/challenges/${challenge.exerciseChallengeId}/edit`}
-                >
-                  <Pencil size={16} />
-                </Link>
-                <button
-                  aria-label="删除课程题目"
-                  onClick={() => setDeleteId(challenge.exerciseChallengeId ?? null)}
-                  title="删除课程题目"
-                  type="button"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </article>
+            <HairlineItem
+              key={challenge.exerciseChallengeId}
+              leading={challenge.environment === EnvironmentType.None ? <FileArchive size={18} /> : <Box size={18} />}
+              title={challenge.displayTitle || challenge.title || `题目 ${challenge.exerciseChallengeId}`}
+              summary={`#${challenge.exerciseChallengeId} · ${challenge.category} · ${challenge.type}`}
+              meta={
+                <>
+                  <StatusPill tone={challenge.isRequired ? 'warning' : 'neutral'}>
+                    {challenge.isRequired ? '必做' : '选做'}
+                  </StatusPill>
+                  <span>{challenge.chapterId ? `章节 #${challenge.chapterId}` : '未绑定章节'}</span>
+                </>
+              }
+              trailing={
+                <div className={styles.rowActions}>
+                  <ActionLink
+                    size="sm"
+                    aria-label="编辑课程题目"
+                    to={`/training/courses/${courseId}/challenges/${challenge.exerciseChallengeId}/edit`}
+                  >
+                    <Pencil size={16} />
+                  </ActionLink>
+                  <IconButton
+                    size="sm"
+                    label="删除课程题目"
+                    onClick={() => setDeleteId(challenge.exerciseChallengeId ?? null)}
+                  >
+                    <Trash2 size={16} />
+                  </IconButton>
+                </div>
+              }
+            />
           ))}
-        </div>
+        </HairlineList>
       ) : (
         <DataState description="创建题目后可在章节编辑和课程题目管理中使用。" title="暂无课程题目" />
       )}
 
       <VNextDialog
         description="删除后章节将不再显示此题。已有提交记录时可能无法删除。"
-        eyebrow="DELETE CHALLENGE"
         footer={
           <>
             <ActionButton onClick={() => setDeleteId(null)} type="button">

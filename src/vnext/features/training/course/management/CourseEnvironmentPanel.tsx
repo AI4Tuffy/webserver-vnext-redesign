@@ -1,9 +1,11 @@
 import { Box, Database, HardDriveUpload, PackagePlus, RefreshCw, Server, Trash2, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { ImageStatus, ImageType, OSType, TrainingCourseImageTemplateModel, TrainingCourseModel } from '@Api'
-import { TextField } from '../../../../shared/FormControls'
+import { HairlineItem, HairlineList } from '../../../../shared/DataView'
 import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
+import { SectionHeader } from '../../../../shared/Primitives'
+import { FilterBar, IconButton, SearchInput } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { useTrainingAdminImageTemplates } from '../../admin/trainingAdminApi'
 import { CourseRegistrySummary, courseEnvironmentApi } from '../../api/courseEnvironmentApi'
@@ -13,8 +15,7 @@ import {
   CourseEnvironmentDialogs,
   CourseEnvironmentFeedback,
 } from './CourseEnvironmentDialogs'
-import styles from './CourseEnvironmentPanel.module.css'
-import { CourseManagementPanelHeader } from './CourseManagementPanelHeader'
+import styles from './CourseManagement.module.css'
 
 function imageTypeLabel(type?: ImageType) {
   if (type === ImageType.Docker) return 'Docker'
@@ -85,7 +86,7 @@ export function CourseEnvironmentPanel({ course }: { course: TrainingCourseModel
 
   return (
     <section className={styles.panel}>
-      <CourseManagementPanelHeader
+      <SectionHeader
         actions={
           <>
             <ActionButton icon={<PackagePlus size={16} />} onClick={() => setDialog('register')} type="button">
@@ -102,12 +103,14 @@ export function CourseEnvironmentPanel({ course }: { course: TrainingCourseModel
             </ActionButton>
           </>
         }
-        eyebrow="COURSE ENVIRONMENTS"
         title="环境模板"
       />
       <div className={styles.registryBar}>
         {registry?.enabled ? (
-          <span>{registry.address ?? '镜像仓库'}{registry.namespace ? `/${registry.namespace}` : ''}</span>
+          <span>
+            {registry.address ?? '镜像仓库'}
+            {registry.namespace ? `/${registry.namespace}` : ''}
+          </span>
         ) : (
           <span>未检测到可用的镜像仓库，注册和上传 Docker 镜像可能失败。</span>
         )}
@@ -116,55 +119,50 @@ export function CourseEnvironmentPanel({ course }: { course: TrainingCourseModel
         </ActionButton>
       </div>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      <TextField
-        label="搜索课程模板"
-        onValueChange={setQuery}
-        placeholder="名称、镜像地址、Hash 或编号"
-        value={query}
-      />
+      <FilterBar>
+        <SearchInput
+          label="搜索课程模板"
+          onValueChange={setQuery}
+          placeholder="名称、镜像地址、Hash 或编号"
+          value={query}
+        />
+      </FilterBar>
       {!templatesRequest.data && !templatesRequest.error ? (
         <DataState loading title="环境模板加载中" />
       ) : templatesRequest.error ? (
         <DataState description="请稍后刷新重试。" title="环境模板加载失败" />
       ) : templates.length ? (
-        <div className={styles.templateGrid}>
+        <HairlineList aria-label="课程环境模板">
           {templates.map((template) => {
             const state = statusInfo(template.status)
             return (
-              <article key={template.id}>
-                <header>
-                  <span className={styles.templateIcon}>
-                    {template.imageType === ImageType.Docker ? <Box size={19} /> : <Server size={19} />}
-                  </span>
-                  <div>
-                    <strong>{template.name || `模板 ${template.id}`}</strong>
-                    <small>
+              <HairlineItem
+                key={template.id}
+                leading={template.imageType === ImageType.Docker ? <Box size={19} /> : <Server size={19} />}
+                title={template.name || `模板 ${template.id}`}
+                summary={template.description || template.registryUrl || template.imageHash || '暂无模板说明。'}
+                meta={
+                  <>
+                    <StatusPill tone={state.tone}>{state.label}</StatusPill>
+                    <span>
                       #{template.id} · {imageTypeLabel(template.imageType)} ·{' '}
                       {template.osType === OSType.Windows ? 'Windows' : 'Linux'}
-                    </small>
-                  </div>
-                  <StatusPill tone={state.tone}>{state.label}</StatusPill>
-                </header>
-                <p>{template.description || template.registryUrl || template.imageHash || '暂无模板说明。'}</p>
-                {template.errorMessage ? <InlineFeedback tone="danger">{template.errorMessage}</InlineFeedback> : null}
-                <footer>
-                  <span>
-                    {formatFileSize(template.fileSize)} · {formatTrainingDate(template.uploadedAt)}
-                  </span>
-                  <button
-                    aria-label="解除课程模板"
-                    disabled={detaching}
-                    onClick={() => void detach(template)}
-                    title="从当前课程解除"
-                    type="button"
-                  >
+                    </span>
+                    <span>
+                      {formatFileSize(template.fileSize)} · {formatTrainingDate(template.uploadedAt)}
+                    </span>
+                    {template.errorMessage && <InlineFeedback tone="danger">{template.errorMessage}</InlineFeedback>}
+                  </>
+                }
+                trailing={
+                  <IconButton size="sm" label="解除课程模板" disabled={detaching} onClick={() => void detach(template)}>
                     <Trash2 size={16} />
-                  </button>
-                </footer>
-              </article>
+                  </IconButton>
+                }
+              />
             )
           })}
-        </div>
+        </HairlineList>
       ) : (
         <DataState description="请注册或上传镜像。" title="暂无课程环境模板" />
       )}

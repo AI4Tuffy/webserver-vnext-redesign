@@ -3,7 +3,7 @@ import { FileField, SelectField, TextField } from '../../../../shared/FormContro
 import { ActionButton, VNextDialog } from '../../../../shared/Interaction'
 import { errorMessage } from '../../../../shared/errors'
 import { courseEnvironmentApi } from '../../api/courseEnvironmentApi'
-import styles from './CourseEnvironmentPanel.module.css'
+import styles from './CourseManagement.module.css'
 
 export type CourseEnvironmentDialog = 'register' | 'docker' | 'vm' | 'local' | null
 export type CourseEnvironmentFeedback = { tone: 'success' | 'danger'; message: string }
@@ -122,7 +122,6 @@ export function CourseEnvironmentDialogs({
   return (
     <>
       <VNextDialog
-        eyebrow="REGISTER DOCKER"
         footer={
           <>
             <ActionButton onClick={close} type="button">
@@ -163,7 +162,6 @@ export function CourseEnvironmentDialogs({
 
       <VNextDialog
         description="上传由 docker save 导出的 tar、tar.gz 或 tgz 文件。"
-        eyebrow="UPLOAD DOCKER"
         footer={
           <>
             <ActionButton onClick={close} type="button">
@@ -204,7 +202,6 @@ export function CourseEnvironmentDialogs({
 
       <VNextDialog
         description="普通模式上传单个虚拟磁盘；归档模式用于包含描述文件和磁盘的模板包。"
-        eyebrow="UPLOAD VM"
         footer={
           <>
             <ActionButton onClick={close} type="button">
@@ -231,7 +228,6 @@ export function CourseEnvironmentDialogs({
 
       <VNextDialog
         description="路径必须位于服务器允许导入的镜像目录中，不接受客户端本机路径。"
-        eyebrow="IMPORT LOCAL"
         footer={
           <>
             <ActionButton onClick={close} type="button">

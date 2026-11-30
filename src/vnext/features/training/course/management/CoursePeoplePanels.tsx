@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Eye, Search, UserPlus, X } from 'lucide-react'
+import { Check, Eye, Search, UserPlus, X } from 'lucide-react'
 import { FormEvent, useMemo, useRef, useState } from 'react'
 import {
   TrainingCourseEnrollmentStatus,
@@ -6,9 +6,13 @@ import {
   TrainingCourseStudentCandidateModel,
   TrainingCourseStudentLearningDetailModel,
 } from '@Api'
+import { PaginationBar } from '../../../../shared/CatalogPagination'
+import { DataTable } from '../../../../shared/DataView'
 import { SelectField, TextField } from '../../../../shared/FormControls'
-import { ActionButton, InlineFeedback, VNextDialog, VNextDrawer } from '../../../../shared/Interaction'
+import { ActionButton, InlineFeedback, VNextDialog, DetailDrawer } from '../../../../shared/Interaction'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
+import { SectionHeader } from '../../../../shared/Primitives'
+import { IconButton } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import {
   trainingAdminApi,
@@ -16,8 +20,7 @@ import {
   useTrainingAdminLearningSummaries,
 } from '../../admin/trainingAdminApi'
 import { formatTrainingDate } from '../../training'
-import { CourseManagementPanelHeader } from './CourseManagementPanelHeader'
-import styles from './CoursePeoplePanels.module.css'
+import styles from './CourseManagement.module.css'
 import { StudentLearningDetail } from './StudentLearningDetail'
 
 const pageSize = 8
@@ -152,13 +155,12 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
 
   return (
     <section className={styles.panel}>
-      <CourseManagementPanelHeader
+      <SectionHeader
         actions={
           <ActionButton icon={<UserPlus size={17} />} onClick={() => setAddOpen(true)} type="button">
             添加学员
           </ActionButton>
         }
-        eyebrow="LEARNER MANAGEMENT"
         title="学员与学习状态"
       />
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
@@ -168,104 +170,96 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
         <DataState description="请稍后刷新重试。" title="学员数据加载失败" />
       ) : rows.length ? (
         <>
-          <div className={styles.tableWrap}>
-            <table>
-              <thead>
-                <tr>
-                  <th>学员</th>
-                  <th>报名</th>
-                  <th>章节</th>
-                  <th>实验</th>
-                  <th>理论</th>
-                  <th>最近活动</th>
-                  <th aria-label="操作" />
-                </tr>
-              </thead>
-              <tbody>
-                {visibleRows.map(({ enrollment, learning }) => (
-                  <tr key={enrollment.userId}>
-                    <td>
-                      <strong>{enrollment.realName || enrollment.userName || '未命名学员'}</strong>
-                      <small>{enrollment.stdNumber || enrollment.userName || '-'}</small>
-                    </td>
-                    <td>
-                      <StatusPill tone={enrollmentTone(enrollment.status)}>
-                        {enrollmentLabel(enrollment.status)}
-                      </StatusPill>
-                    </td>
-                    <td>
-                      {learning?.completedChapterCount ?? enrollment.completedChapterCount ?? 0} /{' '}
-                      {learning?.totalChapterCount ?? enrollment.totalChapterCount ?? 0}
-                    </td>
-                    <td>
-                      {learning?.challengeSolvedCount ?? 0} / {learning?.challengeTotalCount ?? 0}
-                    </td>
-                    <td>
-                      {learning?.theoryPassedCount ?? 0} / {learning?.theoryTotalCount ?? 0}
-                    </td>
-                    <td>{formatTrainingDate(learning?.lastActivityAt ?? enrollment.progressUpdatedAt)}</td>
-                    <td>
-                      <div className={styles.rowActions}>
-                        <button
-                          aria-label="查看学习详情"
-                          onClick={() => void openDetail(enrollment.userId)}
-                          title="查看学习详情"
-                          type="button"
+          <DataTable
+            caption="课程学员与学习状态"
+            rows={visibleRows}
+            rowKey={({ enrollment }) => enrollment.userId ?? enrollment.userName ?? ''}
+            columns={[
+              {
+                id: 'student',
+                header: '学员',
+                render: ({ enrollment }) => (
+                  <div className={styles.identity}>
+                    <strong>{enrollment.realName || enrollment.userName || '未命名学员'}</strong>
+                    <small>{enrollment.stdNumber || enrollment.userName || '—'}</small>
+                  </div>
+                ),
+              },
+              {
+                id: 'status',
+                header: '报名',
+                render: ({ enrollment }) => (
+                  <StatusPill tone={enrollmentTone(enrollment.status)}>{enrollmentLabel(enrollment.status)}</StatusPill>
+                ),
+              },
+              {
+                id: 'chapters',
+                header: '章节',
+                render: ({ enrollment, learning }) =>
+                  `${learning?.completedChapterCount ?? enrollment.completedChapterCount ?? 0} / ${learning?.totalChapterCount ?? enrollment.totalChapterCount ?? 0}`,
+              },
+              {
+                id: 'labs',
+                header: '实验',
+                visibility: 'desktop',
+                render: ({ learning }) =>
+                  `${learning?.challengeSolvedCount ?? 0} / ${learning?.challengeTotalCount ?? 0}`,
+              },
+              {
+                id: 'theory',
+                header: '理论',
+                visibility: 'desktop',
+                render: ({ learning }) => `${learning?.theoryPassedCount ?? 0} / ${learning?.theoryTotalCount ?? 0}`,
+              },
+              {
+                id: 'activity',
+                header: '最近活动',
+                visibility: 'wide',
+                render: ({ enrollment, learning }) =>
+                  formatTrainingDate(learning?.lastActivityAt ?? enrollment.progressUpdatedAt),
+              },
+              {
+                id: 'actions',
+                header: '操作',
+                align: 'right',
+                render: ({ enrollment }) => (
+                  <div className={styles.rowActions}>
+                    <IconButton label="查看学习详情" size="sm" onClick={() => void openDetail(enrollment.userId)}>
+                      <Eye size={16} />
+                    </IconButton>
+                    {enrollment.status === TrainingCourseEnrollmentStatus.Pending && (
+                      <>
+                        <IconButton
+                          label="通过报名"
+                          size="sm"
+                          disabled={saving}
+                          onClick={() => void review(enrollment.userId, TrainingCourseEnrollmentStatus.Approved)}
                         >
-                          <Eye size={16} />
-                        </button>
-                        {enrollment.status === TrainingCourseEnrollmentStatus.Pending ? (
-                          <>
-                            <button
-                              aria-label="通过报名"
-                              disabled={saving}
-                              onClick={() => void review(enrollment.userId, TrainingCourseEnrollmentStatus.Approved)}
-                              title="通过报名"
-                              type="button"
-                            >
-                              <Check size={16} />
-                            </button>
-                            <button
-                              aria-label="拒绝报名"
-                              disabled={saving}
-                              onClick={() => void review(enrollment.userId, TrainingCourseEnrollmentStatus.Rejected)}
-                              title="拒绝报名"
-                              type="button"
-                            >
-                              <X size={16} />
-                            </button>
-                          </>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className={styles.pagination}>
-            <span>
-              第 {Math.min(page, pageCount)} / {pageCount} 页，共 {rows.length} 人
-            </span>
-            <div>
-              <button
-                aria-label="上一页"
-                disabled={page <= 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                type="button"
-              >
-                <ChevronLeft size={17} />
-              </button>
-              <button
-                aria-label="下一页"
-                disabled={page >= pageCount}
-                onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
-                type="button"
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
+                          <Check size={16} />
+                        </IconButton>
+                        <IconButton
+                          label="拒绝报名"
+                          size="sm"
+                          disabled={saving}
+                          onClick={() => void review(enrollment.userId, TrainingCourseEnrollmentStatus.Rejected)}
+                        >
+                          <X size={16} />
+                        </IconButton>
+                      </>
+                    )}
+                  </div>
+                ),
+              },
+            ]}
+          />
+          <PaginationBar
+            label="学员分页"
+            quiet
+            page={Math.min(page, pageCount)}
+            pageCount={pageCount}
+            total={rows.length}
+            onPageChange={setPage}
+          />
         </>
       ) : (
         <DataState description="当前没有报名或被添加到课程的学员。" title="暂无课程学员" />
@@ -273,7 +267,6 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
 
       <VNextDialog
         description="可按用户名、姓名、学号或邮箱搜索。"
-        eyebrow="ADD LEARNER"
         footer={
           <>
             <ActionButton onClick={() => setAddOpen(false)} type="button">
@@ -311,13 +304,12 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
         </SelectField>
       </VNextDialog>
 
-      <VNextDrawer
+      <DetailDrawer
         description={
           detail
             ? `${detail.stdNumber || detail.userName || ''} · 最近活动 ${formatTrainingDate(detail.lastActivityAt)}`
             : undefined
         }
-        eyebrow="LEARNING DETAIL"
         onClose={() => setDetailOpen(false)}
         open={detailOpen}
         title={detail?.realName || detail?.userName || '学员学习详情'}
@@ -327,7 +319,7 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
         ) : detail ? (
           <StudentLearningDetail detail={detail} />
         ) : null}
-      </VNextDrawer>
+      </DetailDrawer>
     </section>
   )
 }

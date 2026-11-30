@@ -1,4 +1,4 @@
-import { FileUp, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { FileUp, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
   TheoryQuestionEditModel,
@@ -6,9 +6,12 @@ import {
   TrainingCourseModel,
   TrainingCourseTheoryQuestionModel,
 } from '@Api'
+import { HairlineItem, HairlineList } from '../../../../shared/DataView'
 import { FileField, SelectField, TextAreaField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
+import { SectionHeader } from '../../../../shared/Primitives'
+import { FilterBar, IconButton, SearchInput } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { TheoryQuestionDialog } from '../../../theory/admin/TheoryQuestionDialog'
 import {
@@ -19,8 +22,7 @@ import {
   theoryQuestionTypeLabel,
 } from '../../../theory/questionModel'
 import { trainingAdminApi, useTrainingAdminTheoryQuestions } from '../../admin/trainingAdminApi'
-import { CourseManagementPanelHeader } from './CourseManagementPanelHeader'
-import styles from './CourseTheoryBankPanel.module.css'
+import styles from './CourseManagement.module.css'
 
 export function CourseTheoryBankPanel({ course }: { course: TrainingCourseModel }) {
   const courseId = course.id ?? 0
@@ -127,7 +129,7 @@ export function CourseTheoryBankPanel({ course }: { course: TrainingCourseModel 
 
   return (
     <section className={styles.panel}>
-      <CourseManagementPanelHeader
+      <SectionHeader
         actions={
           <>
             <ActionButton icon={<RefreshCw size={16} />} onClick={() => questionsRequest.mutate()} type="button">
@@ -148,19 +150,11 @@ export function CourseTheoryBankPanel({ course }: { course: TrainingCourseModel 
             </ActionButton>
           </>
         }
-        eyebrow="COURSE THEORY BANK"
         title="课程理论题库"
       />
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      <div className={styles.filters}>
-        <label className={styles.searchBox}>
-          <Search size={16} />
-          <input
-            onChange={(event) => setKeyword(event.currentTarget.value)}
-            placeholder="搜索题干、说明或标签"
-            value={keyword}
-          />
-        </label>
+      <FilterBar className={styles.filters}>
+        <SearchInput label="搜索理论题" placeholder="搜索题干、说明或标签" value={keyword} onValueChange={setKeyword} />
         <SelectField label="题型" onValueChange={setTypeFilter} value={typeFilter}>
           <option value="All">全部题型</option>
           {Object.values(TheoryQuestionType).map((type) => (
@@ -177,48 +171,45 @@ export function CourseTheoryBankPanel({ course }: { course: TrainingCourseModel 
             </option>
           ))}
         </SelectField>
-      </div>
+      </FilterBar>
       {!questionsRequest.data && !questionsRequest.error ? (
         <DataState loading title="题库加载中" />
       ) : questionsRequest.error ? (
         <DataState description="请稍后刷新重试。" title="题库加载失败" />
       ) : visibleQuestions.length ? (
-        <div className={styles.questionList}>
+        <HairlineList aria-label="理论题库">
           {visibleQuestions.map((question) => (
-            <article key={question.id}>
-              <div className={styles.questionMeta}>
-                <StatusPill tone="info">{theoryQuestionTypeLabel(question.type)}</StatusPill>
-                <StatusPill>{question.bankName || DEFAULT_THEORY_BANK}</StatusPill>
-              </div>
-              <div className={styles.questionBody}>
-                <strong>{question.title}</strong>
-                <small>{question.content || '暂无题目说明。'}</small>
-              </div>
-              <span className={styles.answer}>{theoryAnswerLabel(question)}</span>
-              <div className={styles.rowActions}>
-                <button
-                  aria-label="编辑理论题目"
-                  onClick={() => {
-                    setActiveQuestion(question)
-                    setEditorOpen(true)
-                  }}
-                  title="编辑"
-                  type="button"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  aria-label="删除理论题目"
-                  onClick={() => setDeleteQuestion(question)}
-                  title="删除"
-                  type="button"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            </article>
+            <HairlineItem
+              key={question.id}
+              title={question.title}
+              summary={question.content || '暂无题目说明。'}
+              meta={
+                <>
+                  <StatusPill>{theoryQuestionTypeLabel(question.type)}</StatusPill>
+                  <StatusPill>{question.bankName || DEFAULT_THEORY_BANK}</StatusPill>
+                  <span>答案 · {theoryAnswerLabel(question)}</span>
+                </>
+              }
+              trailing={
+                <div className={styles.rowActions}>
+                  <IconButton
+                    label="编辑理论题目"
+                    size="sm"
+                    onClick={() => {
+                      setActiveQuestion(question)
+                      setEditorOpen(true)
+                    }}
+                  >
+                    <Pencil size={16} />
+                  </IconButton>
+                  <IconButton label="删除理论题目" size="sm" onClick={() => setDeleteQuestion(question)}>
+                    <Trash2 size={16} />
+                  </IconButton>
+                </div>
+              }
+            />
           ))}
-        </div>
+        </HairlineList>
       ) : (
         <DataState description="当前筛选条件下没有理论题目。" title="暂无题目" />
       )}
@@ -235,7 +226,6 @@ export function CourseTheoryBankPanel({ course }: { course: TrainingCourseModel 
       />
 
       <VNextDialog
-        eyebrow="IMPORT THEORY JSON"
         footer={
           <>
             <ActionButton onClick={() => setImportOpen(false)} type="button">
@@ -295,7 +285,6 @@ export function CourseTheoryBankPanel({ course }: { course: TrainingCourseModel 
 
       <VNextDialog
         description="已被章节试卷引用的题目通常不能删除。"
-        eyebrow="DELETE THEORY QUESTION"
         footer={
           <>
             <ActionButton onClick={() => setDeleteQuestion(null)} type="button">

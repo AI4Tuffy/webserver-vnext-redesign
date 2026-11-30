@@ -6,15 +6,17 @@ import {
   TrainingCourseResourceModel,
   TrainingCourseResourceType,
 } from '@Api'
+import { HairlineItem, HairlineList } from '../../../../shared/DataView'
 import { FileField, SelectField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
+import { SectionHeader } from '../../../../shared/Primitives'
+import { IconButton } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { safeResourceHref } from '../../../../shared/urls'
 import { trainingAdminApi, uploadTrainingAsset } from '../../admin/trainingAdminApi'
 import { formatFileSize, formatTrainingDate } from '../../training'
-import { CourseManagementPanelHeader } from './CourseManagementPanelHeader'
-import styles from './CourseResourcesPanel.module.css'
+import styles from './CourseManagement.module.css'
 
 const emptyDraft = (): TrainingCourseResourceEditModel => ({
   title: '',
@@ -134,7 +136,7 @@ export function CourseResourcesPanel({
 
   return (
     <section className={styles.panel}>
-      <CourseManagementPanelHeader
+      <SectionHeader
         actions={
           course.canEdit ? (
             <ActionButton icon={<Plus size={17} />} onClick={openCreate} type="button">
@@ -143,78 +145,70 @@ export function CourseResourcesPanel({
           ) : null
         }
         description={canOpenLearning ? undefined : '报名通过后开放资源下载。'}
-        eyebrow="COURSE MATERIALS"
         title="课程资源"
       />
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       {resources.length ? (
-        <div className={styles.resourceList}>
+        <HairlineList aria-label="课程资源列表">
           {resources.map((resource) => {
             const href = safeResourceHref(resource.downloadUrl || resource.externalUrl)
             const external = resource.type !== TrainingCourseResourceType.File
             return (
-              <article key={resource.id}>
-                <span className={styles.resourceIcon}>{external ? <Link2 size={18} /> : <FileText size={18} />}</span>
-                <div className={styles.resourceIdentity}>
-                  <strong>{resource.title || resource.fileName || '未命名资源'}</strong>
-                  <small>{resource.description || resource.fileName || resource.externalUrl || '暂无说明'}</small>
-                </div>
-                <StatusPill tone={resource.isVisible === false ? 'warning' : 'neutral'}>
-                  {resource.isVisible === false ? '已隐藏' : resourceTypeLabel(resource.type)}
-                </StatusPill>
-                <span className={styles.resourceMeta}>
-                  {formatFileSize(resource.fileSize)}
-                  <small>{formatTrainingDate(resource.createdAt)}</small>
-                </span>
-                <div className={styles.resourceActions}>
-                  {canOpenLearning && href ? (
-                    <a
-                      aria-label={external ? '打开资源' : '下载资源'}
-                      href={href}
-                      rel="noreferrer noopener"
-                      target="_blank"
-                      title={external ? '打开资源' : '下载资源'}
-                    >
-                      {external ? <ExternalLink size={16} /> : <Download size={16} />}
-                    </a>
-                  ) : null}
-                  {course.canEdit ? (
-                    <>
-                      <button aria-label="编辑资源" onClick={() => openEdit(resource)} title="编辑资源" type="button">
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        aria-label="删除资源"
-                        onClick={() => setDeleteTarget(resource)}
-                        title="删除资源"
-                        type="button"
+              <HairlineItem
+                key={resource.id}
+                leading={external ? <Link2 size={18} /> : <FileText size={18} />}
+                title={resource.title || resource.fileName || '未命名资源'}
+                summary={resource.description || resource.fileName || resource.externalUrl || '暂无说明'}
+                meta={
+                  <>
+                    <StatusPill tone={resource.isVisible === false ? 'warning' : 'neutral'}>
+                      {resource.isVisible === false ? '已隐藏' : resourceTypeLabel(resource.type)}
+                    </StatusPill>
+                    <span>
+                      {formatFileSize(resource.fileSize)} · {formatTrainingDate(resource.createdAt)}
+                    </span>
+                  </>
+                }
+                trailing={
+                  <div className={styles.rowActions}>
+                    {canOpenLearning && href && (
+                      <a
+                        className={styles.openResource}
+                        aria-label={external ? '打开资源' : '下载资源'}
+                        href={href}
+                        rel="noreferrer noopener"
+                        target="_blank"
                       >
-                        <Trash2 size={16} />
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-              </article>
+                        {external ? <ExternalLink size={16} /> : <Download size={16} />}
+                      </a>
+                    )}
+                    {course.canEdit && (
+                      <>
+                        <IconButton label="编辑资源" size="sm" onClick={() => openEdit(resource)}>
+                          <Pencil size={16} />
+                        </IconButton>
+                        <IconButton label="删除资源" size="sm" onClick={() => setDeleteTarget(resource)}>
+                          <Trash2 size={16} />
+                        </IconButton>
+                      </>
+                    )}
+                  </div>
+                }
+              />
             )
           })}
-        </div>
+        </HairlineList>
       ) : (
         <DataState description="课程教师尚未提供课程级资源。" title="暂无课程资源" />
       )}
 
       <VNextDialog
-        eyebrow="COURSE MATERIAL"
         footer={
           <>
             <ActionButton onClick={() => setEditOpen(false)} type="button">
               取消
             </ActionButton>
-            <ActionButton
-              disabled={saving || !draft.title.trim()}
-              onClick={() => save()}
-              tone="primary"
-              type="button"
-            >
+            <ActionButton disabled={saving || !draft.title.trim()} onClick={() => save()} tone="primary" type="button">
               {saving ? '正在保存' : editingResource ? '保存修改' : '添加资源'}
             </ActionButton>
           </>
@@ -287,7 +281,6 @@ export function CourseResourcesPanel({
 
       <VNextDialog
         description="删除后学生将无法继续打开或下载该资源。"
-        eyebrow="DELETE MATERIAL"
         footer={
           <>
             <ActionButton onClick={() => setDeleteTarget(null)} type="button">

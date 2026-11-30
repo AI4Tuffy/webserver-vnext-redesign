@@ -9,11 +9,14 @@ import {
 } from '@Api'
 import { SelectField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
+import { EditorActionBar, EditorSection } from '../../../../shared/Layout'
+import { SectionHeader } from '../../../../shared/Primitives'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
+import { IconButton } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { DEFAULT_THEORY_BANK, theoryQuestionTypeLabel } from '../../../theory/questionModel'
-import { EditorActionBar, EditorSection, TrainingEditorShell } from '../TrainingEditorShell'
+import { TrainingEditorShell } from '../TrainingEditorShell'
 import {
   trainingAdminApi,
   useTrainingAdminChapter,
@@ -187,7 +190,6 @@ export function TrainingTheoryPaperEditorPage() {
 
   return (
     <TrainingEditorShell
-      eyebrow="CHAPTER ASSESSMENT"
       meta={
         <>
           <StatusPill tone={paper.isPublished ? 'success' : 'warning'}>
@@ -202,7 +204,7 @@ export function TrainingTheoryPaperEditorPage() {
     >
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       <div className={styles.workspace}>
-        <main className={styles.paperColumn}>
+        <div className={styles.paperColumn}>
           <EditorSection description="保存草稿不会对学生开放，发放后学生可从章节末尾进入。" title="试卷配置">
             <div className={styles.formGrid}>
               <TextField
@@ -243,36 +245,35 @@ export function TrainingTheoryPaperEditorPage() {
               </div>
             </div>
           </EditorSection>
-          <section className={styles.selectedSection}>
-            <header>
-              <div>
-                <span>PAPER STRUCTURE</span>
-                <h2>已选题目</h2>
-              </div>
-              <div>
-                <TextField
-                  label="统一分值"
-                  min={1}
-                  onValueChange={(value) => setUniformScore(Math.max(1, Number(value) || 1))}
-                  type="number"
-                  value={uniformScore}
-                />
-                <ActionButton
-                  onClick={() =>
-                    setQuestions(selectedQuestions.map((question) => ({ ...question, score: uniformScore })))
-                  }
-                  type="button"
-                >
-                  应用全部
-                </ActionButton>
-              </div>
-            </header>
+          <section>
+            <SectionHeader
+              title="已选题目"
+              actions={
+                <div className={styles.uniform}>
+                  <TextField
+                    label="统一分值"
+                    min={1}
+                    onValueChange={(value) => setUniformScore(Math.max(1, Number(value) || 1))}
+                    type="number"
+                    value={uniformScore}
+                  />
+                  <ActionButton
+                    onClick={() =>
+                      setQuestions(selectedQuestions.map((question) => ({ ...question, score: uniformScore })))
+                    }
+                    type="button"
+                  >
+                    应用全部
+                  </ActionButton>
+                </div>
+              }
+            />
             {selectedQuestions.length ? (
               <div className={styles.selectedList}>
                 {selectedQuestions.map((question, index) => (
-                  <article key={`${question.sourceQuestionId}-${index}`}>
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                    <div>
+                  <article className={styles.selectedRow} key={`${question.sourceQuestionId}-${index}`}>
+                    <span className={styles.number}>{String(index + 1).padStart(2, '0')}</span>
+                    <div className={styles.identity}>
                       <strong>{question.title}</strong>
                       <small>
                         {theoryQuestionTypeLabel(question.type)} · {question.bankName || DEFAULT_THEORY_BANK}
@@ -293,29 +294,32 @@ export function TrainingTheoryPaperEditorPage() {
                       value={question.score ?? uniformScore}
                     />
                     <div className={styles.itemActions}>
-                      <button
-                        aria-label="上移"
+                      <IconButton
+                        size="sm"
+                        label="上移"
                         disabled={index === 0}
                         onClick={() => moveQuestion(index, -1)}
                         type="button"
                       >
                         <ArrowUp size={15} />
-                      </button>
-                      <button
-                        aria-label="下移"
+                      </IconButton>
+                      <IconButton
+                        size="sm"
+                        label="下移"
                         disabled={index === selectedQuestions.length - 1}
                         onClick={() => moveQuestion(index, 1)}
                         type="button"
                       >
                         <ArrowDown size={15} />
-                      </button>
-                      <button
-                        aria-label="移除"
+                      </IconButton>
+                      <IconButton
+                        size="sm"
+                        label="移除"
                         onClick={() => setQuestions(selectedQuestions.filter((_, itemIndex) => itemIndex !== index))}
                         type="button"
                       >
                         <Trash2 size={15} />
-                      </button>
+                      </IconButton>
                     </div>
                   </article>
                 ))}
@@ -324,13 +328,10 @@ export function TrainingTheoryPaperEditorPage() {
               <DataState description="从右侧课程题库选择题目，或按筛选条件随机抽取。" title="试卷尚无题目" />
             )}
           </section>
-        </main>
+        </div>
 
         <aside className={styles.bankColumn}>
-          <header>
-            <span>COURSE QUESTION BANK</span>
-            <h2>课程题库</h2>
-          </header>
+          <SectionHeader title="课程题库" />
           <div className={styles.bankFilters}>
             <TextField label="搜索" onValueChange={setKeyword} value={keyword} />
             <SelectField label="题型" onValueChange={setTypeFilter} value={typeFilter}>
@@ -367,8 +368,9 @@ export function TrainingTheoryPaperEditorPage() {
               const id = question.id ?? 0
               const added = selectedSourceIds.has(id)
               return (
-                <label key={id} data-added={added}>
+                <label key={id} className={styles.bankChoice} data-added={added}>
                   <input
+                    className={styles.checkbox}
                     checked={selectedIds.has(id)}
                     disabled={added}
                     onChange={(event) => {
@@ -382,7 +384,7 @@ export function TrainingTheoryPaperEditorPage() {
                     }}
                     type="checkbox"
                   />
-                  <span>
+                  <span className={styles.identity}>
                     <strong>{question.title}</strong>
                     <small>
                       {theoryQuestionTypeLabel(question.type)} · {question.bankName || DEFAULT_THEORY_BANK}
