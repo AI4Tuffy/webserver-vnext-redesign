@@ -72,7 +72,7 @@ describe('战队协作工作区', () => {
     expect(choose).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => expect(screen.getByRole('heading', { name: '星图' })).toHaveFocus())
     expect(screen.queryByRole('button', { name: '设置' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '成员', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: '成员' }))
     expect(screen.getByRole('table', { name: '成员名册' })).toBeVisible()
     expect(screen.getByLabelText('当前地址')).toHaveTextContent('tab=members')
     fireEvent.click(screen.getByRole('button', { name: '返回战队列表' }))
