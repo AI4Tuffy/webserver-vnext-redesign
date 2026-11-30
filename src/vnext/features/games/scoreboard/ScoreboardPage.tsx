@@ -19,7 +19,7 @@ import { PodiumEntry, ScoreboardArt } from './ScoreboardArt'
 import styles from './ScoreboardPage.module.css'
 import {
   createBloodRankLookup,
-  formatStamp,
+  formatClock,
   MatrixChallenge,
   ScoreBars,
   scoreboardTotals,
@@ -120,7 +120,13 @@ export function ScoreboardPage() {
           scoreboard && (
             <span className={styles.heroFacts}>
               {rankedItems.length} 支队伍 · {scoreboard.challengeCount} 道题 · {totals.flags} 次正确提交 · 更新于{' '}
-              {formatStamp(scoreboard.updateTimeUtc)}
+              {scoreboard.updateTimeUtc ? (
+                <time dateTime={new Date(scoreboard.updateTimeUtc).toISOString()}>
+                  {formatClock(scoreboard.updateTimeUtc)}
+                </time>
+              ) : (
+                '—'
+              )}
             </span>
           )
         }
