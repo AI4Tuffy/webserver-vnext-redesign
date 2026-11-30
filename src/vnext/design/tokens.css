@@ -160,11 +160,12 @@
   --yn-mineral-heather: #cbcadb;
   --yn-mineral-fig: #c46686;
   /* 三层排版字体栈：Plus Jakarta Sans / Newsreader + Noto Serif SC / JetBrains Mono */
-  --yn-font-sans: 'Plus Jakarta Sans', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif;
-  --yn-font-serif: Newsreader, 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --yn-font-sans: 'Plus Jakarta Sans Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif;
+  --yn-font-serif: 'Newsreader Variable', 'Noto Serif SC', Georgia, 'Source Han Serif SC', 'Noto Serif CJK SC',
+    'Songti SC', 'STSong', 'Microsoft YaHei UI', serif;
   --yn-font-display: var(--yn-font-sans);
   --yn-font-hand: var(--yn-font-serif);
-  --yn-font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --yn-font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
   --yn-font-xs: 12px;
   --yn-font-sm: 13px;
   --yn-font-md: 14px;
