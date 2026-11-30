@@ -7,6 +7,9 @@ settings:
 overrides:
   canvas: npm:dry-uninstall
 
+patchedDependencies:
+  http-proxy@1.18.1: 51b79a3a1fd61d0460361e67e8377e17dca4302014b2455bf8ca249be4ac584f
+
 importers:
 
   .:
@@ -5775,14 +5778,14 @@ snapshots:
     dependencies:
       '@types/http-proxy': 1.17.17
       debug: 4.4.3
-      http-proxy: 1.18.1(debug@4.4.3)
+      http-proxy: 1.18.1(patch_hash=51b79a3a1fd61d0460361e67e8377e17dca4302014b2455bf8ca249be4ac584f)(debug@4.4.3)
       is-glob: 4.0.3
       is-plain-object: 5.1.0
       micromatch: 4.0.8
     transitivePeerDependencies:
       - supports-color
 
-  http-proxy@1.18.1(debug@4.4.3):
+  http-proxy@1.18.1(patch_hash=51b79a3a1fd61d0460361e67e8377e17dca4302014b2455bf8ca249be4ac584f)(debug@4.4.3):
     dependencies:
       eventemitter3: 4.0.7
       follow-redirects: 1.15.11(debug@4.4.3)
