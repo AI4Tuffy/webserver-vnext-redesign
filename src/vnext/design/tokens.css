@@ -50,6 +50,14 @@
   --yn-shadow-focus: 0 0 0 3px rgba(21, 76, 146, 0.18);
   --yn-art-frame-bg: #f0eee6;
   --yn-art-frame-border: #dedcd1;
+  --yn-art-map-paper: color-mix(in srgb, var(--yn-art-paper) 70%, var(--yn-art-kraft));
+  --yn-art-map-cover: color-mix(in srgb, var(--yn-art-kraft) 78%, #6e573e);
+  --yn-art-map-edge: #9d8463;
+  --yn-art-map-chart: #c9cbb0;
+  --yn-art-map-slip: #aab8c1;
+  --yn-art-map-ink: #3d382e;
+  --yn-art-map-blue: #435d78;
+  --yn-art-map-flag: #a55235;
   /* 小组件手绘图标（shared/art/spot.tsx）：低饱和图块、浅色不规则徽章、墨线图标与一处同色系点缀。 */
   --yn-spot-ink: #141413;
   --yn-spot-peach: #ebc9b7;
@@ -116,6 +124,14 @@
   --yn-shadow-focus: 0 0 0 3px rgba(144, 195, 246, 0.24);
   --yn-art-frame-bg: #1f1e1d;
   --yn-art-frame-border: #30302e;
+  --yn-art-map-paper: #3d3529;
+  --yn-art-map-cover: #29231d;
+  --yn-art-map-edge: #8d795e;
+  --yn-art-map-chart: #383d30;
+  --yn-art-map-slip: #354555;
+  --yn-art-map-ink: #dcd4bf;
+  --yn-art-map-blue: #9bb9ce;
+  --yn-art-map-flag: #e08a68;
   --yn-spot-ink: #141413;
   --yn-spot-peach: #5a4036;
   --yn-spot-peach-badge: #e6d6ce;
