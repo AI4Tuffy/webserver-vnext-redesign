@@ -63,7 +63,10 @@ function chapterState(chapter: TrainingCourseChapterModel) {
 
 export function TrainingCoursePage() {
   const { courseId } = useParams()
-  const id = Number(courseId)
+  return <CourseWorkspace key={courseId} id={Number(courseId)} />
+}
+
+function CourseWorkspace({ id }: { id: number }) {
   const validId = Number.isInteger(id) && id > 0
   const [searchParams, setSearchParams] = useSearchParams()
   const courseRequest = useTrainingCourseDetail(id, validId)

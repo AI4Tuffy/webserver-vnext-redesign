@@ -9,8 +9,7 @@ import {
 import { HairlineItem, HairlineList } from '../../../../shared/DataView'
 import { FileField, SelectField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
-import { DataState, StatusPill } from '../../../../shared/Primitives'
-import { SectionHeader } from '../../../../shared/Primitives'
+import { DataState, SectionHeader, StatusPill } from '../../../../shared/Primitives'
 import { IconButton } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { safeResourceHref } from '../../../../shared/urls'
@@ -158,7 +157,9 @@ export function CourseResourcesPanel({
                 key={resource.id}
                 leading={external ? <Link2 size={18} /> : <FileText size={18} />}
                 title={resource.title || resource.fileName || '未命名资源'}
-                summary={resource.description || resource.fileName || resource.externalUrl || '暂无说明'}
+                summary={
+                  resource.description || resource.fileName || (canOpenLearning && resource.externalUrl) || '暂无说明'
+                }
                 meta={
                   <>
                     <StatusPill tone={resource.isVisible === false ? 'warning' : 'neutral'}>

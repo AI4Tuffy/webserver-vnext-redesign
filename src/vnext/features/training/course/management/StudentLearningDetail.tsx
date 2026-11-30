@@ -1,7 +1,6 @@
 import { memo } from 'react'
 import { TheoryAnswerSheetStatus, TrainingCourseStudentLearningDetailModel } from '@Api'
-import { StatusPill } from '../../../../shared/Primitives'
-import { SectionHeader } from '../../../../shared/Primitives'
+import { SectionHeader, StatusPill } from '../../../../shared/Primitives'
 import { SpecItem, SpecStrip } from '../../../../shared/SpecStrip'
 import styles from './StudentLearningDetail.module.css'
 
