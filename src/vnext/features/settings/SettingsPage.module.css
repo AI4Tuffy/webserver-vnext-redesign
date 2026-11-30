@@ -27,6 +27,26 @@
   gap: var(--yn-space-4);
 }
 
+.avatarControls {
+  display: grid;
+  min-width: 0;
+  gap: var(--yn-space-2);
+}
+
+.avatarHint,
+.selectedImage {
+  margin: 0;
+  color: var(--yn-color-muted);
+  font-size: var(--yn-font-sm);
+  overflow-wrap: anywhere;
+}
+
+.avatarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yn-space-2);
+}
+
 .avatarPreview {
   display: grid;
   width: 64px;

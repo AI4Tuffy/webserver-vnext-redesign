@@ -13,24 +13,8 @@
 }
 
 .heatCell {
+  composes: inkCell from "../../shared/HeatmapInk.module.css";
   display: block;
-  background: var(--yn-color-surface-stone);
-}
-
-.heatCell[data-level='1'] {
-  background: color-mix(in srgb, var(--yn-color-signal) 28%, var(--yn-color-surface-stone));
-}
-
-.heatCell[data-level='2'] {
-  background: color-mix(in srgb, var(--yn-color-signal) 53%, var(--yn-color-surface-stone));
-}
-
-.heatCell[data-level='3'] {
-  background: var(--yn-color-signal);
-}
-
-.heatCell[data-level='4'] {
-  background: color-mix(in srgb, var(--yn-color-signal) 68%, var(--yn-color-text));
 }
 
 .heatCell:focus-visible {

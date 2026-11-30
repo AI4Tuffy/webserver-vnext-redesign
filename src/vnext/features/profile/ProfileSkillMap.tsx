@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { DataTable, SectionHeader, SurfaceCard } from '../../shared'
 import styles from './ProfileSkillMap.module.css'
 import type { UserSkillDimension } from './api/userProfileApi'
-import { orderedDimensions, profileDimensionLabel, radarGrid, radarLabelPoint, radarPolygon } from './profileDomain'
+import { orderedDimensions, profileDimensionLabel, RADAR_RADIUS, radarGrid, radarPoint, radarPolygon } from './profileDomain'
 import { dimensionDefinition } from './skillDimensionRegistry'
 
 export function ProfileSkillMap({ dimensions }: { dimensions: UserSkillDimension[] }) {
@@ -16,14 +16,15 @@ export function ProfileSkillMap({ dimensions }: { dimensions: UserSkillDimension
       <div className={styles.skillLayout}>
         <div className={styles.radarWrap}>
           <svg aria-label="分类解题雷达图" className={styles.radar} role="img" viewBox="0 0 240 240">
-            {[22, 43, 64, 86].map((radius) => (
+            {[22, 43, 64, RADAR_RADIUS].map((radius) => (
               <polygon className={styles.radarGrid} key={radius} points={radarGrid(ordered.length, radius)} />
             ))}
             {ordered.map((dimension, index) => {
-              const label = radarLabelPoint(index, ordered.length)
+              const axis = radarPoint(index, ordered.length, RADAR_RADIUS)
+              const label = radarPoint(index, ordered.length, 108)
               return (
                 <g className={styles.axisGroup} data-active={activeId === dimension.id || undefined} key={dimension.id}>
-                  <line className={styles.radarAxis} x1="120" x2={label.x} y1="120" y2={label.y} />
+                  <line className={styles.radarAxis} x1="120" x2={axis.x} y1="120" y2={axis.y} />
                   <text className={styles.radarLabel} textAnchor="middle" x={label.x} y={label.y + 4}>
                     {profileDimensionLabel(dimension.id)}
                   </text>

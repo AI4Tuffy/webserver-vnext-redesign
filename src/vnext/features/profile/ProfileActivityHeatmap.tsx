@@ -1,4 +1,5 @@
 import { SectionHeader, SurfaceCard } from '../../shared'
+import layout from './UserProfilePage.module.css'
 import styles from './ProfileActivityHeatmap.module.css'
 import type { UserActivityPoint } from './api/userProfileApi'
 import { buildHeatmapCells } from './profileDomain'
@@ -32,9 +33,11 @@ export function ProfileActivityHeatmap({
     <SurfaceCard>
       <SectionHeader title="学习与解题活跃度" description="最近 52 周" />
       {loading ? (
-        <p role="status">正在汇总公开活动...</p>
+        <p className={layout.panelStatus} role="status">正在汇总公开活动...</p>
       ) : failed ? (
-        <p role="status">活动记录暂时无法读取。</p>
+        <p className={layout.panelStatus} role="status">活动记录暂时无法读取。</p>
+      ) : !activeDays ? (
+        <p className={layout.panelStatus} role="status">这段时间还没有公开活动。</p>
       ) : (
         <>
           <div aria-label="最近 52 周活动热力图" className={styles.heatmapYear} role="img">

@@ -1,7 +1,36 @@
 .hero {
-  --yn-page-illustration-width: clamp(300px, 34vw, 540px);
-  --yn-page-title-size: clamp(36px, 4.6vw, 72px);
+  --yn-page-illustration-width: min(38%, 540px);
+  --yn-page-title-size: clamp(var(--greeting-min), var(--greeting-fluid), var(--greeting-max));
   min-width: 0;
+  container-type: inline-size;
+}
+
+.hero[data-size='xl'] {
+  --greeting-min: 34px;
+  --greeting-fluid: 12cqi;
+  --greeting-max: 96px;
+  --greeting-vh: 10vh;
+}
+
+.hero[data-size='l'] {
+  --greeting-min: 30px;
+  --greeting-fluid: 9.4cqi;
+  --greeting-max: 80px;
+  --greeting-vh: 8.4vh;
+}
+
+.hero[data-size='m'] {
+  --greeting-min: 28px;
+  --greeting-fluid: 7cqi;
+  --greeting-max: 64px;
+  --greeting-vh: 7vh;
+}
+
+.hero[data-size='s'] {
+  --greeting-min: 26px;
+  --greeting-fluid: 5.8cqi;
+  --greeting-max: 52px;
+  --greeting-vh: 6vh;
 }
 
 .quote {
@@ -15,6 +44,7 @@
   font-family: var(--yn-font-serif);
   font-size: clamp(18px, 1.7vw, 24px);
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .quoteSource,
@@ -26,128 +56,37 @@
 
 .dashboard {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--yn-space-5);
 }
 
-.projectTile {
-  display: block;
-  width: 54px;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--yn-radius-md);
+@media (min-width: 721px) {
+  .hero {
+    --yn-page-title-size: clamp(var(--greeting-min), calc(var(--greeting-fluid) * 0.56), var(--greeting-max));
+  }
 }
 
-.projectProgress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--yn-space-2);
-}
+@media (min-width: 1001px) and (min-height: 560px) and (orientation: landscape) {
+  .page[data-variant='wide'] {
+    max-width: clamp(var(--yn-page-max-width), 86vw, 1880px);
+    min-height: calc(100dvh - var(--yn-context-height));
+    justify-content: center;
+    gap: clamp(12px, 2.4vh, 36px);
+    padding-block: clamp(12px, 2.5vh, 38px);
+  }
 
-.projectProgressBar {
-  width: 60px;
-  height: 5px;
-  accent-color: var(--yn-color-signal);
-}
+  .hero {
+    --yn-page-illustration-width: min(40%, 52vh, 704px);
+    --yn-page-title-size: clamp(var(--greeting-min), min(calc(var(--greeting-fluid) * 0.56), var(--greeting-vh)), var(--greeting-max));
+  }
 
-.activityCard {
-  display: flex;
-  flex-direction: column;
-}
+  .quoteText {
+    font-size: clamp(15px, 2.5vh, 22px);
+  }
 
-.activityBody {
-  display: grid;
-  min-width: 0;
-  min-height: 170px;
-  flex: 1;
-  align-content: center;
-  justify-content: center;
-}
-
-.calendar {
-  --day: 11px;
-  --day-gap: 3px;
-  display: grid;
-  grid-template-areas: '. months' 'weekdays grid' '. legend';
-  grid-template-columns: auto auto;
-  gap: 4px 6px;
-  color: var(--yn-color-muted);
-  font-size: 11px;
-}
-
-.calendarMonths,
-.activityGrid {
-  display: grid;
-  grid-auto-columns: var(--day);
-  grid-auto-flow: column;
-  gap: var(--day-gap);
-}
-
-.calendarMonths {
-  grid-area: months;
-}
-
-.month {
-  white-space: nowrap;
-}
-
-.calendarWeekdays,
-.activityGrid {
-  grid-template-rows: repeat(7, var(--day));
-}
-
-.calendarWeekdays {
-  display: grid;
-  grid-area: weekdays;
-  gap: var(--day-gap);
-  font-size: 10px;
-  line-height: var(--day);
-}
-
-.activityGrid {
-  grid-area: grid;
-}
-
-.day {
-  display: block;
-  width: var(--day);
-  height: var(--day);
-  border-radius: 2px;
-  background: var(--yn-color-surface-stone);
-}
-
-.day[data-level='1'] {
-  background: color-mix(in srgb, var(--yn-color-signal) 28%, var(--yn-color-surface-stone));
-}
-
-.day[data-level='2'] {
-  background: color-mix(in srgb, var(--yn-color-signal) 53%, var(--yn-color-surface-stone));
-}
-
-.day[data-level='3'] {
-  background: var(--yn-color-signal);
-}
-
-.day[data-level='4'] {
-  background: color-mix(in srgb, var(--yn-color-signal) 68%, var(--yn-color-text));
-}
-
-.day[data-future='true'] {
-  visibility: hidden;
-}
-
-.activityLegend {
-  display: flex;
-  grid-area: legend;
-  align-items: center;
-  justify-self: end;
-  gap: var(--day-gap);
-  margin-top: 6px;
-}
-
-@media (max-width: 900px) {
   .dashboard {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: clamp(16px, 1.8vw, 28px);
   }
 }

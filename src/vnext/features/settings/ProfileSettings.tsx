@@ -1,7 +1,7 @@
-import { Save, UserRound } from 'lucide-react'
-import { ChangeEvent, FormEvent, useEffect, useState } from 'react'
+import { ImagePlus, Save, UserRound } from 'lucide-react'
+import { ChangeEvent, FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { ProfileUpdateModel } from '@Api'
-import { DataState, FileField, SectionHeader, TextAreaField, TextField } from '../../shared'
+import { DataState, SectionHeader, TextAreaField, TextField } from '../../shared'
 import { ActionButton, InlineFeedback } from '../../shared/Interaction'
 import { errorMessage } from '../../shared/errors'
 import { useCurrentAccount } from '../account/useCurrentAccount'
@@ -12,6 +12,8 @@ export function ProfileSettings() {
   const account = useCurrentAccount()
   const [model, setModel] = useState<ProfileUpdateModel>({})
   const [email, setEmail] = useState('')
+  const imageInput = useRef<HTMLInputElement>(null)
+  const avatarHintId = useId()
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -108,15 +110,37 @@ export function ProfileSettings() {
             <UserRound size={28} />
           )}
         </div>
-        <FileField
-          accept="image/*"
-          label="选择头像"
-          hint="支持常见图片格式，文件不超过 3MB。"
-          onChange={setAvatarFile}
-        />
-        <ActionButton disabled={!avatarFile || saving} onClick={uploadAvatar} type="button">
-          上传头像
-        </ActionButton>
+        <div className={styles.avatarControls}>
+          <p className={styles.avatarHint} id={avatarHintId}>支持常见图片格式，文件不超过 3MB。</p>
+          <div className={styles.avatarActions}>
+            <input
+              accept="image/*"
+              aria-label="选择头像图片"
+              hidden
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0]
+                if (file) setAvatarFile(file)
+                event.currentTarget.value = ''
+              }}
+              ref={imageInput}
+              type="file"
+            />
+            <ActionButton
+              aria-describedby={avatarHintId}
+              disabled={saving}
+              icon={<ImagePlus size={16} />}
+              onClick={() => imageInput.current?.click()}
+              shape="pill"
+              type="button"
+            >
+              选择图片
+            </ActionButton>
+            <ActionButton disabled={!avatarFile || saving} onClick={uploadAvatar} shape="pill" type="button">
+              上传头像
+            </ActionButton>
+          </div>
+          {avatarFile && <span className={styles.selectedImage} role="status">{avatarFile.name}</span>}
+        </div>
       </section>
       <form className={styles.form} onSubmit={(event) => void saveProfile(event)}>
         <div className={styles.formGrid}>

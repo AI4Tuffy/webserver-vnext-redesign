@@ -50,13 +50,19 @@ export function buildHeatmapCells(points: UserActivityPoint[], from: string, to:
   return cells
 }
 
-function polygonPoint(index: number, count: number, radius: number, center = 120) {
+export const RADAR_RADIUS = 86
+
+export function radarPoint(index: number, count: number, radius: number) {
   const angle = (-90 + (360 / count) * index) * (Math.PI / 180)
-  return `${(center + Math.cos(angle) * radius).toFixed(2)},${(center + Math.sin(angle) * radius).toFixed(2)}`
+  return { x: 120 + Math.cos(angle) * radius, y: 120 + Math.sin(angle) * radius }
 }
 
-export function radarPolygon(dimensions: UserSkillDimension[], radius = 86) {
-  if (!dimensions.length) return ''
+function polygonPoint(index: number, count: number, radius: number) {
+  const { x, y } = radarPoint(index, count, radius)
+  return x.toFixed(2) + ',' + y.toFixed(2)
+}
+
+export function radarPolygon(dimensions: UserSkillDimension[], radius = RADAR_RADIUS) {
   return dimensions
     .map((dimension, index) => polygonPoint(index, dimensions.length, (dimension.radarValue / 100) * radius))
     .join(' ')
@@ -64,11 +70,6 @@ export function radarPolygon(dimensions: UserSkillDimension[], radius = 86) {
 
 export function radarGrid(count: number, radius: number) {
   return Array.from({ length: count }, (_, index) => polygonPoint(index, count, radius)).join(' ')
-}
-
-export function radarLabelPoint(index: number, count: number) {
-  const [x, y] = polygonPoint(index, count, 108).split(',').map(Number)
-  return { x, y }
 }
 
 export function orderedDimensions(dimensions: UserSkillDimension[]) {

@@ -2,6 +2,7 @@ import { BookOpenCheck, Flag, GraduationCap, Network, ShieldCheck, Trophy } from
 import { ComponentType } from 'react'
 import { HairlineItem, HairlineList, SectionHeader, SurfaceCard } from '../../shared'
 import { ActionButton } from '../../shared/Interaction'
+import layout from './UserProfilePage.module.css'
 import type { UserProfileHistoryItem } from './api/userProfileApi'
 
 const historyIcons: Record<string, ComponentType<{ size?: number }>> = {
@@ -43,9 +44,9 @@ export function ProfileHistory({
     <SurfaceCard>
       <SectionHeader title="近期经历" />
       {loading ? (
-        <p role="status">正在读取经历记录...</p>
+        <p className={layout.panelStatus} role="status">正在读取经历记录...</p>
       ) : failed ? (
-        <p role="status">经历记录暂时无法读取。</p>
+        <p className={layout.panelStatus} role="status">经历记录暂时无法读取。</p>
       ) : items.length ? (
         <HairlineList aria-label="近期经历">
           {items.map((item) => {
@@ -65,7 +66,7 @@ export function ProfileHistory({
           })}
         </HairlineList>
       ) : (
-        <p role="status">暂无公开记录。</p>
+        <p className={layout.panelStatus} role="status">暂无公开记录。</p>
       )}
       {hasMore ? (
         <p>

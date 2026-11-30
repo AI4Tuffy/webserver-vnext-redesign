@@ -1,5 +1,6 @@
 import { KeyboardEvent, PointerEvent, useEffect, useMemo, useState } from 'react'
 import { SectionHeader, SurfaceCard } from '../../shared'
+import layout from './UserProfilePage.module.css'
 import styles from './ProfileGrowthChart.module.css'
 import type { UserProfileTrendPoint } from './api/userProfileApi'
 import { buildTrendGeometry } from './profileDomain'
@@ -60,7 +61,7 @@ export function ProfileGrowthChart({ trend }: { trend: UserProfileTrendPoint[] }
           </div>
         </div>
       ) : (
-        <p>当前时间窗还没有个人解题趋势。</p>
+        <p className={layout.panelStatus} role="status">当前时间窗还没有个人解题趋势。</p>
       )}
     </SurfaceCard>
   )
