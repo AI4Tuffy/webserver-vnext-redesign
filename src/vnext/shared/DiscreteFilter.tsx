@@ -40,10 +40,10 @@ export function DiscreteFilter({
       const { offsetWidth, offsetHeight } = panel
       const viewportWidth = document.documentElement.clientWidth
       panel.style.setProperty(
-        '--difficulty-left',
+        '--popover-left',
         `${Math.max(8, Math.min(triggerBounds.right - offsetWidth, viewportWidth - offsetWidth - 8))}px`
       )
-      panel.style.setProperty('--difficulty-top', `${Math.max(8, triggerBounds.top - offsetHeight - 8)}px`)
+      panel.style.setProperty('--popover-top', `${Math.max(8, triggerBounds.top - offsetHeight - 8)}px`)
       panel.dataset.positioned = 'true'
     }
 
@@ -81,8 +81,8 @@ export function DiscreteFilter({
           </span>
         </ActionButton>
       </span>
-      <div className={styles.difficultyPopover} id={panelId} popover="auto" ref={panelRef}>
-        <div className={styles.difficultyHeading}>
+      <div className={styles.popover} id={panelId} popover="auto" ref={panelRef}>
+        <div className={styles.heading}>
           <label htmlFor={`${panelId}-range`}>{fieldLabel}</label>
           <output className={styles.value} htmlFor={`${panelId}-range`}>
             {valueText}
@@ -97,9 +97,9 @@ export function DiscreteFilter({
             <RotateCcw aria-hidden="true" size={16} />
           </IconButton>
         </div>
-        <div className={styles.difficultySlider} ref={sliderRef}>
-          <span aria-hidden="true" className={styles.difficultyRail}>
-            <span className={styles.difficultyStops}>
+        <div className={styles.slider} ref={sliderRef}>
+          <span aria-hidden="true" className={styles.rail}>
+            <span className={styles.stops}>
               {options.map((stop, stopIndex) => (
                 <span className={styles.stop} data-passed={stopIndex < index} key={stop} />
               ))}
@@ -107,7 +107,7 @@ export function DiscreteFilter({
           </span>
           <input
             aria-valuetext={valueText}
-            className={styles.difficultyRange}
+            className={styles.rangeInput}
             id={`${panelId}-range`}
             max={options.length - 1}
             min={0}

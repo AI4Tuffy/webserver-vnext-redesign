@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react'
+import { motion } from 'motion/react'
 import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DataState } from './Primitives'
@@ -49,6 +50,7 @@ export function HairlineItem({
   title,
   summary,
   trailing,
+  layout,
   children,
   className,
 }: {
@@ -59,9 +61,11 @@ export function HairlineItem({
   title?: ReactNode
   summary?: ReactNode
   trailing?: ReactNode
+  layout?: 'position'
   children?: ReactNode
   className?: string
 }) {
+  const Row = layout ? motion.li : 'li'
   const interactive = Boolean(to || onClick)
   const content = children ?? (
     <>
@@ -78,7 +82,11 @@ export function HairlineItem({
   )
 
   return (
-    <li className={className ? `${styles.hairlineRow} ${className}` : styles.hairlineRow} data-interactive={interactive || undefined}>
+    <Row
+      className={className ? `${styles.hairlineRow} ${className}` : styles.hairlineRow}
+      data-interactive={interactive || undefined}
+      layout={layout}
+    >
       {to ? (
         <Link className={styles.hairlineAction} to={to}>
           {content}
@@ -90,7 +98,7 @@ export function HairlineItem({
       ) : (
         <div className={styles.hairlineStatic}>{content}</div>
       )}
-    </li>
+    </Row>
   )
 }
 
@@ -104,6 +112,7 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
+  rowClassName,
   onRowClick,
   onRowHover,
   emptyTitle = '暂无数据',
@@ -115,6 +124,7 @@ export function DataTable<T>({
   columns: DataColumn<T>[]
   rows: T[]
   rowKey: (row: T) => string | number
+  rowClassName?: (row: T) => string | undefined
   onRowClick?: (row: T) => void
   onRowHover?: (row: T | null) => void
   emptyTitle?: string
@@ -162,7 +172,7 @@ export function DataTable<T>({
         <tbody>
           {rows.map((row) => (
             <tr
-              className={styles.tableRow}
+              className={[styles.tableRow, rowClassName?.(row)].filter(Boolean).join(' ')}
               data-clickable={Boolean(onRowClick) || undefined}
               key={rowKey(row)}
               onClick={(event) => activate(row, event)}

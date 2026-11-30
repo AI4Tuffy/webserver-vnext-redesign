@@ -275,7 +275,15 @@ export function SolveMatrix({
     ),
   ]
 
-  return <DataTable caption="各战队解题明细" columns={columns} rowKey={(item) => item.id} rows={rows} />
+  return (
+    <DataTable
+      caption="各战队解题明细"
+      columns={columns}
+      rowClassName={(item) => item.id === myTeamId ? styles.mineRow : undefined}
+      rowKey={(item) => item.id}
+      rows={rows}
+    />
+  )
 }
 
 export function scoreboardTotals(items: ScoreboardItem[], bloodRank: BloodRankLookup) {

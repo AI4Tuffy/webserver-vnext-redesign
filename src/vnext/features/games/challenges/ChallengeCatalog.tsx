@@ -1,7 +1,7 @@
-import { Check, ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ChallengeInfo, SubmissionType } from '@Api'
-import { ActionButton, SearchInput, ToggleField } from '../../../shared'
+import { SearchInput, ToggleField } from '../../../shared'
 import styles from './ChallengeCatalog.module.css'
 import { categoryMeta } from './challengeCategories'
 
@@ -71,42 +71,34 @@ export function ChallengeCatalog({
           const open = isOpen(group.category)
           return (
             <section key={group.category}>
-              <ActionButton
+              <button
                 aria-expanded={open}
-                tone="ghost"
                 className={styles.categoryRow}
                 onClick={() => toggleCategory(group.category)}
                 type="button"
               >
-                <span className={styles.categoryContent}>
-                  {open ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} />}
-                  <span className={styles.categoryCode}>{group.category}</span>
-                  <span>{meta.label}</span>
-                </span>
-              </ActionButton>
+                {open ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} />}
+                <span className={styles.categoryCode}>{group.category}</span>
+                <span className={styles.categoryLabel}>{meta.label}</span>
+              </button>
               {open ? (
                 <div>
                   {group.challenges.map((challenge) => {
                     const solvedType = solvedTypes.get(challenge.id)
                     const solved = solvedType !== undefined && solvedType !== SubmissionType.Unaccepted
                     return (
-                      <ActionButton
+                      <button
                         aria-current={challenge.id === selectedId ? 'true' : undefined}
                         className={styles.challengeRow}
-                        tone="ghost"
                         aria-label={`${challenge.title}，${challenge.score} 分${solved ? '，已解' : ''}`}
                         key={challenge.id}
                         onClick={() => onSelect(challenge)}
                         type="button"
                       >
-                        <span className={styles.challengeContent}>
-                          <span aria-hidden="true" className={styles.mark} data-solved={solved || undefined}>
-                            {solved && <Check size={12} />}
-                          </span>
-                          <span className={styles.challengeName}>{challenge.title}</span>
-                          <span className={styles.challengeScore}>{challenge.score}</span>
-                        </span>
-                      </ActionButton>
+                        <span aria-hidden="true" className={styles.mark} data-solved={solved || undefined} />
+                        <span className={styles.challengeName}>{challenge.title}</span>
+                        <span className={styles.challengeScore}>{challenge.score}</span>
+                      </button>
                     )
                   })}
                 </div>

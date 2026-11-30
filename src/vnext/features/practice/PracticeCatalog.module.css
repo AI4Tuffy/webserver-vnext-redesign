@@ -30,6 +30,23 @@
   --segment-height: 46px;
 }
 
+.view {
+  animation: open-up var(--yn-motion-fast) var(--yn-ease-standard);
+}
+
+@keyframes open-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view {
+    animation: none;
+  }
+}
+
 .entries {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

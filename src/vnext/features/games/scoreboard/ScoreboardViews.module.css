@@ -40,6 +40,11 @@
   display: block;
 }
 
+.mineRow,
+.mineRow:hover {
+  background: var(--yn-color-canvas-raised);
+}
+
 .team[data-mine],
 .laneName[data-mine] {
   color: var(--yn-color-signal);

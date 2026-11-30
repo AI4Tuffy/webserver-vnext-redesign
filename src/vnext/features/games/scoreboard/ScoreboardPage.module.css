@@ -3,12 +3,46 @@
   --yn-page-illustration-width: clamp(220px, 30vw, 420px);
 }
 
-.heroFacts,
-.mineLine {
+.heroFacts {
   display: block;
 }
 
+.liveStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: var(--yn-space-3);
+  white-space: nowrap;
+}
+
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--yn-color-brand);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot {
+    animation: none;
+  }
+}
+
+.mineName {
+  color: var(--yn-color-text);
+  font: 500 1.25em / 1.2 var(--yn-font-serif);
+}
+
 .mineLine {
+  display: block;
   margin-top: var(--yn-space-2);
   color: var(--yn-color-text);
 }

@@ -120,12 +120,18 @@ export function ScoreboardPage() {
           scoreboard && (
             <>
               <span className={styles.heroFacts}>
+                {ongoing && (
+                  <span className={styles.liveStatus}>
+                    <span aria-hidden="true" className={styles.liveDot} />
+                    实时更新
+                  </span>
+                )}
                 {rankedItems.length} 支队伍 · {scoreboard.challengeCount} 道题 · {totals.flags} 次正确提交 · 更新于{' '}
                 {formatStamp(scoreboard.updateTimeUtc)}
               </span>
               {mine && (
                 <span className={styles.mineLine}>
-                  本队 {mine.name} · 第 {mine.rank} 名 · {mine.score} 分
+                  本队 <strong className={styles.mineName}>{mine.name}</strong> · 第 {mine.rank} 名 · {mine.score} 分
                   {gapToNext ? ` · 距第 ${gapToNext.rank} 名 ${gapToNext.points} 分` : ''}
                 </span>
               )}

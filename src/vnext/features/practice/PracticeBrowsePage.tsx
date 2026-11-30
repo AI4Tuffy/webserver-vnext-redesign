@@ -230,13 +230,13 @@ export function PracticeBrowsePage() {
                 <DataState title="没有符合条件的题目" description="调整关键词或筛选条件后重试。" />
               </div>
             ) : catalog.view === 'list' ? (
-              <HairlineList aria-label="练习题目列表" data-view="list">
+              <HairlineList aria-label="练习题目列表" className={styles.view} data-view="list">
                 {exercises.map((exercise) => (
                   <PracticeEntry exercise={exercise} grid={false} key={exercise.id} />
                 ))}
               </HairlineList>
             ) : (
-              <ul aria-label="练习题目网格" className={styles.entries} data-view="grid">
+              <ul aria-label="练习题目网格" className={`${styles.view} ${styles.entries}`} data-view="grid">
                 {exercises.map((exercise) => (
                   <PracticeEntry exercise={exercise} grid key={exercise.id} />
                 ))}
