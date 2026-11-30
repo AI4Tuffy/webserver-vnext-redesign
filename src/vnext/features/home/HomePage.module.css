@@ -90,3 +90,22 @@
     gap: clamp(16px, 1.8vw, 28px);
   }
 }
+
+@media (min-width: 1001px) and (min-height: 560px) and (max-height: 680px) and (orientation: landscape) {
+  .page[data-variant='wide'] {
+    gap: 10px;
+    padding-block: 8px;
+  }
+
+  .hero {
+    --yn-page-illustration-width: min(38%, 46vh);
+    --yn-space-3: 8px;
+    --yn-space-4: 10px;
+    --yn-space-5: 0px;
+  }
+
+  .dashboard {
+    --home-panel-padding: 12px;
+    --yn-space-4: 10px;
+  }
+}

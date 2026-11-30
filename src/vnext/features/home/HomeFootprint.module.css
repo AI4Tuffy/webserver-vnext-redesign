@@ -3,6 +3,11 @@
   flex-direction: column;
 }
 
+.activityCard[data-padding='md'] {
+  padding-block: var(--home-panel-padding, clamp(18px, 2vw, 24px));
+}
+
+
 .activityBody {
   display: grid;
   min-width: 0;
