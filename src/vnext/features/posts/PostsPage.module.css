@@ -1,4 +1,5 @@
 .archive {
+  --yn-hairline-sibling-opacity: 0.9;
   --yn-color-focus: var(--yn-color-text-secondary);
   --yn-state-background: transparent;
   --yn-state-border: 0;

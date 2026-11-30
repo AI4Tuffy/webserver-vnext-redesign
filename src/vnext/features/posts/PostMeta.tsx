@@ -13,7 +13,7 @@ const stamp = new Intl.DateTimeFormat('zh-CN', {
 
 export function PinnedBadge() {
   return (
-    <StatusBadge icon={<Pin size={12} />} tone="warning">
+    <StatusBadge className={styles.pin} icon={<Pin size={12} />} tone="warning">
       置顶
     </StatusBadge>
   )

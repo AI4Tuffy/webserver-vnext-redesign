@@ -174,7 +174,7 @@
 
 @media (hover: hover) {
   .hairlineList[data-dim-siblings='true']:has(.hairlineRow[data-interactive='true']:hover) .hairlineRow:not(:hover) {
-    opacity: 0.56;
+    opacity: var(--yn-hairline-sibling-opacity, 0.56);
   }
 
   .dataTable[data-dim-siblings='true']:has(.tableRow[data-clickable='true']:hover) .tableRow:not(:hover) {

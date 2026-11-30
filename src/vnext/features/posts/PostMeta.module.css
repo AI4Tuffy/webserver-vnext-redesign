@@ -1,3 +1,7 @@
+.pin[data-tone='warning'] {
+  color: color-mix(in srgb, var(--yn-color-warning) 68%, var(--yn-color-text));
+}
+
 .byline {
   display: inline-flex;
   min-width: 0;
