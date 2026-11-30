@@ -1,0 +1,143 @@
+/* 一张入场凭证，上半连着海报，下半沿虚线撕取。 */
+.ticket {
+  overflow: hidden;
+}
+
+.poster {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-bottom: 1px solid var(--yn-art-frame-border);
+  background: var(--yn-art-frame-bg);
+}
+
+.ticketBody,
+.ticketStub {
+  padding: var(--yn-space-5);
+}
+
+.currentTeam {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-3);
+  color: var(--yn-color-text-secondary);
+}
+
+.teamInfo,
+.countdown {
+  display: grid;
+  min-width: 0;
+  gap: var(--yn-space-1);
+}
+
+.label,
+.hint {
+  color: var(--yn-color-muted);
+  font-size: var(--yn-font-sm);
+}
+
+.teamName {
+  overflow-wrap: anywhere;
+}
+
+.countdown {
+  margin-top: var(--yn-space-3);
+}
+
+.remaining {
+  font-family: var(--yn-font-serif);
+  font-size: clamp(30px, 2.6vw, 38px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.ticketStub {
+  position: relative;
+  display: grid;
+  gap: var(--yn-space-3);
+  border-top: 2px dashed var(--yn-color-border-strong);
+  background: var(--yn-color-surface-muted);
+}
+
+.ticketStub::before,
+.ticketStub::after {
+  position: absolute;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--yn-color-border);
+  border-radius: 50%;
+  background: var(--yn-color-canvas);
+  content: '';
+}
+
+.ticketStub::before {
+  left: -12px;
+}
+
+.ticketStub::after {
+  right: -12px;
+}
+
+.ticketStub:empty {
+  display: none;
+}
+
+.hint {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.action {
+  min-height: 46px;
+}
+
+.callToAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yn-space-2);
+}
+
+.arrow {
+  transition: transform var(--yn-motion-fast) var(--yn-ease-standard);
+}
+
+.action:is(:hover, :focus-visible) .arrow {
+  transform: translateX(2px);
+}
+
+@media (min-width: 600px) and (max-width: 1040px) {
+  .ticket {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  }
+
+  .poster {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    aspect-ratio: auto;
+    border-inline-end: 1px solid var(--yn-art-frame-border);
+    border-bottom: 0;
+    contain: size;
+  }
+
+  .ticketBody,
+  .ticketStub {
+    grid-column: 2;
+  }
+
+  .ticketStub::before {
+    clip-path: inset(0 0 0 50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+
+  .action:is(:hover, :focus-visible) .arrow {
+    transform: none;
+  }
+}

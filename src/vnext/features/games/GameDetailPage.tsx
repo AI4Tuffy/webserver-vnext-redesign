@@ -1,21 +1,18 @@
-import { ArrowRight, ShieldCheck } from 'lucide-react'
 import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ParticipationStatus } from '@Api'
 import { SelectField, TextField } from '../../shared/FormControls'
-import { ActionButton, ActionLink, InlineFeedback, VNextConfirmDialog, VNextDialog } from '../../shared/Interaction'
-import { PageShell, SurfaceCard } from '../../shared/Layout'
+import { ActionButton, InlineFeedback, VNextConfirmDialog, VNextDialog } from '../../shared/Interaction'
+import { PageShell } from '../../shared/Layout'
 import { DataState, PageHeader, SectionHeader, StatusBadge } from '../../shared/Primitives'
 import { errorMessage } from '../../shared/errors'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { useCurrentAccount } from '../account/useCurrentAccount'
+import { GameAdmissionTicket } from './GameAdmissionTicket'
 import styles from './GameDetailPage.module.css'
 import { GameFacts, GameTimeline } from './GameFacts'
 import { GameNoticeCards } from './GameNoticeCards'
-import { GamePoster } from './GamePosterArt'
 import { GameReadme } from './GameReadme'
 import { gameStatusLabel, gameStatusTone } from './gameCatalog'
-import { gameModulesFor } from './gameModules'
 import { gamePlayerApi, useGameJoinCheck, useGameNotices, usePlayerGame, usePlayerTeams } from './gamePlayerApi'
 
 function gameStatus(start?: number, end?: number) {
@@ -23,33 +20,6 @@ function gameStatus(start?: number, end?: number) {
   if (start && now < start) return 'upcoming' as const
   if (end && now >= end) return 'ended' as const
   return 'ongoing' as const
-}
-
-function durationLabel(target?: number, now = Date.now()) {
-  if (!target) return ''
-  const seconds = Math.max(0, Math.floor((target - now) / 1000))
-  const days = Math.floor(seconds / 86400)
-  const hours = Math.floor((seconds % 86400) / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-  const rest = seconds % 60
-  if (days) return `${days} 天 ${hours} 小时`
-  if (hours) return `${hours} 小时 ${minutes} 分`
-  return `${minutes} 分 ${String(rest).padStart(2, '0')} 秒`
-}
-
-function participationStatus(status?: ParticipationStatus) {
-  switch (status) {
-    case ParticipationStatus.Accepted:
-      return { label: '已通过', tone: 'success' as const }
-    case ParticipationStatus.Pending:
-      return { label: '待审核', tone: 'warning' as const }
-    case ParticipationStatus.Rejected:
-      return { label: '已拒绝', tone: 'neutral' as const }
-    case ParticipationStatus.Suspended:
-      return { label: '已暂停', tone: 'warning' as const }
-    default:
-      return { label: '未报名', tone: 'neutral' as const }
-  }
 }
 
 export function GameDetailPage() {
@@ -71,9 +41,6 @@ export function GameDetailPage() {
   const [now, setNow] = useState(Date.now())
 
   const status = gameStatus(game?.start, game?.end)
-  const participation = participationStatus(game?.status)
-  const modules = gameModulesFor(game?.gameType)
-  const accepted = game?.status === ParticipationStatus.Accepted
   const joinedTeamIds = useMemo(
     () => new Set(checkInfo?.joinedTeams?.map((team) => team.id) ?? []),
     [checkInfo?.joinedTeams]
@@ -162,8 +129,6 @@ export function GameDetailPage() {
       </PageShell>
     )
 
-  const countdownTarget = status === 'upcoming' ? game.start : status === 'ongoing' ? game.end : undefined
-  const countdownLabel = status === 'upcoming' ? '距离开始' : '距离结束'
   const rulesSource = game.content || game.summary || '暂无比赛说明。'
 
   return (
@@ -182,86 +147,19 @@ export function GameDetailPage() {
         </div>
 
         <aside className={styles.aside}>
-          <SurfaceCard className={styles.ticket} padding="none">
-            <span className={styles.poster}>
-              <GamePoster seed={id} src={game.poster} status={status} title={game.title} />
-            </span>
-            <div className={styles.ticketBody}>
-              <SectionHeader
-                actions={<StatusBadge tone={participation.tone}>{participation.label}</StatusBadge>}
-                title="参赛状态"
-              />
-              {game.teamName ? (
-                <div className={styles.currentTeam}>
-                  <ShieldCheck aria-hidden="true" size={18} />
-                  <span className={styles.teamInfo}>
-                    <small className={styles.label}>参赛战队</small>
-                    <strong className={styles.teamName}>{game.teamName}</strong>
-                  </span>
-                </div>
-              ) : null}
-              {countdownTarget && countdownTarget > now ? (
-                <div className={styles.countdown}>
-                  <span className={styles.label}>{countdownLabel}</span>
-                  <strong className={styles.remaining}>{durationLabel(countdownTarget, now)}</strong>
-                </div>
-              ) : null}
-            </div>
-            <div className={styles.ticketStub}>
-              {!account.isAuthenticated ? (
-                <ActionLink shape="pill" tone="primary" to={`/account/login?returnUrl=/games/${id}`}>
-                  登录后报名
-                  <ArrowRight aria-hidden="true" size={16} />
-                </ActionLink>
-              ) : null}
-              {account.isAuthenticated &&
-              (!game.status ||
-                game.status === ParticipationStatus.Unsubmitted ||
-                game.status === ParticipationStatus.Rejected) &&
-              status !== 'ended' ? (
-                <ActionButton shape="pill" onClick={() => setJoinOpen(true)} tone="primary" type="button">
-                  {game.status === ParticipationStatus.Rejected ? '重新报名' : '报名参赛'}
-                </ActionButton>
-              ) : null}
-              {game.status === ParticipationStatus.Pending ? (
-                <>
-                  <p className={styles.hint}>报名正在等待管理员审核，通过后会开放比赛工作区。</p>
-                  <ActionButton
-                    disabled={submitting}
-                    shape="pill"
-                    onClick={() => setLeaveConfirmOpen(true)}
-                    type="button"
-                  >
-                    撤回报名
-                  </ActionButton>
-                </>
-              ) : null}
-              {game.status === ParticipationStatus.Accepted && status === 'upcoming' ? (
-                <p className={styles.hint}>报名已通过，比赛开始后将自动开放对应工作区。</p>
-              ) : null}
-              {game.status === ParticipationStatus.Accepted && status === 'ongoing' && modules[0] ? (
-                <ActionLink shape="pill" tone="primary" to={`/games/${id}/${modules[0].id}`}>
-                  进入{modules[0].label}
-                  <ArrowRight aria-hidden="true" size={16} />
-                </ActionLink>
-              ) : null}
-              {game.status === ParticipationStatus.Suspended ? (
-                <p className={styles.hint}>当前参赛资格已暂停，请联系比赛管理员。</p>
-              ) : null}
-              {status === 'ended' && !accepted ? (
-                <p className={styles.hint}>比赛已结束，可查看公开结果或管理员允许的赛后内容。</p>
-              ) : null}
-              {status === 'ended' && modules[0] ? (
-                <ActionLink shape="pill" tone="primary" to={`/games/${id}/${modules[0].id}`}>
-                  查看{modules[0].label}
-                  <ArrowRight aria-hidden="true" size={16} />
-                </ActionLink>
-              ) : null}
-            </div>
-          </SurfaceCard>
+          <GameAdmissionTicket
+            authenticated={account.isAuthenticated}
+            game={game}
+            id={id}
+            now={now}
+            onJoin={() => setJoinOpen(true)}
+            onLeave={() => setLeaveConfirmOpen(true)}
+            status={status}
+            submitting={submitting}
+          />
 
           {notices?.length ? (
-            <section>
+            <section aria-label="比赛公告">
               <SectionHeader title="比赛公告" />
               <GameNoticeCards notices={notices.slice(0, 5)} />
             </section>

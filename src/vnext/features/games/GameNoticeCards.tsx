@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { GameNotice, NoticeType } from '@Api'
-import { HairlineItem, HairlineList } from '../../shared/DataView'
-import { VNextDialog } from '../../shared/Interaction'
+import { acquireBodyScrollLock } from '../../shared/Interaction'
 import { SpotIconName, SpotPalette, SpotTile } from '../../shared/art/spot'
 import styles from './GameNoticeCards.module.css'
+import { GameNoticePoster } from './GameNoticePoster'
+import posterStyles from './GameNoticePoster.module.css'
 
 /**
  * 公告分三级，各有一枚手绘图标与一种色调：通知（喇叭）、赛题更新（铃铛）、战况（奖章）。
@@ -49,52 +52,105 @@ function noticeKey(notice: GameNotice) {
 }
 
 export function GameNoticeCards({ notices }: { notices: GameNotice[] }) {
+  const groupId = useId()
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  const cards = useRef(new Map<string, HTMLButtonElement>())
+  const returnKey = useRef<string | null>(null)
+  const unlockScroll = useRef<(() => void) | null>(null)
   const activeIndex = notices.findIndex((notice) => noticeKey(notice) === openKey)
   const active = notices[activeIndex]
-  const level = active && noticeLevel(active.type)
+
+  useEffect(() => () => unlockScroll.current?.(), [])
+
+  function openCard(key: string) {
+    if (!dialog.current || dialog.current.open) return
+    returnKey.current = key
+    dialog.current.showModal()
+    unlockScroll.current = acquireBodyScrollLock()
+    setOpenKey(key)
+  }
+
+  function finishClose() {
+    setOpenKey(null)
+    dialog.current?.close()
+    unlockScroll.current?.()
+    unlockScroll.current = null
+    const trigger = cards.current.get(returnKey.current ?? '') ?? list.current
+    trigger?.focus({ preventScroll: true })
+    returnKey.current = null
+  }
 
   return (
-    <>
-      <HairlineList aria-label="比赛公告">
-        {notices.map((notice, index) => {
-          const key = noticeKey(notice)
-          const kind = noticeLevel(notice.type)
-          return (
-            <HairlineItem key={key} onClick={() => setOpenKey(key)}>
-              <span className={styles.row}>
-                <span className={styles.tile}>
-                  <SpotTile height={88} icon={kind.icon} palette={kind.palette} seed={index + 5} width={88} />
-                </span>
-                <span className={styles.copy}>
-                  <span className={styles.text}>{noticeText(notice.type, notice.values)}</span>
-                  <span className={styles.meta}>
-                    {kind.label} ·{' '}
-                    <time className={styles.time} dateTime={new Date(notice.time).toISOString()}>
-                      {noticeTime(notice.time)}
-                    </time>
-                  </span>
-                </span>
-              </span>
-            </HairlineItem>
-          )
-        })}
-      </HairlineList>
-      <VNextDialog
-        description={active && `${level.label} · ${noticeTime(active.time, true)}`}
-        onClose={() => setOpenKey(null)}
-        open={Boolean(active)}
-        title="比赛公告"
-      >
-        {active && (
-          <>
-            <div className={styles.dialogTile}>
-              <SpotTile height={200} icon={level.icon} palette={level.palette} seed={activeIndex + 5} width={560} />
-            </div>
-            <p className={styles.fullText}>{noticeText(active.type, active.values)}</p>
-          </>
+    <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
+      <LayoutGroup id={groupId}>
+        <ul aria-label="比赛公告" className={styles.cards} ref={list} tabIndex={-1}>
+          {notices.map((notice, index) => {
+            const key = noticeKey(notice)
+            const kind = noticeLevel(notice.type)
+            return (
+              <li key={key}>
+                {openKey === key ? (
+                  <div aria-hidden="true" className={styles.placeholder} />
+                ) : (
+                  <motion.button
+                    aria-haspopup="dialog"
+                    className={styles.card}
+                    layoutId={key}
+                    onClick={() => openCard(key)}
+                    ref={(node) => {
+                      if (node) cards.current.set(key, node)
+                      else cards.current.delete(key)
+                    }}
+                    type="button"
+                  >
+                    <motion.span aria-hidden="true" className={styles.tile} layoutId={`${key}-tile`}>
+                      <SpotTile height={76} icon={kind.icon} palette={kind.palette} seed={index + 5} width={64} />
+                    </motion.span>
+                    <span className={styles.copy}>
+                      <span className={styles.title}>{noticeText(notice.type, notice.values)}</span>
+                      <span className={styles.meta}>
+                        {kind.label} ·{' '}
+                        <time className={styles.time} dateTime={new Date(notice.time).toISOString()}>
+                          {noticeTime(notice.time)}
+                        </time>
+                      </span>
+                    </span>
+                  </motion.button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+        {createPortal(
+          <dialog
+            aria-label="比赛公告"
+            className={posterStyles.layer}
+            onCancel={(event) => {
+              event.preventDefault()
+              setOpenKey(null)
+            }}
+            ref={dialog}
+          >
+            <AnimatePresence onExitComplete={finishClose}>
+              {active && (
+                <GameNoticePoster
+                  key={noticeKey(active)}
+                  layoutId={noticeKey(active)}
+                  level={noticeLevel(active.type)}
+                  onClose={() => setOpenKey(null)}
+                  seed={activeIndex + 5}
+                  text={noticeText(active.type, active.values)}
+                  time={active.time}
+                  timestamp={noticeTime(active.time, true)}
+                />
+              )}
+            </AnimatePresence>
+          </dialog>,
+          document.body
         )}
-      </VNextDialog>
-    </>
+      </LayoutGroup>
+    </MotionConfig>
   )
 }

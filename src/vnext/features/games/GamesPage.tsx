@@ -1,4 +1,5 @@
 import { Clock3, Users } from 'lucide-react'
+import { MotionConfig } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { PaginationBar } from '../../shared/CatalogPagination'
@@ -147,38 +148,41 @@ export function GamesPage() {
       ) : catalog.error ? (
         <DataState description="请稍后刷新重试。" title="赛事加载失败" />
       ) : visibleGames.length > 0 ? (
-        <HairlineList aria-label="赛事列表">
-          {visibleGames.map((game) => (
-            <HairlineItem
-              key={game.id}
-              leading={
-                <span className={styles.poster}>
-                  <GamePoster seed={game.id} src={game.poster} status={game.status} title={game.title} />
-                </span>
-              }
-              meta={
-                <>
-                  <span className={styles.meta}>
-                    <Users aria-hidden="true" size={15} />
-                    {participationLabel(game.limit)}
+        <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
+          <HairlineList aria-label="赛事列表">
+            {visibleGames.map((game) => (
+              <HairlineItem
+                key={game.id}
+                layout="position"
+                leading={
+                  <span className={styles.poster}>
+                    <GamePoster seed={game.id} src={game.poster} status={game.status} title={game.title} />
                   </span>
-                  <span className={styles.meta}>
-                    <Clock3 aria-hidden="true" size={15} />
-                    {formatGameRange(game)}
-                  </span>
-                </>
-              }
-              summary={game.summary || '赛事介绍尚未填写。'}
-              title={
-                <div className={styles.titleLine}>
-                  <h2 className={styles.title}>{game.title || `赛事 ${game.id}`}</h2>
-                  <StatusBadge tone={gameStatusTone(game.status)}>{gameStatusLabel(game.status)}</StatusBadge>
-                </div>
-              }
-              to={`/games/${game.id}`}
-            />
-          ))}
-        </HairlineList>
+                }
+                meta={
+                  <>
+                    <span className={styles.meta}>
+                      <Users aria-hidden="true" size={15} />
+                      {participationLabel(game.limit)}
+                    </span>
+                    <span className={styles.meta}>
+                      <Clock3 aria-hidden="true" size={15} />
+                      {formatGameRange(game)}
+                    </span>
+                  </>
+                }
+                summary={game.summary || '赛事介绍尚未填写。'}
+                title={
+                  <div className={styles.titleLine}>
+                    <h2 className={styles.title}>{game.title || `赛事 ${game.id}`}</h2>
+                    <StatusBadge tone={gameStatusTone(game.status)}>{gameStatusLabel(game.status)}</StatusBadge>
+                  </div>
+                }
+                to={`/games/${game.id}`}
+              />
+            ))}
+          </HairlineList>
+        </MotionConfig>
       ) : (
         <DataState description="调整关键词或状态筛选后重试。" title="没有符合条件的赛事" />
       )}
