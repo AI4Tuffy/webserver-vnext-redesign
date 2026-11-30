@@ -1,5 +1,5 @@
 import { ArrowLeft, Plus, UserPlus } from 'lucide-react'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import {
   ActionButton,
   ActionLink,
@@ -26,21 +26,30 @@ export function TeamsPage() {
   const rail = useRef<HTMLDivElement>(null)
   useVNextPageTitle('战队协作')
 
-  function selectTeam(id: number) {
-    controller.selectTeam(id)
-    if (window.matchMedia('(max-width: 960px)').matches) {
-      requestAnimationFrame(() => title.current?.focus())
+  const focusAfterNavigation = useRef<{ destination: 'list' | 'detail'; id: number | null } | null>(null)
+
+  useLayoutEffect(() => {
+    const pending = focusAfterNavigation.current
+    if (!pending) return
+    if (pending.destination === 'detail' && mobileDetailOpen && selectedTeam?.id === pending.id) {
+      title.current?.focus()
+      focusAfterNavigation.current = null
+    } else if (pending.destination === 'list' && !mobileDetailOpen) {
+      const previous = rail.current?.querySelector<HTMLButtonElement>(`[data-team-id="${pending.id}"]`)
+      const target = previous ?? rail.current?.querySelector<HTMLButtonElement>('button')
+      target?.focus()
+      focusAfterNavigation.current = null
     }
+  }, [mobileDetailOpen, selectedTeam?.id])
+
+  function selectTeam(id: number) {
+    if (window.matchMedia('(max-width: 960px)').matches) focusAfterNavigation.current = { destination: 'detail', id }
+    controller.selectTeam(id)
   }
 
   function backToList() {
+    focusAfterNavigation.current = { destination: 'list', id: selectedId }
     controller.clearSelection()
-    requestAnimationFrame(() => {
-      const previous = rail.current?.querySelector<HTMLButtonElement>(`[data-team-id="${selectedId}"]`)
-      const fallback = rail.current?.querySelector<HTMLButtonElement>('button')
-      const target = previous ?? fallback
-      target?.focus()
-    })
   }
 
   return (
