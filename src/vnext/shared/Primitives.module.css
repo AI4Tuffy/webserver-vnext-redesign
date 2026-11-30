@@ -58,6 +58,8 @@
 .pageActions,
 .sectionActions {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
@@ -95,11 +97,16 @@
 
 .sectionHeading {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--yn-space-5);
   margin-bottom: var(--yn-space-4);
+}
+
+.sectionCopy {
+  flex: 1 1 min(13rem, 100%);
 }
 
 .sectionTitle {
