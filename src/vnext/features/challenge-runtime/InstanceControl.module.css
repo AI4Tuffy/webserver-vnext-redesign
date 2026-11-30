@@ -1,4 +1,5 @@
 .section {
+  --yn-color-focus: var(--yn-color-text-secondary);
   display: grid;
   min-width: 0;
   gap: var(--yn-space-4);

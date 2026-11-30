@@ -1,4 +1,5 @@
 .flagSection {
+  --yn-color-focus: var(--yn-color-text-secondary);
   container-type: inline-size;
   display: grid;
   min-width: 0;

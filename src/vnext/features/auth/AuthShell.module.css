@@ -1,4 +1,5 @@
 .shell {
+  --yn-color-focus: var(--yn-color-text-secondary);
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
