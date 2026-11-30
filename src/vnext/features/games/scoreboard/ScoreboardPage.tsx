@@ -118,18 +118,10 @@ export function ScoreboardPage() {
         title="排行榜"
         description={
           scoreboard && (
-            <>
-              <span className={styles.heroFacts}>
-                {rankedItems.length} 支队伍 · {scoreboard.challengeCount} 道题 · {totals.flags} 次正确提交 · 更新于{' '}
-                {formatStamp(scoreboard.updateTimeUtc)}
-              </span>
-              {mine && (
-                <span className={styles.mineLine}>
-                  本队 <strong className={styles.mineName}>{mine.name}</strong> · 第 {mine.rank} 名 · {mine.score} 分
-                  {gapToNext ? ` · 距第 ${gapToNext.rank} 名 ${gapToNext.points} 分` : ''}
-                </span>
-              )}
-            </>
+            <span className={styles.heroFacts}>
+              {rankedItems.length} 支队伍 · {scoreboard.challengeCount} 道题 · {totals.flags} 次正确提交 · 更新于{' '}
+              {formatStamp(scoreboard.updateTimeUtc)}
+            </span>
           )
         }
         illustration={
@@ -148,7 +140,17 @@ export function ScoreboardPage() {
       />
 
       <section aria-label="总分" className={styles.section}>
-        <SectionHeader title="总分" />
+        <SectionHeader
+          title="总分"
+          description={
+            mine && (
+              <span className={styles.mineLine}>
+                本队 <strong className={styles.mineName}>{mine.name}</strong> · 第 {mine.rank} 名 · {mine.score} 分
+                {gapToNext ? ` · 距第 ${gapToNext.rank} 名 ${gapToNext.points} 分` : ''}
+              </span>
+            )
+          }
+        />
         <FilterBar>
           <SearchInput label="搜索战队" onValueChange={setQuery} value={query} />
           {divisions.length > MAX_SEGMENTED_DIVISIONS ? (
