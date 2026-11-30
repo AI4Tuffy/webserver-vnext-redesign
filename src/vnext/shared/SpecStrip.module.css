@@ -68,6 +68,7 @@
 }
 
 .meter {
+  --meter-fill: var(--yn-color-text);
   display: grid;
   min-width: 0;
   gap: 6px;
@@ -94,6 +95,7 @@
 }
 
 .meterProgress {
+  appearance: none;
   width: 100%;
   height: 5px;
   border: 0;
@@ -107,13 +109,23 @@
 }
 
 .meterProgress::-webkit-progress-value {
-  background: var(--yn-color-text);
+  background: var(--meter-fill);
 }
 
-.meter[data-level='warning'] .meterProgress::-webkit-progress-value {
-  background: var(--yn-color-warning);
+.meterProgress::-moz-progress-bar {
+  background: var(--meter-fill);
 }
 
-.meter[data-level='danger'] .meterProgress::-webkit-progress-value {
-  background: var(--yn-color-danger);
+.meter[data-level='warning'] {
+  --meter-fill: var(--yn-color-warning);
+}
+
+.meter[data-level='danger'] {
+  --meter-fill: var(--yn-color-danger);
+}
+
+@media (forced-colors: active) {
+  .meterProgress {
+    appearance: auto;
+  }
 }

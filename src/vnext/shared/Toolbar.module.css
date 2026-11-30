@@ -56,10 +56,10 @@
   background: var(--yn-color-surface-muted);
 }
 
-.searchBox:focus-within {
-  border-color: var(--yn-color-text);
+.searchBox:has(.searchField:focus-visible) {
   background: var(--yn-color-surface);
-  box-shadow: var(--yn-shadow-focus);
+  outline: 2px solid var(--yn-color-focus);
+  outline-offset: -1px;
 }
 
 .searchField {

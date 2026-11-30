@@ -49,16 +49,18 @@ export function ResourceMeter({
   value,
   max,
   detail,
+  tone = 'capacity',
 }: {
   label: string
   value: number
   max: number
   detail?: string
+  tone?: 'capacity' | 'ink'
 }) {
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0
   const level = ratio >= 0.9 ? 'danger' : ratio >= 0.7 ? 'warning' : 'normal'
   return (
-    <div className={styles.meter} data-level={level}>
+    <div className={styles.meter} data-level={tone === 'ink' ? 'normal' : level}>
       <div className={styles.meterHeader}>
         <strong className={styles.meterLabel}>{label}</strong>
         <small className={styles.meterDetail}>{detail ?? `${value} / ${max}`}</small>
