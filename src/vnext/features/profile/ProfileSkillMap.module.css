@@ -93,7 +93,33 @@
   .progress {
     display: block;
     width: 100%;
-    height: 5px;
-    accent-color: var(--yn-color-text);
+    height: 4px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--yn-radius-pill);
+    appearance: none;
+    background: var(--yn-color-surface-stone);
+    color: var(--yn-color-text);
+  }
+
+  .progress::-webkit-progress-bar {
+    border-radius: inherit;
+    background: var(--yn-color-surface-stone);
+  }
+
+  .progress::-webkit-progress-value {
+    border-radius: inherit;
+    background: var(--yn-color-text);
+  }
+
+  .progress::-moz-progress-bar {
+    border-radius: inherit;
+    background: var(--yn-color-text);
+  }
+
+  @media (forced-colors: active) {
+    .progress {
+      appearance: auto;
+    }
   }
 }
