@@ -239,7 +239,11 @@ export function SolveMatrix({
         </>
       ),
     },
-    { id: 'division', header: '赛区', render: (item) => divisionName(item) ?? '默认赛区' },
+    {
+      id: 'division',
+      header: '赛区',
+      render: (item) => <span className={styles.divisionName}>{divisionName(item) ?? '默认赛区'}</span>,
+    },
     { id: 'score', header: '总分', width: 'compact', align: 'right', render: (item) => item.score },
     { id: 'solves', header: '解题', width: 'compact', align: 'right', render: (item) => item.solvedCount },
     ...challenges.map(

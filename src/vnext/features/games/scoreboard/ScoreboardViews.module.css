@@ -40,6 +40,13 @@
   display: block;
 }
 
+.divisionName {
+  display: block;
+  min-width: 5em;
+  max-width: 14em;
+  overflow-wrap: anywhere;
+}
+
 .mineRow,
 .mineRow:hover {
   background: var(--yn-color-canvas-raised);
