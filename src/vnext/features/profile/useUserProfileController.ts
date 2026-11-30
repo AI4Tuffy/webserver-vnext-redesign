@@ -54,14 +54,14 @@ export function useUserProfileController() {
   const overviewRequest = useSWR(
     resolvedUserId ? ['vnext:user-profile-overview', resolvedUserId, PROFILE_WINDOW] : null,
     () => userProfileApi.overview(resolvedUserId as string, PROFILE_WINDOW),
-    { ...requestOptions, keepPreviousData: true }
+    requestOptions
   )
   const activityRequest = useSWR(
     resolvedUserId && activitySection.enabled
       ? ['vnext:user-profile-activity', resolvedUserId, range.from, range.to]
       : null,
     () => userProfileApi.activity(resolvedUserId as string, range.from, range.to),
-    { ...requestOptions, keepPreviousData: true }
+    requestOptions
   )
   const privateOverviewRequest = useSWR(
     resolvedUserId && account.user?.userId === resolvedUserId && activitySection.enabled
@@ -110,7 +110,6 @@ export function useUserProfileController() {
     profileLoading: Boolean(resolvedUserId && !profileRequest.data && !profileRequest.error),
     overview: overviewRequest.data,
     overviewError: overviewRequest.error,
-    overviewLoading: Boolean(resolvedUserId && !overviewRequest.data && !overviewRequest.error),
     activity: activityRequest.data,
     activityError: activityRequest.error,
     activityLoading: !activityRequest.data && !activityRequest.error,

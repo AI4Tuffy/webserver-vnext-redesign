@@ -78,11 +78,13 @@ export function ProfileIdentity({ profile, isOwnProfile }: { profile: PublicUser
 export function ProfileFacts({
   profile,
   metrics,
+  overviewFailed,
   privateOverview,
   isOwnProfile,
 }: {
   profile: PublicUserProfile
-  metrics: UserProfileMetrics
+  metrics?: UserProfileMetrics
+  overviewFailed: boolean
   privateOverview?: UserPrivateOverview
   isOwnProfile: boolean
 }) {
@@ -124,11 +126,17 @@ export function ProfileFacts({
       )}
       <SurfaceCard>
         <SectionHeader title={isOwnProfile ? '我的学习摘要' : '学习摘要'} />
-        <SpecStrip className={styles.metrics}>
-          <SpecItem label="参赛场次" value={metrics.gameCount} />
-          <SpecItem label="课程" value={metrics.courseCount} />
-          <SpecItem label="活跃天数" value={metrics.activeDays} />
-        </SpecStrip>
+        {metrics ? (
+          <SpecStrip className={styles.metrics}>
+            <SpecItem label="参赛场次" value={metrics.gameCount} />
+            <SpecItem label="课程" value={metrics.courseCount} />
+            <SpecItem label="活跃天数" value={metrics.activeDays} />
+          </SpecStrip>
+        ) : (
+          <p className={styles.panelStatus} role="status">
+            {overviewFailed ? '学习摘要暂时无法读取。' : '正在读取学习摘要…'}
+          </p>
+        )}
         {isOwnProfile && privateOverview && (
           <>
             <p className={styles.privateNote}>本区仅本人可见</p>

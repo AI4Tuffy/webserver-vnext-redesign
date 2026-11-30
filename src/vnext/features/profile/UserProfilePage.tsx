@@ -20,17 +20,17 @@ export function UserProfilePage() {
   if (controller.isMeRoute && controller.resolvedUserId) {
     return <Navigate replace to={`/users/${controller.resolvedUserId}${location.search}`} />
   }
-  if (!controller.resolvedUserId || controller.profileLoading || controller.overviewLoading) {
+  if (!controller.resolvedUserId || controller.profileLoading) {
     return (
       <PageShell>
         <DataState loading title="个人主页加载中" />
       </PageShell>
     )
   }
-  if (controller.profileError || controller.overviewError || !controller.profile || !controller.overview) {
+  if (controller.profileError || !controller.profile) {
     return (
       <PageShell>
-        <DataState description="用户不存在，或个人统计暂时无法读取。" title="无法打开个人主页" />
+        <DataState description="用户不存在，或公开资料暂时无法读取。" title="无法打开个人主页" />
       </PageShell>
     )
   }
@@ -43,7 +43,8 @@ export function UserProfilePage() {
         aside={
           <ProfileFacts
             isOwnProfile={controller.isOwnProfile}
-            metrics={controller.overview.metrics}
+            metrics={controller.overview?.metrics}
+            overviewFailed={Boolean(controller.overviewError)}
             privateOverview={controller.privateOverview}
             profile={controller.profile}
           />
@@ -59,8 +60,8 @@ export function UserProfilePage() {
               to={controller.range.to}
             />
           </div>
-          <ProfileSkillMap dimensions={controller.overview.dimensions} />
-          <ProfileGrowthChart trend={controller.overview.trend} />
+          <ProfileSkillMap dimensions={controller.overview?.dimensions} failed={Boolean(controller.overviewError)} />
+          <ProfileGrowthChart trend={controller.overview?.trend} failed={Boolean(controller.overviewError)} />
           <div ref={controller.historyRef}>
             <ProfileHistory
               failed={Boolean(controller.historyError)}
