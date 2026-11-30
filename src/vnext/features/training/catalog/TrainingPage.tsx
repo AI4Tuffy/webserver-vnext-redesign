@@ -1,6 +1,6 @@
 import { CalendarCheck, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { TrainingCourseStatus, type TrainingCourseModel } from '@Api'
 import {
   ActionButton,
@@ -36,6 +36,16 @@ export function TrainingPage() {
   useVNextPageTitle('培训')
   const { isTeacher } = useCurrentAccount()
   const [params, setParams] = useSearchParams()
+  const { key: locationKey } = useLocation()
+  const navigationType = useNavigationType()
+  const pendingSearches = useRef<string[]>([])
+  useLayoutEffect(() => {
+    // Rapid input can arrive before a previous navigation has rendered.
+    const pending = pendingSearches.current
+    const committed = pending.lastIndexOf(params.toString())
+    if (navigationType === 'POP' || committed < 0) pending.length = 0
+    else pending.splice(0, committed + 1)
+  }, [locationKey, navigationType, params])
   const { data, error } = useTrainingCourses()
   const overview = useTrainingOverview()
   const [feedback, setFeedback] = useState<'success' | 'danger' | null>(null)
@@ -67,9 +77,14 @@ export function TrainingPage() {
   )
 
   function filter(key: 'q' | 'scope' | 'tag', value: string) {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
+    const pending = pendingSearches.current
+    const current = pending.at(-1) ?? params.toString()
+    const next = new URLSearchParams(current)
+    if (value && !(key === 'tag' && next.get(key) === value)) next.set(key, value)
     else next.delete(key)
+    const search = next.toString()
+    if (search === current) return
+    pending.push(search)
     setParams(next, { replace: key === 'q', preventScrollReset: true })
   }
 
@@ -183,7 +198,7 @@ export function TrainingPage() {
                 aria-pressed={tag === value}
                 className={styles.tag}
                 key={value}
-                onClick={() => filter('tag', value === tag ? '' : value)}
+                onClick={() => filter('tag', value)}
                 type="button"
               >
                 {value || '全部标签'}

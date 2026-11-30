@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TrainingCourseStatus } from '@Api'
 import { TrainingPage } from './TrainingPage'
@@ -17,6 +17,18 @@ vi.mock('../api/trainingLearnerApi', () => ({
 }))
 vi.mock('../../account/useCurrentAccount', () => ({ useCurrentAccount: hooks.account }))
 vi.mock('../../../shared/useVNextPageTitle', () => ({ useVNextPageTitle: () => undefined }))
+
+function TestHistory() {
+  const { search } = useLocation()
+  const navigate = useNavigate()
+  return (
+    <>
+      <output aria-label="目录查询参数">{search}</output>
+      <button onClick={() => navigate(-1)}>后退</button>
+      <button onClick={() => navigate(1)}>前进</button>
+    </>
+  )
+}
 
 function catalog(isTeacher = false) {
   hooks.account.mockReturnValue({ isTeacher })
@@ -39,6 +51,7 @@ function catalog(isTeacher = false) {
   return render(
     <MemoryRouter>
       <TrainingPage />
+      <TestHistory />
     </MemoryRouter>
   )
 }
@@ -71,5 +84,31 @@ describe('培训目录', () => {
     expect(screen.getByText('1 门课程')).toBeVisible()
     fireEvent.change(screen.getByRole('searchbox', { name: '搜索课程' }), { target: { value: '无匹配' } })
     expect(screen.getByText('没有符合条件的课程')).toBeVisible()
+  })
+  it('快速连续筛选保留全部参数，后退或前进后从恢复的地址继续筛选', () => {
+    catalog()
+    const scope = screen.getByRole('button', { name: '可报名' })
+    const tag = screen.getByRole('button', { name: '档案' })
+    const search = screen.getByRole('searchbox', { name: '搜索课程' })
+    const readParams = () =>
+      Object.fromEntries(new URLSearchParams(screen.getByLabelText('目录查询参数').textContent ?? ''))
+    act(() => {
+      fireEvent.click(scope)
+      fireEvent.click(tag)
+      fireEvent.change(search, { target: { value: '手稿' } })
+    })
+    expect(readParams()).toEqual({ scope: 'available', tag: '档案', q: '手稿' })
+    fireEvent.click(screen.getByRole('button', { name: '后退' }))
+    expect(readParams()).toEqual({ scope: 'available' })
+    fireEvent.click(screen.getByRole('button', { name: '前进' }))
+    expect(readParams()).toEqual({ scope: 'available', tag: '档案', q: '手稿' })
+    fireEvent.click(screen.getByRole('button', { name: '后退' }))
+    fireEvent.change(search, { target: { value: '信号' } })
+    expect(readParams()).toEqual({ scope: 'available', q: '信号' })
+    act(() => {
+      fireEvent.click(tag)
+      fireEvent.click(tag)
+    })
+    expect(readParams()).toEqual({ scope: 'available', q: '信号' })
   })
 })
