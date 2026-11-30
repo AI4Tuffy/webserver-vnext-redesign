@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ListChecks, Save, Send } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { TheoryAnswerSheetEditModel, TheoryPlayerPaperModel } from '@Api'
 import {
   ActionButton,
@@ -55,6 +55,7 @@ export function TheoryExamWorkbench({
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     [session.paper.questions]
   )
+  const questionHeading = useRef<HTMLHeadingElement>(null)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward')
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -102,9 +103,29 @@ export function TheoryExamWorkbench({
   const currentQuestionId = currentQuestion?.id ?? 0
   const currentReviewResult = reviewResults.get(currentQuestionId)
 
+  // Wait for the new question and for a mobile index dialog to return its focus.
+  function focusQuestion() {
+    window.requestAnimationFrame(() => {
+      const target = questionHeading.current
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
+    })
+  }
+
+  function changeFilter(next: TheoryReviewFilter) {
+    setQuestionFilter(next)
+    if (next !== 'review') return
+    const firstMistake = indexedQuestions.find(
+      ({ question }) => reviewResults.get(question.id ?? 0)?.state !== 'correct'
+    )
+    if (firstMistake && currentReviewResult?.state === 'correct') setCurrentIndex(firstMistake.questionIndex)
+    focusQuestion()
+  }
+
   const goToQuestion = (nextIndex: number) => {
     const bounded = Math.min(Math.max(nextIndex, 0), questions.length - 1)
     setIndexOpen(false)
+    focusQuestion()
     if (bounded === currentIndex) return
     setDirection(bounded > currentIndex ? 'forward' : 'backward')
     setCurrentIndex(bounded)
@@ -176,7 +197,7 @@ export function TheoryExamWorkbench({
       {canReview ? (
         <TheoryReviewSummary
           filter={questionFilter}
-          onFilterChange={setQuestionFilter}
+          onFilterChange={changeFilter}
           questionCount={questions.length}
           review={reviewSummary}
         />
@@ -195,6 +216,7 @@ export function TheoryExamWorkbench({
         <div className={styles.questionColumn}>
           {currentQuestion ? (
             <TheoryQuestion
+              headingRef={questionHeading}
               direction={direction}
               disabled={session.submitted || session.submitting}
               key={currentQuestionId}
@@ -307,9 +329,7 @@ export function TheoryExamWorkbench({
         open={confirmOpen && !session.submitted}
         title="确认提交答卷"
       >
-        <InlineFeedback>
-          最终提交将立即判分。系统只接受一次最终提交，多选题须完全匹配才得分。
-        </InlineFeedback>
+        <InlineFeedback>最终提交将立即判分。系统只接受一次最终提交，多选题须完全匹配才得分。</InlineFeedback>
         <SpecStrip>
           <SpecItem label="题目总数" value={questions.length} />
           <SpecItem label="已作答" value={answeredCount} />

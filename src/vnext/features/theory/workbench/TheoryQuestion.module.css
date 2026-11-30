@@ -34,6 +34,7 @@
   background: var(--yn-color-warning-soft);
 }
 .title {
+  scroll-margin-block: calc(var(--yn-context-height) + 70px) var(--yn-space-5);
   margin: 0;
   font: 400 clamp(23px, 2vw, 32px)/1.45 var(--yn-font-serif);
   overflow-wrap: anywhere;

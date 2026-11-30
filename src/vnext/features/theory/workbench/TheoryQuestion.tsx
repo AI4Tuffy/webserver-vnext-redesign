@@ -1,4 +1,5 @@
 import { Bookmark, Check, CircleCheck, CircleX } from 'lucide-react'
+import type { Ref } from 'react'
 import { TheoryQuestionType } from '@Api'
 import { MarkdownContent } from '../../../shared/MarkdownContent'
 import { StatusPill } from '../../../shared/Primitives'
@@ -12,6 +13,7 @@ function optionKey(index: number) {
 
 export function TheoryQuestion({
   question,
+  headingRef,
   selectedIndexes,
   disabled,
   direction,
@@ -21,6 +23,7 @@ export function TheoryQuestion({
   reviewResult,
 }: {
   question: ReviewableTheoryQuestion
+  headingRef: Ref<HTMLHeadingElement>
   selectedIndexes: number[]
   disabled: boolean
   direction: 'forward' | 'backward'
@@ -65,7 +68,9 @@ export function TheoryQuestion({
         ) : null}
       </header>
 
-      <h2 className={styles.title}>{question.title || `题目 ${questionId}`}</h2>
+      <h2 className={styles.title} ref={headingRef} tabIndex={-1}>
+        {question.title || `题目 ${questionId}`}
+      </h2>
       {question.content ? <MarkdownContent source={question.content} /> : null}
 
       <fieldset className={styles.options} disabled={disabled}>
