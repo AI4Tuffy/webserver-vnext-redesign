@@ -4,46 +4,38 @@ import { errorMessage } from '../../shared/errors'
 import { useCurrentAccount } from '../account/useCurrentAccount'
 import { TeamConfirmation } from './TeamConfirmationDialog'
 import { teamApi, useCurrentTeams, useTeamDetails, useTeamInviteCode, useTeamJoinRequests } from './teamApi'
-import { parseTeamId, TeamFeedback, TeamTab, validTeamTabs } from './teamTypes'
+import { parseTeamId, pendingTeamRequests, TeamFeedback, TeamJoinMode, TeamTab, validTeamTabs } from './teamTypes'
 
 export function useTeamWorkspaceController() {
   const account = useCurrentAccount()
   const [searchParams, setSearchParams] = useSearchParams()
-  const selectedId = parseTeamId(searchParams.get('team'))
+  const requestedId = parseTeamId(searchParams.get('team'))
   const requestedTab = searchParams.get('tab') as TeamTab | null
-  const activeTab = requestedTab && validTeamTabs.has(requestedTab) ? requestedTab : 'overview'
   const teamsRequest = useCurrentTeams(account.isAuthenticated)
-  const detailRequest = useTeamDetails(selectedId ?? 0, Boolean(selectedId))
+  const selectedId = requestedId ?? teamsRequest.data?.[0]?.id ?? null
+  const detailRequest = useTeamDetails(selectedId ?? 0, account.isAuthenticated && selectedId !== null)
   const selectedTeam = detailRequest.data ?? teamsRequest.data?.find((team) => team.id === selectedId)
-  const isCaptain = Boolean(
-    selectedTeam?.members?.some((member) => member.id === account.user?.userId && member.captain)
-  )
-  const requestsRequest = useTeamJoinRequests(
-    selectedId ?? 0,
-    Boolean(selectedId && isCaptain && activeTab === 'requests')
-  )
-  const inviteRequest = useTeamInviteCode(selectedId ?? 0, Boolean(selectedId && isCaptain && activeTab === 'overview'))
+  const userId = account.user?.userId
+  const membership = userId ? selectedTeam?.members?.find((member) => member.id === userId) : undefined
+  const isCaptain = Boolean(membership?.captain)
+  const activeTab =
+    requestedTab &&
+    validTeamTabs.has(requestedTab) &&
+    (isCaptain || requestedTab === 'overview' || requestedTab === 'members')
+      ? requestedTab
+      : 'overview'
+  const requestsRequest = useTeamJoinRequests(selectedId ?? 0, isCaptain)
+  const pendingRequestCount = requestsRequest.error ? undefined : pendingTeamRequests(requestsRequest.data)?.length
+  const inviteRequest = useTeamInviteCode(selectedId ?? 0, isCaptain && activeTab === 'overview')
 
   const [createOpen, setCreateOpen] = useState(false)
-  const [joinOpen, setJoinOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
+  const [joinMode, setJoinMode] = useState<TeamJoinMode | null>(null)
   const [editName, setEditName] = useState('')
   const [editBio, setEditBio] = useState('')
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(Boolean(selectedId))
-  const [confirmation, setConfirmation] = useState<TeamConfirmation | null>(null)
+  const [confirmation, setConfirmationState] = useState<TeamConfirmation | null>(null)
   const [feedback, setFeedback] = useState<TeamFeedback | null>(null)
-
-  useEffect(() => {
-    const teams = teamsRequest.data
-    if (!teams?.length) return
-    if (selectedId && teams.some((team) => team.id === selectedId)) return
-    const next = new URLSearchParams(searchParams)
-    next.set('team', String(teams[0].id))
-    next.delete('tab')
-    setSearchParams(next, { replace: true })
-  }, [searchParams, selectedId, setSearchParams, teamsRequest.data])
 
   useEffect(() => {
     if (!selectedTeam) return
@@ -51,16 +43,28 @@ export function useTeamWorkspaceController() {
     setEditBio(selectedTeam.bio ?? '')
   }, [selectedTeam])
 
+  useEffect(() => {
+    setAvatarFile(null)
+    setConfirmationState(null)
+  }, [selectedId])
+
   const selectTeam = (id: number) => {
+    if (id === requestedId) return
+    setFeedback(null)
     const next = new URLSearchParams(searchParams)
     next.set('team', String(id))
     next.delete('tab')
     setSearchParams(next)
-    setMobileDetailOpen(true)
+  }
+
+  const setConfirmation = (action: TeamConfirmation | null) => {
+    if (action) setFeedback(null)
+    setConfirmationState(action)
   }
 
   const setTab = (tab: TeamTab) => {
     const next = new URLSearchParams(searchParams)
+    if (selectedId) next.set('team', String(selectedId))
     if (tab === 'overview') next.delete('tab')
     else next.set('tab', tab)
     setSearchParams(next)
@@ -116,10 +120,14 @@ export function useTeamWorkspaceController() {
 
   const reviewRequest = async (requestId: number | undefined, accepted: boolean) => {
     if (!selectedTeam?.id || !requestId) return
-    await runMutation(async () => {
-      await teamApi.reviewJoinRequest(selectedTeam.id!, requestId, accepted)
-      await refreshTeamData()
-    }, '申请处理失败。')
+    await runMutation(
+      async () => {
+        await teamApi.reviewJoinRequest(selectedTeam.id!, requestId, accepted)
+        await refreshTeamData()
+      },
+      '申请处理失败。',
+      accepted ? '已通过加入申请。' : '已拒绝加入申请。'
+    )
   }
 
   const runMemberAction = async (kind: 'kick' | 'transfer', userId?: string | null) => {
@@ -139,19 +147,21 @@ export function useTeamWorkspaceController() {
     next.delete('team')
     next.delete('tab')
     setSearchParams(next)
-    setMobileDetailOpen(false)
   }
 
   const leaveOrDeleteTeam = async (kind: 'leave' | 'delete') => {
-    if (!selectedTeam?.id) return false
+    const teamId = selectedTeam?.id
+    if (!teamId) return false
     return runMutation(
       async () => {
-        if (kind === 'leave') await teamApi.leave(selectedTeam.id!)
-        else await teamApi.delete(selectedTeam.id!)
+        if (kind === 'leave') await teamApi.leave(teamId)
+        else await teamApi.delete(teamId)
+        await teamsRequest.mutate((teams) => teams?.filter((team) => team.id !== teamId), { revalidate: false })
         clearSelection()
         await teamsRequest.mutate()
       },
-      kind === 'leave' ? '退出战队失败。' : '删除战队失败。'
+      kind === 'leave' ? '退出战队失败。' : '删除战队失败。',
+      kind === 'leave' ? '已退出战队。' : '战队已删除。'
     )
   }
 
@@ -164,8 +174,8 @@ export function useTeamWorkspaceController() {
   }
 
   const refreshInviteCode = async () => {
-    if (!selectedTeam?.id) return
-    await runMutation(async () => {
+    if (!selectedTeam?.id) return false
+    return runMutation(async () => {
       await teamApi.refreshInviteCode(selectedTeam.id!)
       await inviteRequest.mutate()
     }, '邀请码刷新失败。')
@@ -178,27 +188,36 @@ export function useTeamWorkspaceController() {
     mutateTeams: teamsRequest.mutate,
     selectedId,
     selectedTeam,
+    detailError: detailRequest.error,
+    retryDetails: detailRequest.mutate,
+    isMember: Boolean(membership),
     isCaptain,
     activeTab,
     requests: requestsRequest.data,
+    requestsError: requestsRequest.error,
+    retryRequests: requestsRequest.mutate,
+    pendingRequestCount,
     inviteCode: inviteRequest.data,
+    inviteError: inviteRequest.error,
+    retryInvite: inviteRequest.mutate,
     createOpen,
-    joinOpen,
-    searchOpen,
+    joinOpen: joinMode !== null,
+    joinMode: joinMode ?? 'search',
     editName,
     editBio,
     avatarFile,
     submitting,
-    mobileDetailOpen,
+    mobileDetailOpen: requestedId !== null,
     confirmation,
     feedback,
     setCreateOpen,
-    setJoinOpen,
-    setSearchOpen,
+    setJoinMode,
+    openJoin: (mode: TeamJoinMode = 'search') => setJoinMode(mode),
+    closeJoin: () => setJoinMode(null),
     setEditName,
     setEditBio,
     setAvatarFile,
-    setMobileDetailOpen,
+    clearSelection,
     setConfirmation,
     setFeedback,
     selectTeam,

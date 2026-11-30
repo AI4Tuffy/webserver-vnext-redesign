@@ -1,73 +1,143 @@
-import { Clipboard, RefreshCw } from 'lucide-react'
-import { TeamInfoModel } from '@Api'
-import { ActionButton } from '../../shared/Interaction'
+import { ArrowRight, Clipboard, RefreshCw } from 'lucide-react'
+import { useState } from 'react'
+import type { TeamInfoModel } from '@Api'
+import {
+  ActionButton,
+  HairlineItem,
+  HairlineList,
+  InlineFeedback,
+  SectionHeader,
+  VNextConfirmDialog,
+} from '../../shared'
 import { MemberAvatar } from './TeamAvatar'
-import styles from './TeamsPage.module.css'
+import styles from './TeamPanels.module.css'
 
 interface TeamOverviewPanelProps {
   team: TeamInfoModel
   isCaptain: boolean
   inviteCode?: string
-  onRefreshInviteCode: () => Promise<void>
+  inviteError?: unknown
+  submitting: boolean
+  onRefreshInviteCode: () => Promise<boolean>
+  onRetryInvite: () => void
+  onShowMembers: () => void
 }
 
-export function TeamOverviewPanel({ team, isCaptain, inviteCode, onRefreshInviteCode }: TeamOverviewPanelProps) {
+export function TeamOverviewPanel({
+  team,
+  isCaptain,
+  inviteCode,
+  inviteError,
+  submitting,
+  onRefreshInviteCode,
+  onRetryInvite,
+  onShowMembers,
+}: TeamOverviewPanelProps) {
+  const [refreshOpen, setRefreshOpen] = useState(false)
+  const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null)
+  const members = team.members ?? []
+  async function copyInvite() {
+    if (!inviteCode) return
+    try {
+      await navigator.clipboard.writeText(inviteCode)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('failed')
+    }
+  }
+
   return (
-    <div className={styles.overviewGrid}>
-      <section className={styles.metricBand}>
-        <div>
-          <span>成员</span>
-          <strong>{team.members?.length ?? 0}</strong>
-        </div>
-        <div>
-          <span>战队状态</span>
-          <strong>{team.locked ? '已锁定' : '可用'}</strong>
-        </div>
-        <div>
-          <span>我的角色</span>
-          <strong>{isCaptain ? '队长' : '成员'}</strong>
-        </div>
-      </section>
-      <section className={styles.memberPreview}>
-        <header>
-          <span>MEMBERS</span>
-          <h3>成员构成</h3>
-        </header>
-        {(team.members ?? []).slice(0, 6).map((member) => (
-          <div className={styles.memberCompact} key={member.id}>
-            <span className={styles.memberAvatar}>
-              <MemberAvatar name={member.userName} src={member.avatar} />
-            </span>
-            <span>
-              <strong>{member.userName || '未命名用户'}</strong>
-              <small>{member.captain ? '队长' : '成员'}</small>
-            </span>
-          </div>
-        ))}
-      </section>
-      {isCaptain ? (
-        <section className={styles.invitePanel}>
-          <header>
-            <span>INVITATION</span>
-            <h3>邀请码</h3>
-          </header>
-          <p>邀请码仅供可信成员使用，刷新后旧邀请码立即失效。</p>
-          <code>{inviteCode || '读取中...'}</code>
-          <div className={styles.inlineActions}>
-            <ActionButton
-              disabled={!inviteCode}
-              icon={<Clipboard size={15} />}
-              onClick={() => inviteCode && void navigator.clipboard.writeText(inviteCode)}
-              type="button"
-            >
-              复制
+    <div className={styles.overview}>
+      <section>
+        <SectionHeader
+          title="成员名册"
+          actions={
+            <ActionButton icon={<ArrowRight size={15} />} onClick={onShowMembers} size="sm" tone="ghost">
+              查看全部
             </ActionButton>
-            <ActionButton icon={<RefreshCw size={15} />} onClick={() => onRefreshInviteCode()} type="button">
-              刷新
-            </ActionButton>
+          }
+        />
+        {members.length ? (
+          <HairlineList aria-label="成员预览">
+            {members.slice(0, 6).map((member) => (
+              <HairlineItem
+                key={member.id}
+                to={member.id ? `/users/${member.id}` : undefined}
+                leading={<MemberAvatar name={member.userName} src={member.avatar} />}
+                title={member.userName || '未命名用户'}
+                trailing={member.captain ? '队长' : '成员'}
+              />
+            ))}
+          </HairlineList>
+        ) : (
+          <p className={styles.note}>暂无成员资料。</p>
+        )}
+      </section>
+      {isCaptain && (
+        <section>
+          <SectionHeader title="邀请成员" description="将邀请码发给要加入战队的人。" />
+          <div className={styles.invite}>
+            {inviteError ? (
+              <>
+                <InlineFeedback tone="danger">邀请码读取失败。</InlineFeedback>
+                <ActionButton onClick={onRetryInvite} tone="ghost">
+                  重试
+                </ActionButton>
+              </>
+            ) : inviteCode ? (
+              <>
+                <code aria-label="邀请码" className={styles.inviteCode}>
+                  {inviteCode}
+                </code>
+                <div className={styles.actions}>
+                  <ActionButton
+                    disabled={submitting}
+                    icon={<Clipboard size={15} />}
+                    onClick={copyInvite}
+                    shape="pill"
+                    size="sm"
+                  >
+                    复制
+                  </ActionButton>
+                  <ActionButton
+                    disabled={submitting}
+                    icon={<RefreshCw size={15} />}
+                    onClick={() => setRefreshOpen(true)}
+                    shape="pill"
+                    size="sm"
+                    tone="ghost"
+                  >
+                    刷新邀请码
+                  </ActionButton>
+                </div>
+                {copyStatus && (
+                  <InlineFeedback tone={copyStatus === 'copied' ? 'success' : 'danger'}>
+                    {copyStatus === 'copied' ? '已复制邀请码。' : '复制失败，可手动选择并复制邀请码。'}
+                  </InlineFeedback>
+                )}
+              </>
+            ) : (
+              <p className={styles.note} role="status">
+                正在读取邀请码…
+              </p>
+            )}
           </div>
+          <VNextConfirmDialog
+            open={refreshOpen}
+            title="刷新邀请码？"
+            confirmLabel="确认刷新"
+            tone="primary"
+            message="刷新后，之前分享的邀请码会立即失效。"
+            onClose={() => setRefreshOpen(false)}
+            onConfirm={async () => {
+              setCopyStatus(null)
+              const refreshed = await onRefreshInviteCode()
+              setRefreshOpen(false)
+              return refreshed
+            }}
+          />
         </section>
-      ) : null}
+      )}
     </div>
   )
 }

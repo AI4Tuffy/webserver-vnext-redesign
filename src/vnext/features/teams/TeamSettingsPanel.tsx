@@ -1,7 +1,8 @@
-import { LogOut, Settings, Trash2 } from 'lucide-react'
-import { ActionButton } from '../../shared/Interaction'
-import { TeamConfirmation } from './TeamConfirmationDialog'
-import styles from './TeamsPage.module.css'
+import { Save, Trash2, Upload } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { ActionButton, EditorSection, TextAreaField, TextField } from '../../shared'
+import type { TeamConfirmation } from './TeamConfirmationDialog'
+import styles from './TeamPanels.module.css'
 
 interface TeamSettingsPanelProps {
   editName: string
@@ -28,80 +29,71 @@ export function TeamSettingsPanel({
   onUploadAvatar,
   onConfirm,
 }: TeamSettingsPanelProps) {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!avatarFile && input.current) input.current.value = ''
+  }, [avatarFile])
   return (
-    <div className={styles.settingsStack}>
-      <section className={styles.teamSettings}>
-        <header>
-          <span>TEAM PROFILE</span>
-          <h3>战队资料</h3>
-        </header>
-        <label>
-          <span>战队名称</span>
-          <input maxLength={20} onChange={(event) => onEditName(event.currentTarget.value)} value={editName} />
-        </label>
-        <label>
-          <span>战队简介</span>
-          <textarea
-            maxLength={72}
-            onChange={(event) => onEditBio(event.currentTarget.value)}
-            rows={4}
-            value={editBio}
-          />
-        </label>
-        <div className={styles.settingsActions}>
+    <div className={styles.settings}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (editName.trim() && !submitting) void onSave()
+        }}
+      >
+        <EditorSection title="战队资料">
+          <TextField label="战队名称" maxLength={20} required value={editName} onValueChange={onEditName} />
+          <TextAreaField label="战队简介" maxLength={72} rows={3} value={editBio} onValueChange={onEditBio} />
+          <div className={styles.actions}>
+            <ActionButton
+              icon={<Save size={15} />}
+              disabled={submitting || !editName.trim()}
+              shape="pill"
+              tone="primary"
+              type="submit"
+            >
+              保存资料
+            </ActionButton>
+          </div>
+        </EditorSection>
+      </form>
+      <EditorSection title="战队头像">
+        <div className={styles.actions}>
+          <label className={styles.fileButton}>
+            选择图片
+            <input
+              accept="image/*"
+              className={styles.fileInput}
+              disabled={submitting}
+              onChange={(event) => onAvatarFile(event.currentTarget.files?.[0] ?? null)}
+              ref={input}
+              type="file"
+            />
+          </label>
+          {avatarFile && <span className={styles.note}>{avatarFile.name}</span>}
           <ActionButton
-            disabled={submitting || !editName.trim()}
-            icon={<Settings size={15} />}
-            onClick={() => onSave()}
-            tone="primary"
-            type="button"
+            disabled={!avatarFile || submitting}
+            icon={<Upload size={15} />}
+            onClick={onUploadAvatar}
+            shape="pill"
           >
-            保存资料
+            上传
           </ActionButton>
         </div>
-      </section>
-      <section className={styles.avatarUpload}>
-        <div>
-          <span>TEAM AVATAR</span>
-          <h3>战队头像</h3>
-        </div>
-        <label className={styles.fileButton}>
-          选择图片
-          <input
-            accept="image/*"
-            onChange={(event) => onAvatarFile(event.currentTarget.files?.[0] ?? null)}
-            type="file"
-          />
-        </label>
-        <ActionButton disabled={!avatarFile || submitting} onClick={() => onUploadAvatar()} type="button">
-          上传
-        </ActionButton>
-      </section>
-      <section className={styles.dangerZone}>
-        <div>
-          <span>DANGER ZONE</span>
-          <h3>高风险操作</h3>
-          <p>删除战队不可恢复；队长必须先转让权限才能退出。</p>
-        </div>
-        <div>
+      </EditorSection>
+      <EditorSection title="删除战队" description="删除后，战队和成员关系将无法恢复。">
+        <div className={styles.actions}>
           <ActionButton
-            icon={<LogOut size={15} />}
-            onClick={() => onConfirm({ kind: 'leave' })}
-            tone="secondary"
-            type="button"
-          >
-            退出战队
-          </ActionButton>
-          <ActionButton
+            disabled={submitting}
             icon={<Trash2 size={15} />}
             onClick={() => onConfirm({ kind: 'delete' })}
+            shape="pill"
             tone="danger"
-            type="button"
           >
             删除战队
           </ActionButton>
         </div>
-      </section>
+      </EditorSection>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { VNextConfirmDialog } from '../../shared/Interaction'
+import styles from './TeamDialogs.module.css'
 
 export type TeamConfirmation =
   | { kind: 'kick'; userId: string; memberName: string }
@@ -8,12 +9,13 @@ export type TeamConfirmation =
 
 interface TeamConfirmationDialogProps {
   action: TeamConfirmation | null
+  error?: string
   teamName?: string | null
   onClose: () => void
   onConfirm: () => boolean | Promise<boolean>
 }
 
-export function TeamConfirmationDialog({ action, teamName, onClose, onConfirm }: TeamConfirmationDialogProps) {
+export function TeamConfirmationDialog({ action, error, teamName, onClose, onConfirm }: TeamConfirmationDialogProps) {
   const content = (() => {
     if (!action) return null
     if (action.kind === 'kick')
@@ -47,7 +49,16 @@ export function TeamConfirmationDialog({ action, teamName, onClose, onConfirm }:
     <VNextConfirmDialog
       confirmLabel={content?.label}
       confirmationText={content?.confirmationText}
-      message={content?.message ?? ''}
+      message={
+        <>
+          {content?.message}
+          {error && (
+            <span className={styles.confirmError} role="alert">
+              {error}
+            </span>
+          )}
+        </>
+      }
       onClose={onClose}
       onConfirm={onConfirm}
       open={action !== null}

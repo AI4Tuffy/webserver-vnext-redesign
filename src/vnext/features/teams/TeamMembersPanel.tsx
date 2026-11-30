@@ -1,62 +1,88 @@
-import { TeamInfoModel } from '@Api'
+import { Crown, UserMinus } from 'lucide-react'
 import { Link } from 'react-router'
-import { StatusPill } from '../../shared/Primitives'
+import type { TeamInfoModel } from '@Api'
+import { ActionMenu, DataTable, SectionHeader, StatusBadge, type DataColumn } from '../../shared'
 import { MemberAvatar } from './TeamAvatar'
-import { TeamConfirmation } from './TeamConfirmationDialog'
-import styles from './TeamsPage.module.css'
+import type { TeamConfirmation } from './TeamConfirmationDialog'
+import styles from './TeamPanels.module.css'
 
-interface TeamMembersPanelProps {
+type Member = NonNullable<TeamInfoModel['members']>[number]
+
+export function TeamMembersPanel({
+  team,
+  isCaptain,
+  onConfirm,
+}: {
   team: TeamInfoModel
   isCaptain: boolean
   onConfirm: (confirmation: TeamConfirmation) => void
-}
-
-export function TeamMembersPanel({ team, isCaptain, onConfirm }: TeamMembersPanelProps) {
+}) {
+  const columns: DataColumn<Member>[] = [
+    {
+      id: 'member',
+      header: '成员',
+      render: (member) => (
+        <div className={styles.person}>
+          <MemberAvatar name={member.userName} src={member.avatar} />
+          <span className={styles.personCopy}>
+            {member.id ? (
+              <Link className={styles.personLink} to={`/users/${member.id}`}>
+                {member.userName || '未命名用户'}
+              </Link>
+            ) : (
+              member.userName || '未命名用户'
+            )}
+            {member.bio && <small className={styles.note}>{member.bio}</small>}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'role',
+      header: '角色',
+      align: 'right',
+      render: (member) => <StatusBadge>{member.captain ? '队长' : '成员'}</StatusBadge>,
+    },
+  ]
+  if (isCaptain)
+    columns.push({
+      id: 'actions',
+      header: '操作',
+      align: 'right',
+      render(member) {
+        const userId = member.id
+        if (!userId || member.captain) return null
+        const memberName = member.userName || '该成员'
+        return (
+          <ActionMenu
+            label={`${memberName}的成员操作`}
+            items={[
+              {
+                label: '转让队长',
+                icon: <Crown size={15} />,
+                onSelect: () => onConfirm({ kind: 'transfer', userId, memberName }),
+              },
+              {
+                label: '移除成员',
+                icon: <UserMinus size={15} />,
+                danger: true,
+                onSelect: () => onConfirm({ kind: 'kick', userId, memberName }),
+              },
+            ]}
+          />
+        )
+      },
+    })
   return (
-    <section className={styles.memberTableSection}>
-      <header>
-        <span>ROSTER</span>
-        <h3>战队成员</h3>
-      </header>
-      <div className={styles.memberTable}>
-        {(team.members ?? []).map((member) => (
-          <div className={styles.memberRow} key={member.id}>
-            <span className={styles.memberAvatar}>
-              <MemberAvatar name={member.userName} src={member.avatar} />
-            </span>
-            <span className={styles.memberIdentity}>
-              {member.id ? (
-                <Link to={`/users/${member.id}`}>{member.userName || '未命名用户'}</Link>
-              ) : (
-                <strong>{member.userName || '未命名用户'}</strong>
-              )}
-              <small>{member.bio || '暂无简介'}</small>
-            </span>
-            <StatusPill tone={member.captain ? 'success' : 'neutral'}>{member.captain ? '队长' : '成员'}</StatusPill>
-            {isCaptain && !member.captain ? (
-              <span className={styles.memberActions}>
-                <button
-                  onClick={() =>
-                    member.id &&
-                    onConfirm({ kind: 'transfer', userId: member.id, memberName: member.userName || '该成员' })
-                  }
-                  type="button"
-                >
-                  转让队长
-                </button>
-                <button
-                  onClick={() =>
-                    member.id && onConfirm({ kind: 'kick', userId: member.id, memberName: member.userName || '该成员' })
-                  }
-                  type="button"
-                >
-                  移除
-                </button>
-              </span>
-            ) : null}
-          </div>
-        ))}
-      </div>
+    <section className={styles.panel}>
+      <SectionHeader title="成员名册" />
+      <DataTable
+        caption="成员名册"
+        rows={team.members ?? []}
+        rowKey={(member) => member.id ?? member.userName ?? ''}
+        columns={columns}
+        emptyTitle="暂无成员资料"
+      />
     </section>
   )
 }
