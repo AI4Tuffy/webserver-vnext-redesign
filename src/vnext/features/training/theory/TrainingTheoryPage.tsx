@@ -1,4 +1,4 @@
-import { BookOpenCheck, CheckCircle2, RotateCcw, TriangleAlert } from 'lucide-react'
+import { BookOpenCheck, RotateCcw } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
@@ -7,7 +7,8 @@ import {
   TheoryPlayerPaperModel,
   TrainingCourseChapterTheoryPlayerPaperModel,
 } from '@Api'
-import { ActionButton, InlineFeedback } from '../../../shared/Interaction'
+import { ActionButton, ActionLink, InlineFeedback } from '../../../shared/Interaction'
+import { PageShell, SurfaceCard } from '../../../shared/Layout'
 import { DataState, StatusPill } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
@@ -81,7 +82,7 @@ export function TrainingTheoryPage() {
   const reviewDataMissing = submitted && paper.showCorrectAnswerAfterSubmit && (paper.answers?.length ?? 0) === 0
 
   return (
-    <div className={styles.page}>
+    <PageShell>
       <header className={styles.contextHeader}>
         <nav aria-label="课程位置" className={styles.breadcrumbs}>
           <Link to={`/training/courses/${courseNumber}`}>{course.title || '课程详情'}</Link>
@@ -90,29 +91,22 @@ export function TrainingTheoryPage() {
         </nav>
         <div className={styles.contextSummary}>
           <span>章节课后练习</span>
-          <StatusPill tone="info">第 {paper.attemptNumber ?? 1} 次作答</StatusPill>
+          <StatusPill>第 {paper.attemptNumber ?? 1} 次作答</StatusPill>
         </div>
       </header>
 
       {submitted ? (
-        <section className={styles.submittedPanel}>
-          <div>
-            {reviewDataMissing ? (
-              <TriangleAlert className={styles.reviewWarningIcon} size={21} />
-            ) : (
-              <CheckCircle2 size={21} />
-            )}
+        <SurfaceCard className={styles.submittedPanel}>
+          <div className={styles.resultCopy}>
+            <strong>
+              得分 {paper.score ?? 0} / {paper.totalScore ?? 0}
+            </strong>
             <span>
-              <strong>
-                得分 {paper.score ?? 0} / {paper.totalScore ?? 0}
-              </strong>
-              <small>
-                {reviewDataMissing
-                  ? '历史答卷缺少逐题作答记录'
-                  : paper.passed
-                    ? '已通过课后练习'
-                    : `尚未达到 ${paper.passRate ?? 0}% 通过线`}
-              </small>
+              {reviewDataMissing
+                ? '历史答卷缺少逐题作答记录'
+                : paper.passed
+                  ? '已通过课后练习'
+                  : `尚未达到 ${paper.passRate ?? 0}% 通过线`}
             </span>
           </div>
           <div className={styles.submittedActions}>
@@ -120,24 +114,19 @@ export function TrainingTheoryPage() {
               {reviewDataMissing ? '复盘不可用' : paper.passed ? '已通过' : '未通过'}
             </StatusPill>
             {paper.allowRetake ? (
-              <ActionButton
-                disabled={retrying}
-                icon={<RotateCcw size={16} />}
-                onClick={() => retry()}
-                type="button"
-              >
+              <ActionButton disabled={retrying} icon={<RotateCcw size={16} />} onClick={() => retry()} type="button">
                 {retrying ? '正在准备' : '重新作答'}
               </ActionButton>
             ) : null}
-            <Link
-              className={styles.returnLink}
+            <ActionLink
+              shape="pill"
+              icon={<BookOpenCheck size={17} />}
               to={`/training/courses/${courseNumber}/chapters/${chapterNumber}#chapter-completion`}
             >
-              <BookOpenCheck size={17} />
               返回章节末尾
-            </Link>
+            </ActionLink>
           </div>
-        </section>
+        </SurfaceCard>
       ) : null}
 
       {retryError ? <InlineFeedback tone="danger">{retryError}</InlineFeedback> : null}
@@ -150,6 +139,6 @@ export function TrainingTheoryPage() {
         saveDraft={saveDraft}
         submit={submit}
       />
-    </div>
+    </PageShell>
   )
 }

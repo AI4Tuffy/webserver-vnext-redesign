@@ -1,77 +1,61 @@
-import { Check, Clock3 } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router'
-import { TrainingCourseChapterModel, TrainingCourseProgressStatus } from '@Api'
-import styles from './TrainingChapterPage.module.css'
+import type { TrainingCourseChapterModel } from '@Api'
+import { TrainingCourseProgressStatus } from '@Api'
+import styles from './TrainingChapterNavigation.module.css'
 import { chapterDepth } from './trainingChapterDomain'
 
-interface ChapterTreeProps {
+export function ChapterTree({
+  courseId,
+  currentChapterId,
+  chapters,
+}: {
   courseId: number
-  courseTitle?: string | null
   currentChapterId: number
   chapters: TrainingCourseChapterModel[]
-}
-
-export function ChapterTree({ courseId, courseTitle, currentChapterId, chapters }: ChapterTreeProps) {
+}) {
   return (
-    <aside className={styles.chapterTree}>
-      <Link className={styles.courseBack} to={`/training/courses/${courseId}`}>
-        <span>{courseTitle || '课程详情'}</span>
-      </Link>
-      <div className={styles.treeHeading}>
-        <span>CHAPTERS</span>
-        <h2>课程目录</h2>
-      </div>
-      <nav aria-label="课程章节" className={styles.chapterList}>
+    <details className={styles.menu}>
+      <summary className={styles.toggle}>
+        课程目录
+        <ChevronDown aria-hidden size={16} />
+      </summary>
+      <nav aria-label="课程章节" className={styles.entries}>
         {chapters.map((item, index) => {
-          const itemId = item.id ?? 0
-          const active = itemId === currentChapterId
           const completed = item.progressStatus === TrainingCourseProgressStatus.Completed || Boolean(item.completedAt)
-          const depth = chapterDepth(item, chapters)
+          const id = item.id ?? 0
           return (
             <Link
-              className={`${active ? styles.chapterLinkActive : styles.chapterLink} ${depth === 1 ? styles.chapterDepthOne : depth === 2 ? styles.chapterDepthTwo : ''}`}
-              key={itemId}
-              to={`/training/courses/${courseId}/chapters/${itemId}`}
+              key={id}
+              aria-current={id === currentChapterId ? 'page' : undefined}
+              data-depth={chapterDepth(item, chapters)}
+              className={styles.entry}
+              to={`/training/courses/${courseId}/chapters/${id}`}
             >
-              <span>{completed ? <Check size={14} /> : String(index + 1).padStart(2, '0')}</span>
-              <strong>{item.title || `章节 ${index + 1}`}</strong>
+              <span className={styles.ordinal}>{String(index + 1).padStart(2, '0')}</span>
+              {item.title || `章节 ${index + 1}`}
+              {completed && <Check aria-label="已完成" className={styles.done} size={14} />}
             </Link>
           )
         })}
       </nav>
-    </aside>
+    </details>
   )
 }
-
-interface ChapterOutlineProps {
-  items: Array<{ id: string; label: string; level: 2 | 3 }>
-  completed: boolean
-  readPercent: number
-}
-
-export function ChapterOutline({ items, completed, readPercent }: ChapterOutlineProps) {
+export function ChapterOutline({ items }: { items: Array<{ id: string; label: string; level: 2 | 3 }> }) {
   return (
-    <aside className={styles.outlineRail}>
-      <span>ON THIS PAGE</span>
-      <h2>文章目录</h2>
-      <nav aria-label="文章目录">
+    <details className={styles.menu}>
+      <summary className={styles.toggle}>
+        本节目录
+        <ChevronDown aria-hidden size={16} />
+      </summary>
+      <nav aria-label="文章目录" className={styles.entries}>
         {items.map((item) => (
-          <a
-            className={item.level === 3 ? styles.outlineNested : styles.outlineLink}
-            href={`#${item.id}`}
-            key={`${item.id}-${item.label}`}
-          >
+          <a className={styles.entry} data-depth={item.level === 3 ? 1 : 0} href={`#${item.id}`} key={item.id}>
             {item.label}
           </a>
         ))}
       </nav>
-      <div className={styles.readingStatus}>
-        <Clock3 size={16} />
-        <span>
-          <strong>{completed ? 100 : readPercent}%</strong>
-          阅读进度
-        </span>
-      </div>
-    </aside>
+    </details>
   )
 }

@@ -1,8 +1,8 @@
-import { ArrowRight, FileQuestion } from 'lucide-react'
-import { Link } from 'react-router'
+import { ArrowRight } from 'lucide-react'
 import { TrainingCourseChapterModel } from '@Api'
-import { StatusPill } from '../../../shared/Primitives'
-import styles from './TrainingChapterPage.module.css'
+import { ActionLink } from '../../../shared/Interaction'
+import { SectionHeader, StatusPill } from '../../../shared/Primitives'
+import styles from './ChapterTasks.module.css'
 import { trainingChapterProgress } from './trainingChapterDomain'
 
 interface TrainingChapterTheoryPanelProps {
@@ -22,18 +22,12 @@ export function TrainingChapterTheoryPanel({
   if (!paper) return null
 
   return (
-    <section className={styles.theorySection} id="chapter-theory">
-      <div className={styles.theoryIdentity}>
-        <FileQuestion size={22} />
-        <div>
-          <span>AFTER-CLASS EXERCISE</span>
-          <h2>{paper.title || '课后练习'}</h2>
-          <p>
-            {paper.questionCount ?? 0} 题 · 满分 {paper.totalScore ?? 0} 分 · 章节要求 {progress.theoryRate}%
-          </p>
-        </div>
-      </div>
-      <div className={styles.theoryResult}>
+    <section className={styles.task} id="chapter-theory">
+      <SectionHeader
+        title={paper.title || '课后练习'}
+        description={`${paper.questionCount ?? 0} 题 · 满分 ${paper.totalScore ?? 0} 分 · 章节要求 ${progress.theoryRate}%`}
+      />
+      <div className={styles.actions}>
         {progress.theorySubmitted ? (
           <StatusPill tone={progress.theorySatisfied ? 'success' : 'warning'}>
             {progress.theorySatisfied ? '已达到要求' : `得分 ${progress.theoryScore}/${progress.theoryTotal}`}
@@ -42,10 +36,10 @@ export function TrainingChapterTheoryPanel({
           <StatusPill>尚未提交</StatusPill>
         )}
         {paper.isPublished ? (
-          <Link className={styles.primaryLink} to={`/training/courses/${courseId}/chapters/${chapterId}/theory`}>
+          <ActionLink shape="pill" tone="primary" to={`/training/courses/${courseId}/chapters/${chapterId}/theory`}>
             {progress.theorySubmitted ? '查看答卷' : '进入练习'}
             <ArrowRight size={17} />
-          </Link>
+          </ActionLink>
         ) : null}
       </div>
     </section>

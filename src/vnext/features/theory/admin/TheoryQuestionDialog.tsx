@@ -93,16 +93,19 @@ export function TheoryQuestionDialog({
   return (
     <VNextDialog
       description="多选题必须完全匹配正确答案才得分。"
-      eyebrow="THEORY QUESTION"
       footer={
         <>
-          <ActionButton disabled={loading} onClick={onClose} type="button">取消</ActionButton>
+          <ActionButton disabled={loading} onClick={onClose} type="button">
+            取消
+          </ActionButton>
           <ActionButton disabled={loading} onClick={() => save()} tone="primary" type="button">
             {loading ? '正在保存' : '保存题目'}
           </ActionButton>
         </>
       }
-      onClose={() => { if (!loading) onClose() }}
+      onClose={() => {
+        if (!loading) onClose()
+      }}
       open={open}
       title={question ? '编辑理论题目' : '新建理论题目'}
       wide
@@ -117,22 +120,38 @@ export function TheoryQuestionDialog({
             value={draft.bankName ?? DEFAULT_THEORY_BANK}
           />
           <SelectField label="题型" onValueChange={(value) => setType(value as TheoryQuestionType)} value={draft.type}>
-            {Object.values(TheoryQuestionType).map((type) => <option key={type} value={type}>{theoryQuestionTypeLabel(type)}</option>)}
+            {Object.values(TheoryQuestionType).map((type) => (
+              <option key={type} value={type}>
+                {theoryQuestionTypeLabel(type)}
+              </option>
+            ))}
           </SelectField>
         </div>
-        <TextField label="题干" onValueChange={(value) => updateDraftField('title', value)} required value={draft.title} />
-        <TextAreaField label="说明或解析" onValueChange={(value) => updateDraftField('content', value)} rows={4} value={draft.content} />
+        <TextField
+          label="题干"
+          onValueChange={(value) => updateDraftField('title', value)}
+          required
+          value={draft.title}
+        />
+        <TextAreaField
+          label="说明或解析"
+          onValueChange={(value) => updateDraftField('content', value)}
+          rows={4}
+          value={draft.content}
+        />
         <TextField hint="使用逗号或顿号分隔。" label="标签" onValueChange={setTagsText} value={tagsText} />
         <div className={styles.optionEditor}>
-          <header>
+          <header className={styles.optionHead}>
             <strong>选项与正确答案</strong>
             {!trueFalse ? (
               <ActionButton
                 icon={<Plus size={15} />}
-                onClick={() => setDraft((current) => ({
-                  ...current,
-                  options: [...(current.options ?? []), `选项 ${String.fromCharCode(65 + options.length)}`],
-                }))}
+                onClick={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    options: [...(current.options ?? []), `选项 ${String.fromCharCode(65 + options.length)}`],
+                  }))
+                }
                 type="button"
               >
                 添加选项
@@ -140,7 +159,7 @@ export function TheoryQuestionDialog({
             ) : null}
           </header>
           {options.map((option, index) => (
-            <div key={index}>
+            <div className={styles.optionRow} key={index}>
               <input
                 aria-label={`选项 ${index + 1} 为正确答案`}
                 checked={answers.has(index)}
@@ -149,6 +168,7 @@ export function TheoryQuestionDialog({
                 type={multiple ? 'checkbox' : 'radio'}
               />
               <input
+                className={styles.optionText}
                 aria-label={`选项 ${index + 1}`}
                 disabled={trueFalse}
                 onChange={(event) => {
@@ -162,14 +182,19 @@ export function TheoryQuestionDialog({
               />
               {!trueFalse && options.length > 2 ? (
                 <button
+                  className={styles.remove}
                   aria-label={`删除选项 ${index + 1}`}
-                  onClick={() => setDraft((current) => normalizeTheoryQuestion({
-                    ...current,
-                    options: (current.options ?? []).filter((_, itemIndex) => itemIndex !== index),
-                    answerIndexes: (current.answerIndexes ?? [])
-                      .filter((value) => value !== index)
-                      .map((value) => (value > index ? value - 1 : value)),
-                  }))}
+                  onClick={() =>
+                    setDraft((current) =>
+                      normalizeTheoryQuestion({
+                        ...current,
+                        options: (current.options ?? []).filter((_, itemIndex) => itemIndex !== index),
+                        answerIndexes: (current.answerIndexes ?? [])
+                          .filter((value) => value !== index)
+                          .map((value) => (value > index ? value - 1 : value)),
+                      })
+                    )
+                  }
                   title="删除选项"
                   type="button"
                 >

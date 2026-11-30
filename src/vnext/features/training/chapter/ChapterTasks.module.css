@@ -1,0 +1,41 @@
+.task {
+  min-width: 0;
+  display: grid;
+  gap: var(--yn-space-2);
+  padding-block-start: var(--yn-space-4);
+  border-top: 1px solid var(--yn-color-border);
+  scroll-margin-top: var(--yn-space-4);
+}
+.actions,
+.conditionMet,
+.conditionPending {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-3);
+}
+.actions {
+  flex-wrap: wrap;
+}
+.conditionList,
+.conditionCopy {
+  display: grid;
+  gap: var(--yn-space-2);
+}
+.conditionCopy {
+  gap: 2px;
+}
+.conditionMet {
+  color: var(--yn-color-brand-strong);
+}
+.conditionPending,
+.detail {
+  color: var(--yn-color-muted);
+}
+.detail {
+  font-size: var(--yn-font-sm);
+  line-height: 1.5;
+}
+.conditionCopy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

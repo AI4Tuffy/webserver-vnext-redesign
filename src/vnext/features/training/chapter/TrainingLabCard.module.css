@@ -1,0 +1,45 @@
+.labItem {
+  min-width: 0;
+  display: grid;
+  gap: var(--yn-space-3);
+  padding-block: var(--yn-space-4);
+  border-top: 1px solid var(--yn-color-border);
+}
+.labHeader,
+.labTags,
+.attachment,
+.fileCopy {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-2);
+}
+.labHeader {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.labTags {
+  flex-wrap: wrap;
+}
+.title {
+  margin: var(--yn-space-2) 0 0;
+  font: 400 var(--yn-font-lg)/1.4 var(--yn-font-serif);
+  overflow-wrap: anywhere;
+}
+.labDescription {
+  min-width: 0;
+}
+.attachment {
+  justify-content: space-between;
+  min-height: 44px;
+  padding: var(--yn-space-2);
+  border-block: 1px solid var(--yn-color-border);
+  overflow-wrap: anywhere;
+}
+.fileSize {
+  display: block;
+  color: var(--yn-color-muted);
+  font: var(--yn-font-xs) var(--yn-font-mono);
+}
+.attachment:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--yn-color-signal-hover) 60%, var(--yn-color-text));
+}

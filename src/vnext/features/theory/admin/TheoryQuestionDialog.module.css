@@ -11,21 +11,21 @@
   gap: var(--yn-space-4);
 }
 
-.optionEditor header {
+.optionHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--yn-space-4);
 }
 
-.optionEditor > div {
+.optionRow {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) 34px;
   align-items: center;
   gap: var(--yn-space-2);
 }
 
-.optionEditor > div > input:last-of-type {
+.optionText {
   min-height: 40px;
   padding: 0 11px;
   border: 1px solid var(--yn-color-border);
@@ -35,7 +35,7 @@
   font: inherit;
 }
 
-.optionEditor > div > button {
+.remove {
   display: grid;
   width: 34px;
   height: 34px;
@@ -47,7 +47,7 @@
   cursor: pointer;
 }
 
-.optionEditor > div > button:hover {
+.remove:hover {
   border-color: var(--yn-color-control-strong);
   background: var(--yn-color-control-strong);
   color: var(--yn-color-control-strong-text);

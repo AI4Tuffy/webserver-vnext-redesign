@@ -8,7 +8,7 @@ import { safeResourceHref } from '../../../shared/urls'
 import { FlagSubmission } from '../../challenge-runtime/FlagSubmission'
 import { InstanceControl } from '../../challenge-runtime/InstanceControl'
 import { formatFileSize } from '../training'
-import styles from './TrainingChapterPage.module.css'
+import styles from './TrainingLabCard.module.css'
 import { useTrainingChallenge } from './trainingChapterApi'
 import { useTrainingFlagSubmission } from './useTrainingFlagSubmission'
 import { useTrainingInstance } from './useTrainingInstance'
@@ -81,14 +81,14 @@ export function TrainingLabCard({ courseId, chapterId, challenge, refreshProgres
       <header className={styles.labHeader}>
         <div>
           <div className={styles.labTags}>
-            <StatusPill tone="info">{String(challenge.category ?? '实验')}</StatusPill>
+            <StatusPill tone="neutral">{String(challenge.category ?? '实验')}</StatusPill>
             <StatusPill>{challengeTypeLabel(challenge.type)}</StatusPill>
             <StatusPill>{environmentLabel(challenge.environment)}</StatusPill>
             <StatusPill tone={challenge.isRequired ? 'warning' : 'neutral'}>
               {challenge.isRequired ? '必做' : '选做'}
             </StatusPill>
           </div>
-          <h3>{challenge.displayTitle || challenge.title || `实验 ${challengeId}`}</h3>
+          <h3 className={styles.title}>{challenge.displayTitle || challenge.title || `实验 ${challengeId}`}</h3>
         </div>
         <StatusPill tone={detail?.solved || challenge.solved ? 'success' : 'neutral'}>
           {detail?.solved || challenge.solved ? '已完成' : '待完成'}
@@ -104,11 +104,11 @@ export function TrainingLabCard({ courseId, chapterId, challenge, refreshProgres
           {detail.content ? <MarkdownContent className={styles.labDescription} source={detail.content} /> : null}
           {attachmentUrl ? (
             <a className={styles.attachment} href={attachmentUrl} rel="noreferrer noopener" target="_blank">
-              <span>
+              <span className={styles.fileCopy}>
                 <Download size={18} />
                 <span>
                   <strong>{challenge.attachmentFileName || '下载实验附件'}</strong>
-                  <small>{formatFileSize(detail.context?.fileSize)}</small>
+                  <small className={styles.fileSize}>{formatFileSize(detail.context?.fileSize)}</small>
                 </span>
               </span>
               <ExternalLink size={17} />
