@@ -1,170 +1,102 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Check, Download, FileArchive } from 'lucide-react'
+import { useCallback } from 'react'
 import { useParams } from 'react-router'
-import { Download, FileArchive } from 'lucide-react'
-import { AnswerResult } from '@Api'
-import { useExerciseDetail, submitFlag } from './api/practiceApi'
-import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
-import { DataState } from '../../shared/Primitives'
-import { MarkdownContent } from '../../shared/MarkdownContent'
+import { DataState, EditorSection, EditorialPlate, MarkdownContent, PageHeader, PageShell, SplitWorkspace, StatusBadge } from '../../shared'
 import { safeResourceHref } from '../../shared/urls'
-import { FlagSubmission } from '../challenge-runtime/FlagSubmission'
-import { InstanceControl } from '../challenge-runtime/InstanceControl'
-import { ChallengeFeedback, FlagChallengeState } from '../challenge-runtime/types'
-import { usePracticeInstance } from './usePracticeInstance'
-import styles from './PracticePage.module.css'
+import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
+import { ChallengeArt } from '../games/challenges/ChallengeArt'
+import { PracticeChallengeActions } from './PracticeChallengeActions'
+import type { ExerciseDetailDto } from './api/practiceApi'
+import { useExerciseDetail } from './api/practiceApi'
+import { practiceDifficultyLevels } from './usePracticeCatalog'
+import styles from './PracticeChallengePage.module.css'
 
-const categoryLabels: Record<string, string> = {
-  Web: 'Web', Pwn: 'Pwn', Reverse: 'Reverse', Crypto: 'Crypto',
-  Misc: 'Misc', Forensics: 'Forensics', Mobile: 'Mobile',
-  Blockchain: 'Blockchain', Programming: 'Programming',
-  OSint: 'OSINT', Hardware: 'Hardware',
+function ExerciseResources({ detail }: { detail: ExerciseDetailDto }) {
+  const files = [
+    { key: 'exercise', label: '题目附件', href: detail.context.url, size: detail.context.fileSize },
+    ...detail.flags.filter((flag) => flag.attachmentUrl !== detail.context.url).map((flag) => ({
+      key: `flag-${flag.id}`,
+      label: flag.customName || flag.description || `Flag ${flag.orderIndex + 1} 附件`,
+      href: flag.attachmentUrl,
+      size: flag.attachmentFileSize,
+    })),
+  ].flatMap((file) => {
+    const href = safeResourceHref(file.href)
+    return href ? [{ ...file, href }] : []
+  })
+
+  if (!files.length) return null
+  return (
+    <EditorSection title="题目附件">
+      <ul className={styles.files}>
+        {files.map(({ key, label, href, size }) => (
+          <li key={key}>
+            <a className={styles.file} href={href} rel="noreferrer noopener" target="_blank">
+              <FileArchive aria-hidden="true" size={19} />
+              <span className={styles.fileName}>{label}</span>
+              {size != null && <small className={styles.fileSize}>{size < 1024 ? `${size} B` : `${Math.ceil(size / 1024)} KB`}</small>}
+              <Download aria-hidden="true" className={styles.download} size={17} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </EditorSection>
+  )
 }
 
 export function PracticeChallengePage() {
-  const { id } = useParams<{ id: string }>()
+  const { id } = useParams()
   const exerciseId = Number(id)
-  const { data: detail, error, mutate } = useExerciseDetail(exerciseId)
-  useVNextPageTitle(detail?.title ?? '题目')
-
-  const [flagValue, setFlagValue] = useState('')
-  const [activeFlagId, setActiveFlagId] = useState<number | null>(null)
-  const [flagPending, setFlagPending] = useState(false)
-  const [feedback, setFeedback] = useState<ChallengeFeedback | null>(null)
-  const refreshDetail = useCallback(() => mutate(), [mutate])
-  const runtimeController = usePracticeInstance({ exerciseId, detail, refreshDetail })
-  const solvedFlagIds = useMemo(() => new Set(detail?.solvedFlagIds ?? []), [detail?.solvedFlagIds])
-
-  useEffect(() => {
-    const flags = detail?.flags ?? []
-    if (!flags.length) {
-      setActiveFlagId(null)
-      return
-    }
-    const activeAvailable = activeFlagId && flags.some(flag => flag.id === activeFlagId && !solvedFlagIds.has(flag.id))
-    if (!activeAvailable)
-      setActiveFlagId(flags.find(flag => !solvedFlagIds.has(flag.id))?.id ?? flags[0].id)
-  }, [activeFlagId, detail?.flags, solvedFlagIds])
-
-  const onFlagSubmit = useCallback(async () => {
-    if (!flagValue.trim() || flagPending) return
-    setFlagPending(true)
-    setFeedback(null)
-    try {
-      const result = await submitFlag(exerciseId, flagValue, activeFlagId ?? undefined)
-      if (result?.status === 'Accepted') {
-        setFeedback({ tone: 'success', message: '回答正确！', result: AnswerResult.Accepted })
-        setFlagValue('')
-        await mutate()
-      } else if (result?.status === 'WrongAnswer') {
-        setFeedback({ tone: 'danger', message: '答案错误，请重试', result: AnswerResult.WrongAnswer })
-      } else {
-        setFeedback({ tone: 'danger', message: '提交失败', result: AnswerResult.WrongAnswer })
-      }
-    } catch {
-      setFeedback({ tone: 'danger', message: '提交异常，请稍后再试', result: 'Error' as never })
-    } finally {
-      setFlagPending(false)
-    }
-  }, [flagValue, activeFlagId, exerciseId, flagPending, mutate])
-
-  const containerChallenge = detail?.type === 'StaticContainer' || detail?.type === 'DynamicContainer'
-
-  const flagChallenge: FlagChallengeState = {
-    flags: detail?.flags.map(flag => ({
-      id: flag.id,
-      orderIndex: flag.orderIndex,
-      description: flag.customName || flag.description,
-    })) ?? [],
-    attempts: detail?.attempts ?? 0,
-    limit: detail?.limit ?? null,
+  const valid = Number.isSafeInteger(exerciseId) && exerciseId > 0
+  const { data: detail, error, mutate } = useExerciseDetail(valid ? exerciseId : 0)
+  const refresh = useCallback(() => mutate(), [mutate])
+  useVNextPageTitle(detail?.title ?? '练习题目')
+  if (!valid || !detail) {
+    const loading = valid && !error
+    return (
+      <PageShell>
+        <DataState
+          loading={loading}
+          title={loading ? '题目加载中' : '无法打开题目'}
+          description={loading ? '正在读取练习题面。' : '题目不存在、尚未开放或当前账户没有查看权限。'}
+        />
+      </PageShell>
+    )
   }
 
-  const isSolved = detail?.solved ?? false
-  const attachments = detail
-    ? [
-        detail.context.url ? {
-          key: 'exercise',
-          label: '题目附件',
-          url: safeResourceHref(detail.context.url),
-          size: detail.context.fileSize,
-        } : null,
-        ...detail.flags
-          .filter(flag => flag.attachmentUrl && flag.attachmentUrl !== detail.context.url)
-          .map(flag => ({
-            key: `flag-${flag.id}`,
-            label: flag.customName || flag.description || `Flag ${flag.orderIndex + 1} 附件`,
-            url: safeResourceHref(flag.attachmentUrl),
-            size: flag.attachmentFileSize,
-          })),
-      ].filter((item): item is { key: string; label: string; url: string; size: number | null } => Boolean(item?.url))
-    : []
-
+  const difficulty = practiceDifficultyLevels.find(({ values }) => values.includes(detail.difficulty))?.label
   return (
-    <div className={styles.page}>
-      <DataState data={detail} error={error} loading={!detail && !error}>
-        {detail && (
-          <>
-            <div className={styles.challengeDetailHeader}>
-              <div className={styles.challengeDetailMeta}>
-                <span className={styles.challengeCategory}>
-                  {categoryLabels[detail.category] ?? detail.category}
-                </span>
-                <span>{detail.difficulty}</span>
-                {detail.tags?.map((t: string) => (
-                  <span key={t} className={styles.tag}>{t}</span>
+    <PageShell className={styles.page}>
+      <PageHeader
+        title={detail.title}
+        description={
+          <span className={styles.metadata}>
+            {detail.category && <span className={styles.category}>{detail.category}</span>}
+            {detail.difficulty && <span>{difficulty ?? detail.difficulty}</span>}
+            {detail.tags?.map((tag) => <span className={styles.tag} key={tag}>#{tag}</span>)}
+            {detail.solved && <StatusBadge icon={<Check size={13} />} tone="success">已完成</StatusBadge>}
+          </span>
+        }
+        illustration={<EditorialPlate slot="challenge-category"><ChallengeArt category={detail.category} /></EditorialPlate>}
+      />
+      <SplitWorkspace
+        asideWidth="wide"
+        aside={<PracticeChallengeActions key={exerciseId} detail={detail} exerciseId={exerciseId} refresh={refresh} />}
+      >
+        <article aria-label="题面" className={styles.article}>
+          <MarkdownContent source={detail.content || '暂无题目说明。'} />
+          {Boolean(detail.hints?.length) && (
+            <EditorSection title="题目提示">
+              <ol className={styles.hints}>
+                {detail.hints?.map((hint, index) => (
+                  <li className={styles.hint} key={`${index}:${hint}`}><MarkdownContent source={hint} /></li>
                 ))}
-              </div>
-              <h1 className={styles.challengeDetailTitle}>{detail.title}</h1>
-            </div>
-
-              <div className={styles.challengeDetailContent}>
-                <div className={styles.challengeDescription}>
-                  <MarkdownContent source={detail.content} />
-                {detail.hints?.map((hint: string, i: number) => (
-                    <div key={i} className={styles.hint}>{hint}</div>
-                  ))}
-                  {attachments.length ? (
-                    <section className={styles.attachmentSection}>
-                      <header>
-                        <span>ATTACHMENT</span>
-                        <h2>题目附件</h2>
-                      </header>
-                      <div className={styles.attachmentList}>
-                        {attachments.map(attachment => (
-                          <a href={attachment.url} key={attachment.key} rel="noreferrer noopener" target="_blank">
-                            <FileArchive size={19} />
-                            <span>
-                              <strong>{attachment.label}</strong>
-                              {attachment.size ? <small>{Math.ceil(attachment.size / 1024)} KB</small> : null}
-                            </span>
-                            <Download size={17} />
-                          </a>
-                        ))}
-                      </div>
-                    </section>
-                  ) : null}
-                </div>
-
-                <div className={styles.challengeSidebar}>
-                  {containerChallenge ? <InstanceControl controller={runtimeController} /> : null}
-                  <FlagSubmission
-                  challenge={flagChallenge}
-                  value={flagValue}
-                  activeFlagId={activeFlagId}
-                  solvedFlagIds={solvedFlagIds}
-                  solved={isSolved}
-                  disabledReason={null}
-                  pending={flagPending}
-                  feedback={feedback}
-                  onValueChange={setFlagValue}
-                  onFlagChange={setActiveFlagId}
-                  onSubmit={onFlagSubmit}
-                />
-              </div>
-            </div>
-          </>
-        )}
-      </DataState>
-    </div>
+              </ol>
+            </EditorSection>
+          )}
+          <ExerciseResources detail={detail} />
+        </article>
+      </SplitWorkspace>
+    </PageShell>
   )
 }
