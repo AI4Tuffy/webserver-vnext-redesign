@@ -1,7 +1,7 @@
 .workspace {
-  --yn-game-bar-height: 64px;
+  --yn-game-bar-height: 56px;
   min-width: 0;
-  min-height: calc(100vh - var(--yn-context-height));
+  min-height: calc(100dvh - var(--yn-context-height));
 }
 
 .statePage {
@@ -10,146 +10,105 @@
   padding: var(--yn-space-8) var(--yn-page-gutter);
 }
 
-.gameHead {
-  display: flex;
-  max-width: var(--yn-page-max-width);
-  align-items: flex-end;
-  margin: 0 auto;
-  padding: clamp(16px, 2.4vw, 28px) var(--yn-page-gutter) clamp(18px, 2.4vw, 28px);
-}
-
-.gameTitle {
-  max-width: 100%;
-  color: var(--yn-color-text);
-  font-family: var(--yn-font-serif);
-  font-size: clamp(32px, 3.6vw, 56px);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-
-.gameTitle:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 8px;
-}
-
 .workspaceBar {
   position: sticky;
-  top: var(--yn-context-height);
   z-index: 24;
+  top: var(--yn-context-height);
   display: grid;
   min-height: var(--yn-game-bar-height);
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
   align-items: center;
   gap: var(--yn-space-4);
-  padding: 0 max(var(--yn-page-gutter), calc((100% - var(--yn-page-max-width)) / 2 + var(--yn-page-gutter)));
-  border-top: 1px solid var(--yn-color-border);
+  padding-inline: max(var(--yn-page-gutter), calc((100% - var(--yn-page-max-width)) / 2 + var(--yn-page-gutter)));
   border-bottom: 1px solid var(--yn-color-border);
   background: var(--yn-color-header);
   backdrop-filter: blur(14px);
 }
 
-/* 比赛模块切换使用共享的标准胶囊切换（SegmentedControl），这里只处理布局与未开放项 */
-.moduleNav {
+.gameLink {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  align-items: center;
   justify-self: start;
+  gap: var(--yn-space-2);
+  border-radius: var(--yn-radius-sm);
+  color: var(--yn-color-text-secondary);
+}
+
+.gameName {
+  overflow: hidden;
+  font: 500 var(--yn-font-md) / 1.45 var(--yn-font-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gameLink:hover .gameName {
+  color: var(--yn-color-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.moduleNav {
+  justify-self: center;
 }
 
 .modulePending {
   color: var(--yn-color-muted);
   cursor: not-allowed;
-  text-decoration: line-through dashed;
+  text-decoration: line-through;
 }
 
-.liveStatus,
-.countdown,
-.connection {
+.status {
   display: flex;
-  align-items: center;
-}
-
-.liveStatus {
-  justify-content: flex-end;
-  gap: var(--yn-space-4);
+  min-width: 0;
+  align-items: flex-end;
+  justify-self: end;
+  flex-direction: column;
 }
 
 .countdown {
-  gap: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--yn-font-sm) / 1.4 var(--yn-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.countdownLabel, .connection {
   color: var(--yn-color-muted);
-}
-
-.countdownLabel {
-  font-size: var(--yn-font-sm);
-}
-
-.countdownValue {
-  color: var(--yn-color-text);
-  font-family: var(--yn-font-mono);
-  font-size: var(--yn-font-sm);
+  font: var(--yn-font-xs) / 1.4 var(--yn-font-sans);
 }
 
 .connection {
-  gap: 6px;
-  color: var(--yn-color-signal);
-  font-size: var(--yn-font-sm);
+  color: var(--yn-color-warning);
 }
 
-.connectionDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--yn-color-muted);
-}
-
-.connection[data-state='connected'] .connectionDot {
-  background: var(--yn-color-game-ongoing);
-}
-
-.connection[data-state='connecting'] .connectionDot,
-.connection[data-state='reconnecting'] .connectionDot {
-  animation: connection-pulse 1.4s ease-in-out infinite;
-}
-
-.connection[data-state='offline'] .connectionDot {
-  background: var(--yn-color-signal);
-}
-
-@keyframes connection-pulse {
-  50% {
-    opacity: 0.3;
+@media (max-width: 1100px) {
+  .workspaceBar {
+    grid-template-columns: minmax(75px, 1fr) minmax(0, auto) minmax(90px, 1fr);
   }
-}
 
-@media (max-width: 1180px) {
   .countdownLabel {
     display: none;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   .workspace {
-    --yn-game-bar-height: 104px;
+    --yn-game-bar-height: 50px;
   }
 
   .workspaceBar {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 44px 56px;
-    gap: 0;
-    padding: 0 var(--yn-page-gutter);
+    grid-template-columns: minmax(48px, 1fr) minmax(0, auto) auto;
+    gap: 8px;
+    padding-inline: var(--yn-space-3);
   }
 
-  .moduleNav {
-    grid-row: 2;
-  }
-
-  .liveStatus {
-    grid-row: 1;
-    justify-content: flex-start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .connection .connectionDot {
-    animation: none;
-  }
+  .gameLink { gap: 4px; }
+  .moduleNav { max-width: min(45vw, 100%); }
+  .moduleIcon, .clockIcon { display: none; }
+  .countdown { font-size: var(--yn-font-xs); }
 }

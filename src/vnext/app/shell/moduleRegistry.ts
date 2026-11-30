@@ -130,7 +130,6 @@ export interface ParentRoute {
  */
 const parentRules: ReadonlyArray<readonly [RegExp, (match: RegExpMatchArray) => ParentRoute]> = [
   [/^\/games\/\d+\/?$/, () => ({ to: '/games', label: '返回赛事中心' })],
-  [/^\/games\/(\d+)\/[^/]+/, ([, game]) => ({ to: `/games/${game}`, label: '返回赛事详情' })],
   [/^\/posts\/[^/]+\/?$/, () => ({ to: '/posts', label: '返回公告列表' })],
   [/^\/practice\/(?:challenge\/[^/]+|stats)\/?$/, () => ({ to: '/practice', label: '返回题库' })],
   [/^\/training\/courses\/new\/?$/, () => ({ to: '/training', label: '返回培训' })],

@@ -1,16 +1,13 @@
 import * as signalR from '@microsoft/signalr'
-import { Clock3 } from 'lucide-react'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
+import { Outlet, useLocation, useParams } from 'react-router'
 import { DetailedGameInfoModel, GameNotice, NoticeType } from '@Api'
 import { DataState } from '../../../shared/Primitives'
-import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { gameModulesFor } from '../gameModules'
 import { useGameNotices, usePlayerGame } from '../gamePlayerApi'
+import { GameWorkspaceBar, type ConnectionState } from './GameWorkspaceBar'
 import styles from './GameWorkspaceShell.module.css'
-
-type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'offline'
 
 interface GameWorkspaceContextValue {
   gameId: number
@@ -26,25 +23,6 @@ export function useGameWorkspace() {
   const context = useContext(GameWorkspaceContext)
   if (!context) throw new Error('useGameWorkspace must be used inside GameWorkspaceShell')
   return context
-}
-
-function durationLabel(target?: number, now = Date.now()) {
-  if (!target) return '--'
-  const seconds = Math.max(0, Math.floor((target - now) / 1000))
-  const days = Math.floor(seconds / 86400)
-  const hours = Math.floor((seconds % 86400) / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-  const rest = seconds % 60
-  if (days) return `${days}天 ${hours}小时`
-  if (hours) return `${hours}小时 ${minutes}分`
-  return `${minutes}分 ${String(rest).padStart(2, '0')}秒`
-}
-
-function connectionLabel(state: ConnectionState) {
-  if (state === 'connected') return '实时连接正常'
-  if (state === 'reconnecting') return '正在重新连接'
-  if (state === 'connecting') return '正在连接'
-  return '实时连接中断'
 }
 
 function noticeKey(notice: GameNotice) {
@@ -85,31 +63,15 @@ export function GameWorkspaceShell() {
   const [notices, setNotices] = useState<GameNotice[]>([])
   const [connectionState, setConnectionState] = useState<ConnectionState>('connecting')
   const [revision, setRevision] = useState(0)
-  const [now, setNow] = useState(Date.now())
 
   const modules = gameModulesFor(game?.gameType)
   const activeModule = modules.find((module) => location.pathname.endsWith(`/${module.id}`))
-  const countdownTarget = game && Date.now() < (game.start ?? 0) ? game.start : game?.end
-  const countdownPrefix = game && Date.now() < (game.start ?? 0) ? '距离开始' : '距离结束'
 
   useVNextPageTitle(`${game?.title || '比赛'} · ${activeModule?.label || '工作区'}`)
 
   useEffect(() => {
     if (initialNotices) setNotices((current) => mergeNotices(current, initialNotices))
   }, [initialNotices])
-
-  useEffect(() => {
-    if (!countdownTarget || countdownTarget <= Date.now()) return undefined
-    const update = () => {
-      if (!document.hidden) setNow(Date.now())
-    }
-    const timer = window.setInterval(update, 1000)
-    document.addEventListener('visibilitychange', update)
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', update)
-    }
-  }, [countdownTarget])
 
   useEffect(() => {
     if (!validId) return undefined
@@ -132,7 +94,9 @@ export function GameWorkspaceShell() {
       setRevision((current) => current + 1)
       void mutateNotices()
     })
-    connection.onclose(() => setConnectionState('offline'))
+    connection.onclose(() => {
+      if (!disposed) setConnectionState('offline')
+    })
 
     setConnectionState('connecting')
     connection
@@ -180,61 +144,7 @@ export function GameWorkspaceShell() {
   return (
     <GameWorkspaceContext.Provider value={contextValue}>
       <div className={styles.workspace}>
-        {/* 刊头只留比赛名；当前模块由下方切换条表明，不再重复 */}
-        <section aria-label="比赛信息" className={styles.gameHead}>
-          <Link className={styles.gameTitle} to={`/games/${id}`}>
-            {game.title || `比赛 ${id}`}
-          </Link>
-        </section>
-        <header className={styles.workspaceBar}>
-          <SegmentedControl
-            activeKey={activeModule?.id}
-            aria-label="比赛模块"
-            as="nav"
-            className={styles.moduleNav}
-          >
-            {modules.map((module) => {
-              const Icon = module.icon
-              return module.implemented ? (
-                <NavLink className={segmentedItemClassName} key={module.id} to={`/games/${id}/${module.id}`}>
-                  <Icon aria-hidden="true" size={16} />
-                  {module.shortLabel}
-                </NavLink>
-              ) : (
-                <span
-                  className={`${segmentedItemClassName} ${styles.modulePending}`}
-                  key={module.id}
-                  title="本轮尚未重构"
-                >
-                  <Icon aria-hidden="true" size={16} />
-                  {module.shortLabel}
-                </span>
-              )
-            })}
-          </SegmentedControl>
-
-          <div className={styles.liveStatus}>
-            {countdownTarget && countdownTarget > now ? (
-              <span className={styles.countdown}>
-                <Clock3 size={15} />
-                <small className={styles.countdownLabel}>{countdownPrefix}</small>
-                <strong className={styles.countdownValue}>{durationLabel(countdownTarget, now)}</strong>
-              </span>
-            ) : null}
-            {/* 实时连接：正常时只是一个圆点，断开或重连时才写出文字 */}
-            <span
-              aria-label={connectionLabel(connectionState)}
-              className={styles.connection}
-              data-state={connectionState}
-              role="status"
-              title={connectionLabel(connectionState)}
-            >
-              <span aria-hidden="true" className={styles.connectionDot} />
-              {connectionState === 'offline' ? <span aria-hidden="true">离线</span> : null}
-              {connectionState === 'reconnecting' ? <span aria-hidden="true">重连中</span> : null}
-            </span>
-          </div>
-        </header>
+        <GameWorkspaceBar connection={connectionState} game={game} id={id} />
         <Outlet />
       </div>
     </GameWorkspaceContext.Provider>

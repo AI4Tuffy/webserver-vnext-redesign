@@ -120,12 +120,6 @@ export function ScoreboardPage() {
           scoreboard && (
             <>
               <span className={styles.heroFacts}>
-                {ongoing && (
-                  <span className={styles.liveStatus}>
-                    <span aria-hidden="true" className={styles.liveDot} />
-                    实时更新
-                  </span>
-                )}
                 {rankedItems.length} 支队伍 · {scoreboard.challengeCount} 道题 · {totals.flags} 次正确提交 · 更新于{' '}
                 {formatStamp(scoreboard.updateTimeUtc)}
               </span>
