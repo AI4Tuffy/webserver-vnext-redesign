@@ -9,7 +9,7 @@ import {
 import { HairlineItem, HairlineList } from '../../../../shared/DataView'
 import { FileField, SelectField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
-import { DataState, SectionHeader, StatusPill } from '../../../../shared/Primitives'
+import { DataState, SectionHeader } from '../../../../shared/Primitives'
 import { IconButton } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { safeResourceHref } from '../../../../shared/urls'
@@ -158,16 +158,14 @@ export function CourseResourcesPanel({
                 leading={external ? <Link2 size={18} /> : <FileText size={18} />}
                 title={resource.title || resource.fileName || '未命名资源'}
                 summary={
-                  resource.description || resource.fileName || (canOpenLearning && resource.externalUrl) || '暂无说明'
+                  resource.description || resource.fileName || (canOpenLearning && resource.externalUrl)
                 }
                 meta={
                   <>
-                    <StatusPill tone={resource.isVisible === false ? 'warning' : 'neutral'}>
-                      {resource.isVisible === false ? '已隐藏' : resourceTypeLabel(resource.type)}
-                    </StatusPill>
                     <span>
-                      {formatFileSize(resource.fileSize)} · {formatTrainingDate(resource.createdAt)}
+                      {resource.isVisible === false ? '已隐藏' : resourceTypeLabel(resource.type)}
                     </span>
+                    <span>{[resource.fileSize ? formatFileSize(resource.fileSize) : '', resource.createdAt ? formatTrainingDate(resource.createdAt) : ''].filter(Boolean).join(' · ')}</span>
                   </>
                 }
                 trailing={

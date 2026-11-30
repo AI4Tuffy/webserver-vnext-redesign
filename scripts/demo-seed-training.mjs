@@ -20,7 +20,23 @@ function buildTrack(track, index, id, profile, state) {
   const canLearn = !!profile && enrolled
   const sheet = state.sheet
   const courseCreated = state.start - (115 - index * 9) * day
-  const chapters = track.chapters.map(([title, heading, text, prompt], position) => {
+  const lab =
+    track.lab && canLearn
+      ? {
+          exerciseChallengeId: track.lab.id,
+          chapterId: track.lab.chapterId,
+          title: track.lab.title,
+          order: 1,
+          category: 'Reverse',
+          type: 'StaticAttachment',
+          environment: 'None',
+          isRequired: true,
+          hasAttachment: true,
+          attachmentFileName: track.filename,
+          solved: !!state.lab.solvedAt,
+        }
+      : null
+  const chapters = track.chapters.map(([title, heading, text, prompt, reading], position) => {
     const chapterId = index * 100 + position + 1
     const complete = canLearn && state.completed.has(chapterId)
     const inProgress = canLearn && !complete && state.opened.has(chapterId)
@@ -30,15 +46,15 @@ function buildTrack(track, index, id, profile, state) {
       title,
       order: position + 1,
       summary: heading,
-      content: canLearn ? '## ' + heading + '\n\n' + text + '\n\n### 观察与记录\n\n' + prompt : '',
+      content: canLearn ? ['## ' + heading, text, reading, '### 观察与记录', prompt].filter(Boolean).join('\n\n') : '',
       contentType: 'Markdown',
       videoProvider: 'None',
       isPublished: true,
-      challenges: [],
+      challenges: lab?.chapterId === chapterId ? [lab] : [],
       completionPolicy: {
         requireContentRead: true,
         requireAllRequiredChallenges: true,
-        requiredChallengeCount: 0,
+        requiredChallengeCount: lab?.chapterId === chapterId ? 1 : 0,
         theoryPassRate: 60,
       },
       progressStatus: complete ? 'Completed' : inProgress ? 'Learning' : 'NotStarted',
@@ -74,12 +90,7 @@ function buildTrack(track, index, id, profile, state) {
     coverUrl: base + '/' + id + '/cover.svg',
     summary: track.summary,
     tags: track.tags,
-    description:
-      '## 研习目标\n\n' +
-      track.summary +
-      '\n\n## 本课材料\n\n' +
-      track.chapters.map(([title], i) => i + 1 + '. ' + title).join('\n') +
-      '\n\n配套 CSV 保留了教学样本的原始记录，供逐项比对。',
+    description: track.guide,
     status: 'Published',
     enrollmentPolicy: 'AutoApprove',
     enrollmentStatus: profile && enrolled ? 'Approved' : null,
@@ -110,7 +121,6 @@ function buildTrack(track, index, id, profile, state) {
             id: 1,
             courseId: id,
             title: track.chapters[0][1] + ' · 原始记录',
-            description: track.summary,
             type: 'File',
             fileName: track.filename,
             fileSize: Buffer.byteLength(track.csv),
@@ -121,7 +131,7 @@ function buildTrack(track, index, id, profile, state) {
           },
         ]
       : [],
-    challenges: [],
+    challenges: lab ? [lab] : [],
   }
 }
 
@@ -138,11 +148,12 @@ function initialState() {
     ]),
     opened: new Set([2]),
     recent: new Map([
-      [0, start - day],
+      [0, start - 90 * 60_000],
       [2, start - 21 * day],
     ]),
     enrollments: new Map(),
     checkIns: new Map(),
+    lab: { attempts: 0, solvedAt: null },
     sheet: emptySheet(),
   }
 }
@@ -187,7 +198,9 @@ function personalOverview(upstream, all, state, includeCourses) {
         state.checkIns.has(date),
       studyActions: (old.studyActions || 0) + n,
       completedChapters: (old.completedChapters || 0) + (completedDays.get(date) || 0),
-      acceptedChallenges: old.acceptedChallenges || 0,
+      acceptedChallenges:
+        (old.acceptedChallenges || 0) +
+        Number(includeCourses && !!state.lab.solvedAt && date === chinaDate(state.lab.solvedAt)),
     }
   })
   const checkIns = activity
@@ -320,6 +333,40 @@ export function createTrainingSeeds() {
         },
       })
     }
+    if (section === 'challenges') {
+      const lab = tracks[index].lab
+      const scope = url.searchParams.get('chapterId')
+      if (!lab || parts[2] !== String(lab.id) || (scope !== null && scope !== String(lab.chapterId)))
+        return fail('此课程或章节没有这项实操。', 404)
+      if (parts.length === 3 && method === 'GET') {
+        const resource = c.resources[0]
+        return json({
+          ...c.challenges[0],
+          id: lab.id,
+          courseId,
+          content: lab.content,
+          attempts: state.lab.attempts,
+          limit: 0,
+          context: { url: resource.downloadUrl, fileSize: resource.fileSize },
+        })
+      }
+      if (parts.length !== 4 || parts[3] !== 'submit' || method !== 'POST')
+        return fail('静态实操只需阅读附件并提交答案。', 405)
+      const input = await body()
+      const value = typeof input?.flag === 'string' ? input.flag.trim() : ''
+      if (!value || value.length > 128 || input.flagId != null) return fail('请提交一个有效的读数。', 400)
+      const accepted = value === lab.answer
+      const now = Date.now()
+      state.opened.add(lab.chapterId)
+      state.recent.set(index, now)
+      if (accepted) state.lab.solvedAt ??= now
+      return json({
+        submissionId: ++state.lab.attempts,
+        status: accepted ? 'Accepted' : 'WrongAnswer',
+        chapterCompleted: state.completed.has(lab.chapterId),
+        courseCompleted: c.progressStatus === 'Completed',
+      })
+    }
     const ch = c.chapters.find((row) => row.id === Number(parts[2]))
     if (section !== 'chapters' || !ch) return fail('演示课程没有此资源。', 404)
     if (parts.length === 3 && method === 'GET') {
@@ -328,6 +375,7 @@ export function createTrainingSeeds() {
       return json({ ...ch, progressStatus: state.completed.has(ch.id) ? 'Completed' : 'Learning' })
     }
     if (parts[3] === 'complete' && method === 'POST') {
+      if (ch.challenges.some((item) => item.isRequired && !item.solved)) return fail('请先完成本章实操。', 400)
       if (ch.theoryPaper && !state.sheet.passed) return fail('请先通过本章测验。', 400)
       if (!state.completed.has(ch.id)) {
         state.completed.set(ch.id, Date.now())

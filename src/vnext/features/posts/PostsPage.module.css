@@ -3,7 +3,6 @@
   --yn-color-focus: var(--yn-color-text-secondary);
   --yn-state-background: transparent;
   --yn-state-border: 0;
-  max-width: 1220px;
 }
 
 .filters {

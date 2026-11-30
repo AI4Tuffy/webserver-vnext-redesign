@@ -15,7 +15,7 @@ export function TeamAvatar({ team, large = false }: { team: TeamInfoModel; large
   const Emblem = emblems[Math.abs(team.id ?? 0) % emblems.length]
   return (
     <span aria-hidden="true" className={styles.avatar} data-large={large || undefined}>
-      <AvatarMedia key={team.avatar} fallback={<Emblem size={large ? 32 : 20} strokeWidth={1.4} />} src={team.avatar} />
+      <AvatarMedia key={team.avatar} fallback={<Emblem size={large ? 50 : 20} strokeWidth={1.4} />} src={team.avatar} />
     </span>
   )
 }

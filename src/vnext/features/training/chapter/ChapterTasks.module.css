@@ -1,41 +1,31 @@
 .task {
-  min-width: 0;
   display: grid;
-  gap: var(--yn-space-2);
-  padding-block-start: var(--yn-space-4);
+  min-width: 0;
+  gap: var(--yn-space-3);
+  padding-top: var(--yn-space-5);
   border-top: 1px solid var(--yn-color-border);
-  scroll-margin-top: var(--yn-space-4);
+  scroll-margin-top: calc(var(--yn-context-height) + var(--yn-space-4));
 }
+
 .actions,
-.conditionMet,
-.conditionPending {
+.finished {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--yn-space-3);
 }
-.actions {
-  flex-wrap: wrap;
-}
-.conditionList,
-.conditionCopy {
-  display: grid;
-  gap: var(--yn-space-2);
-}
-.conditionCopy {
-  gap: 2px;
-}
-.conditionMet {
-  color: var(--yn-color-brand-strong);
-}
-.conditionPending,
+
+.finished,
 .detail {
-  color: var(--yn-color-muted);
-}
-.detail {
+  margin: 0;
   font-size: var(--yn-font-sm);
-  line-height: 1.5;
+  line-height: 1.65;
 }
-.conditionCopy {
-  min-width: 0;
-  overflow-wrap: anywhere;
+
+.finished { color: var(--yn-color-brand-strong); }
+.detail { color: var(--yn-color-muted); }
+.taskLink {
+  color: var(--yn-color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
 }

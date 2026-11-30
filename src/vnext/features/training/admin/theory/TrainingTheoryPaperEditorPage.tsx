@@ -192,12 +192,10 @@ export function TrainingTheoryPaperEditorPage() {
     <TrainingEditorShell
       meta={
         <>
-          <StatusPill tone={paper.isPublished ? 'success' : 'warning'}>
-            {paper.isPublished ? '已发放' : '草稿'}
-          </StatusPill>
-          <StatusPill>
+          {!paper.isPublished && <StatusPill tone="warning">草稿</StatusPill>}
+          <span>
             {selectedQuestions.length} 题 · {totalScore} 分
-          </StatusPill>
+          </span>
         </>
       }
       title={`${chapter.title || '章节'} · 课后练习`}
@@ -390,7 +388,7 @@ export function TrainingTheoryPaperEditorPage() {
                       {theoryQuestionTypeLabel(question.type)} · {question.bankName || DEFAULT_THEORY_BANK}
                     </small>
                   </span>
-                  <StatusPill tone={added ? 'success' : 'neutral'}>{added ? '已加入' : '可选择'}</StatusPill>
+                  {added && <small>已加入</small>}
                 </label>
               )
             })}

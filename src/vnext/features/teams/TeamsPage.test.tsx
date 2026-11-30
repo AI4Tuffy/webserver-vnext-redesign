@@ -10,9 +10,12 @@ const api = vi.hoisted(() => ({
   useTeamJoinRequests: vi.fn(),
   useTeamInviteCode: vi.fn(),
   useTeamSearch: vi.fn(),
-  teamApi: {},
+  teamApi: { update: vi.fn(), kickMember: vi.fn(), transferCaptain: vi.fn(), refreshInviteCode: vi.fn() },
+  dossier: vi.fn(),
 }))
 vi.mock('./teamApi', () => api)
+vi.mock('./useTeamDossierAnalytics', () => ({ useTeamDossierAnalytics: api.dossier }))
+vi.mock('./TeamDossierAnalytics', () => ({ TeamDossierAnalytics: () => null }))
 vi.mock('../account/useCurrentAccount', () => ({
   useCurrentAccount: api.account,
 }))
@@ -24,7 +27,10 @@ const teams = [
     locked: true,
     bio: '随时校对彼此的观察记录。',
     name: '墨线',
-    members: [{ id: 'self', userName: '林', captain: true }],
+    members: [
+      { id: 'self', userName: '林', captain: true },
+      { id: 'fern', userName: '青蕨', bio: '记录赛场上的每次尝试。', captain: false },
+    ],
   },
   {
     id: 22,
@@ -57,68 +63,115 @@ function open(url = '/teams') {
 beforeEach(() => {
   vi.clearAllMocks()
   api.account.mockReturnValue({ isAuthenticated: true, user: { userId: 'self' } })
-  api.useCurrentTeams.mockReturnValue({ data: teams })
-  api.useTeamDetails.mockImplementation((id) => ({ data: teams.find((t) => t.id === id) }))
+  api.useCurrentTeams.mockReturnValue({ data: teams, mutate: vi.fn() })
+  api.useTeamDetails.mockImplementation((id) => ({ data: teams.find((t) => t.id === id), mutate: vi.fn() }))
   api.useTeamInviteCode.mockReturnValue({})
-  api.useTeamJoinRequests.mockReturnValue({ data: [] })
+  api.useTeamJoinRequests.mockReturnValue({ data: [], mutate: vi.fn() })
   api.useTeamSearch.mockReturnValue({})
+  api.dossier.mockImplementation((team) =>
+    team.id === 11
+      ? { members: { fern: { directions: ['Web', 'Crypto'], solvedCount: 6 } }, matchCount: 2, solvedCount: 9 }
+      : { members: {}, matchCount: 0, solvedCount: 0 }
+  )
 })
 afterEach(() => vi.restoreAllMocks())
 
-describe('战队协作工作区', () => {
-  it('在手机列表和详情间切换并归还焦点，浏览器后退还原选中战队', async () => {
-    const media = window.matchMedia
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-      ...media(query),
-      matches: query.includes('960px'),
-    }))
+describe('战队档案', () => {
+  it('直达档案，切队更新署名、战绩与权限，浏览器后退还原原队', () => {
     open()
-    const list = screen.getByRole('navigation', { name: '选择战队' })
-    const choose = within(list).getByRole('button', { name: /星图/ })
-    fireEvent.click(choose)
+    expect(screen.getByRole('heading', { level: 1, name: '墨线' })).toBeVisible()
+    expect(screen.queryByRole('navigation', { name: '选择战队' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: '邀请码' })).toBeNull()
+    expect(api.useTeamInviteCode).toHaveBeenLastCalledWith(11, false)
+    expect(screen.getByText('2 名正式成员 · 累计参赛 2 场 · 团队解出 9 题')).toBeVisible()
+    const trigger = screen.getByRole('combobox', { name: '切换战队' })
+    fireEvent.click(trigger)
+    expect(screen.getByRole('option', { name: '墨线' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('option', { name: '星图' }))
+    expect(trigger).toHaveFocus()
     expect(screen.getByLabelText('当前地址')).toHaveTextContent('/teams?team=22')
-    expect(choose).toHaveAttribute('aria-pressed', 'true')
-    await waitFor(() => expect(screen.getByRole('heading', { name: '星图' })).toHaveFocus())
-    expect(screen.queryByRole('button', { name: '设置' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '成员' }))
-    expect(screen.getByRole('table', { name: '成员名册' })).toBeVisible()
-    expect(screen.getByLabelText('当前地址')).toHaveTextContent('tab=members')
-    fireEvent.click(screen.getByRole('button', { name: '返回战队列表' }))
-    await waitFor(() => expect(choose).toHaveFocus())
-    expect(screen.getByLabelText('当前地址')).toHaveTextContent(/^\/teams$/)
+    expect(screen.getByRole('heading', { level: 1, name: '星图' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: '战队设置' })).toBeNull()
+    expect(screen.getByText(/累计参赛 0 场/)).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: '历史后退' }))
-    expect(screen.getByRole('table', { name: '成员名册' })).toBeVisible()
-    expect(choose).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { level: 1, name: '墨线' })).toBeVisible()
+    expect(screen.getByRole('button', { name: '战队设置' })).toBeVisible()
   })
 
-  it('尊重角色限制，允许队长从深链接查看待审核申请', () => {
+  it('隐去单队切换器，在成员名片展现专长，移交与移出分别要求确认', () => {
+    api.useCurrentTeams.mockReturnValue({ data: teams.slice(0, 1) })
+    const { container } = open()
+    expect(screen.queryByRole('combobox', { name: '切换战队' })).toBeNull()
+    expect(container.querySelector('[data-slot="module-teams"]')).toBeNull()
+    const fern = within(screen.getByRole('article', { name: '青蕨' }))
+    expect(fern.getByRole('link', { name: '青蕨' })).toHaveAttribute('href', '/users/fern')
+    expect(fern.getByText('主攻：Web · Crypto')).toBeVisible()
+    expect(fern.getByText('近一年解出 6 题')).toBeVisible()
+    expect(within(screen.getByRole('article', { name: '林' })).getByText('队长')).toBeVisible()
+    for (const [action, confirmation] of [
+      ['移交队长', '将队长转让给 青蕨？'],
+      ['移出战队', '移出成员 青蕨？'],
+    ]) {
+      fireEvent.click(fern.getByRole('button', { name: '青蕨的成员操作' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: action }))
+      fireEvent.click(within(screen.getByRole('dialog', { name: confirmation })).getByRole('button', { name: '取消' }))
+    }
+    expect(api.teamApi.kickMember).not.toHaveBeenCalled()
+    expect(api.teamApi.transferCaptain).not.toHaveBeenCalled()
+  })
+
+  it('只允许队长通过直链进入管理面板，审核列表和邀请分别按需读取', () => {
     const view = open('/teams?team=22&tab=settings')
-    expect(screen.queryByRole('button', { name: '设置' })).toBeNull()
-    expect(screen.getByRole('button', { name: '概览' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('dialog', { name: '战队设置' })).toBeNull()
     expect(api.useTeamInviteCode).toHaveBeenLastCalledWith(22, false)
     expect(api.useTeamJoinRequests).toHaveBeenLastCalledWith(22, false)
     view.unmount()
     open('/teams?team=11&tab=requests')
-    expect(screen.getByRole('button', { name: '加入申请' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('暂无待处理申请')).toBeVisible()
+    expect(within(screen.getByRole('dialog', { name: '入队申请' })).getByText('暂无待处理申请')).toBeVisible()
     expect(api.useTeamJoinRequests).toHaveBeenLastCalledWith(11, true)
   })
 
-  it('工作台将人数、角色和锁定状态并入队名旁，作战图只出现在欢迎态', () => {
-    const longCode = 'x'.repeat(150)
-    api.useTeamInviteCode.mockReturnValue({ data: longCode })
-    const { container } = open()
-    const invite = screen.getByRole('textbox', { name: '邀请码' }) as HTMLInputElement
-    expect(invite).toHaveValue(longCode)
-    expect(invite).toHaveAttribute('readonly')
-    fireEvent.focus(invite)
-    expect(invite.selectionEnd! - invite.selectionStart!).toBe(longCode.length)
-    const identity = screen.getByRole('heading', { name: '墨线' }).closest('header')!
-    expect(within(identity).getByText('1 名成员')).toBeVisible()
-    expect(within(identity).getByText('队长')).toBeVisible()
-    expect(within(identity).getByText('已锁定')).toBeVisible()
-    expect(within(identity).getAllByText('墨线')).toHaveLength(1)
-    expect(container.querySelector('[data-slot="module-teams"]')).toBeNull()
+  it('打开邀请时才请求凭证，刷新前先确认，长邀请码可以全部选中', () => {
+    const code = 'x'.repeat(150)
+    api.useTeamInviteCode.mockReturnValue({ data: code })
+    open()
+    fireEvent.click(screen.getByRole('button', { name: '邀请队员' }))
+    expect(api.useTeamInviteCode).toHaveBeenLastCalledWith(11, true)
+    const modal = screen.getByRole('dialog', { name: '邀请队员' })
+    const input = within(modal).getByRole('textbox', { name: '邀请码' }) as HTMLInputElement
+    fireEvent.focus(input)
+    expect(input.selectionEnd! - input.selectionStart!).toBe(code.length)
+    fireEvent.click(within(modal).getByRole('button', { name: '刷新邀请码' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: '刷新邀请码？' })).getByRole('button', { name: '取消' }))
+    expect(api.teamApi.refreshInviteCode).not.toHaveBeenCalled()
+    fireEvent.click(within(modal).getByRole('button', { name: '关闭' }))
+    expect(api.useTeamInviteCode).toHaveBeenLastCalledWith(11, false)
+  })
+
+  it('队长可从空宣言进入设置并管理资料、队徽、移交与解散', () => {
+    api.useTeamDetails.mockReturnValue({ data: { ...teams[0], bio: ' ' } })
+    open()
+    fireEvent.click(screen.getByRole('button', { name: '写下战队宣言 →' }))
+    const settings = within(screen.getByRole('dialog', { name: '战队设置' }))
+    expect(settings.getByRole('textbox', { name: /战队名称/ })).toBeVisible()
+    expect(settings.getByRole('textbox', { name: '战队宣言' })).toBeVisible()
+    expect(settings.getByLabelText('选择图片')).toBeInTheDocument()
+    expect(settings.getByRole('button', { name: '移交队长' })).toBeVisible()
+    expect(settings.getByRole('button', { name: '解散战队' })).toBeVisible()
+  })
+
+  it('在设置抽屉保存改动，失败时保留表单可重试', async () => {
+    api.teamApi.update.mockRejectedValueOnce(new Error('修改失败')).mockResolvedValueOnce({})
+    open('/teams?team=11&tab=settings')
+    const drawer = within(screen.getByRole('dialog', { name: '战队设置' }))
+    const bio = drawer.getByRole('textbox', { name: '战队宣言' })
+    fireEvent.change(bio, { target: { value: '记录彼此的发现。' } })
+    fireEvent.click(drawer.getByRole('button', { name: '保存资料' }))
+    await drawer.findByRole('alert')
+    expect(bio).toHaveValue('记录彼此的发现。')
+    fireEvent.click(drawer.getByRole('button', { name: '保存资料' }))
+    await waitFor(() => expect(drawer.getByText('战队资料已保存。')).toBeVisible())
+    expect(api.teamApi.update).toHaveBeenLastCalledWith(11, { name: '墨线', bio: '记录彼此的发现。' })
   })
 
   it('未登录时三种引导都保留登录后的目标，空战队的引导可以立即使用', () => {
@@ -147,11 +200,13 @@ describe('战队协作工作区', () => {
 
   it('邀请码和公开搜索各自打开相应表单', () => {
     open()
-    fireEvent.click(screen.getByRole('button', { name: '加入战队' }))
+    fireEvent.click(screen.getByRole('button', { name: '创建 / 加入新队' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '邀请码加入' }))
     const dialog = screen.getByRole('dialog', { name: '加入战队' })
     expect(within(dialog).getByRole('textbox', { name: /邀请码/ })).toBeVisible()
     fireEvent.click(within(dialog).getByRole('button', { name: '取消' }))
-    fireEvent.click(screen.getByRole('button', { name: '搜索公开战队' }))
+    fireEvent.click(screen.getByRole('button', { name: '创建 / 加入新队' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '搜索公开战队' }))
     expect(within(dialog).getByRole('searchbox', { name: '战队名称或 ID' })).toBeVisible()
   })
 })

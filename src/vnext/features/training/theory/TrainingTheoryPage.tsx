@@ -9,7 +9,7 @@ import {
 } from '@Api'
 import { ActionButton, ActionLink, InlineFeedback } from '../../../shared/Interaction'
 import { PageShell, SurfaceCard } from '../../../shared/Layout'
-import { DataState, StatusPill } from '../../../shared/Primitives'
+import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { TheoryExamWorkbench } from '../../theory/workbench/TheoryExamWorkbench'
@@ -91,7 +91,7 @@ export function TrainingTheoryPage() {
         </nav>
         <div className={styles.contextSummary}>
           <span>章节课后练习</span>
-          <StatusPill>第 {paper.attemptNumber ?? 1} 次作答</StatusPill>
+          <span>第 {paper.attemptNumber ?? 1} 次作答</span>
         </div>
       </header>
 
@@ -110,9 +110,6 @@ export function TrainingTheoryPage() {
             </span>
           </div>
           <div className={styles.submittedActions}>
-            <StatusPill tone={reviewDataMissing ? 'warning' : paper.passed ? 'success' : 'warning'}>
-              {reviewDataMissing ? '复盘不可用' : paper.passed ? '已通过' : '未通过'}
-            </StatusPill>
             {paper.allowRetake ? (
               <ActionButton disabled={retrying} icon={<RotateCcw size={16} />} onClick={() => retry()} type="button">
                 {retrying ? '正在准备' : '重新作答'}

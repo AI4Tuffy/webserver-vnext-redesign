@@ -78,3 +78,33 @@
     border: 0;
   }
 }
+
+.plot {
+  min-width: 0;
+}
+
+.trendLayout[data-timeline] {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--yn-space-4);
+}
+
+.trendLayout[data-timeline] .trendReading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--yn-space-2);
+  padding: 0;
+  border: 0;
+}
+
+.axisDates {
+  display: flex;
+  justify-content: space-between;
+  color: var(--yn-color-muted);
+  font-family: var(--yn-font-mono);
+  font-size: var(--yn-font-xs);
+}

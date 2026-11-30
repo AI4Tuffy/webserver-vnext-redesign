@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VNextThemeProvider } from '../VNextThemeProvider'
 import { PlatformShell } from './PlatformShell'
@@ -50,6 +50,37 @@ describe('PlatformShell navigation', () => {
   })
   afterEach(() => vi.restoreAllMocks())
 
+  it('keeps the course reader frame across chapters and starts a new frame for the exam', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/training/courses/2/chapters/1']}>
+        <VNextThemeProvider>
+          <Routes>
+            <Route element={<PlatformShell />}>
+              <Route
+                path="training/courses/:id/chapters/:chapterId"
+                element={
+                  <div aria-label="讲义">
+                    <Link to="/training/courses/2/chapters/2">下一章</Link>
+                    <Link to="/training/courses/2/chapters/2/theory">测验</Link>
+                  </div>
+                }
+              />
+              <Route path="training/courses/:id/chapters/:chapterId/theory" element={<h1>试卷</h1>} />
+            </Route>
+          </Routes>
+        </VNextThemeProvider>
+      </MemoryRouter>
+    )
+    const frame = screen.getByRole('main').firstElementChild
+    const next = screen.getByRole('link', { name: '下一章' })
+    await user.click(next)
+    expect(screen.getByRole('main').firstElementChild).toBe(frame)
+    expect(screen.getByRole('link', { name: '下一章' })).toBe(next)
+    await user.click(screen.getByRole('link', { name: '测验' }))
+    expect(screen.getByRole('main').firstElementChild).not.toBe(frame)
+  })
+
   it('makes the homepage the first and current module at the root route', () => {
     const nav = renderNavigation('/', false)
     const home = nav.getByRole('link', { name: '首页' })
@@ -75,7 +106,9 @@ describe('PlatformShell navigation', () => {
 
   it.each(['/settings/security', '/users/me'])('puts a back-to-首页 link on the sub-page %s', (pathname) => {
     renderNavigation(pathname, false)
-    const back = within(screen.getByRole('navigation', { name: '返回上级页面' })).getByRole('link', { name: '返回首页' })
+    const back = within(screen.getByRole('navigation', { name: '返回上级页面' })).getByRole('link', {
+      name: '返回首页',
+    })
 
     expect(back).toHaveAttribute('href', '/')
   })

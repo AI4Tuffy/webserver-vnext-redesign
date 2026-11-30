@@ -50,6 +50,7 @@ export {
   StatusPill,
   type StatusTone,
 } from './Primitives'
+export { PopoverSelect } from './PopoverSelect'
 export { SegmentedControl, segmentedItemClassName } from './SegmentedControl'
 export { MetricItem, MetricStrip, ResourceMeter, SpecItem, SpecStrip } from './SpecStrip'
 export { FilterBar, FilterToolbar, IconButton, SearchInput, ToolbarGroup } from './Toolbar'

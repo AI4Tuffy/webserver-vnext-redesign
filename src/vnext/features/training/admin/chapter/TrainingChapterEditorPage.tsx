@@ -91,7 +91,7 @@ export function TrainingChapterEditorPage() {
     })
   }, [chapter, editing])
 
-  const returnToCourse = () => navigate(`/training/courses/${courseNumber}?tab=chapters`)
+  const returnToCourse = () => navigate(`/training/courses/${courseNumber}?tab=materials`)
 
   const save = async (event?: FormEvent) => {
     event?.preventDefault()
@@ -165,11 +165,7 @@ export function TrainingChapterEditorPage() {
 
   return (
     <TrainingEditorShell
-      meta={
-        <StatusPill tone={draft.isPublished ? 'success' : 'warning'}>
-          {draft.isPublished ? '发布后可见' : '教师草稿'}
-        </StatusPill>
-      }
+      meta={!draft.isPublished && <StatusPill tone="warning">教师草稿</StatusPill>}
       title={editing ? '编辑章节' : '添加章节'}
     >
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}

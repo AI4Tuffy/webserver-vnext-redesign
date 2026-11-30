@@ -1,8 +1,9 @@
 .panel {
+  display: grid;
   width: 100%;
   min-width: 0;
+  gap: var(--yn-space-5);
 }
-.person,
 .request {
   display: flex;
   min-width: 0;

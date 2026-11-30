@@ -1,78 +1,76 @@
 import { BookOpen, Settings2 } from 'lucide-react'
+import type { TrainingCourseModel } from '@Api'
 import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
 import styles from './CourseNavigation.module.css'
 
 const labels = {
-  about: '课程介绍',
-  chapters: '章节大纲',
-  resources: '课程资源',
-  practice: '课后练习',
-  progress: '学习状态',
-  students: '学员管理',
+  materials: '教材编排',
+  students: '学员审核',
   teachers: '授课教师',
   environments: '环境模板',
-  challenges: '题目管理',
+  challenges: '实操题目',
   theoryBank: '理论题库',
-  homework: '测验配置',
+  homework: '作业与测验',
 }
 
-export type CourseTab = keyof typeof labels
-const learningTabs: CourseTab[] = ['about', 'chapters', 'resources', 'practice', 'progress']
+export type ManagementTab = keyof typeof labels
 
-export function CourseNavigation({
-  available,
+export function courseManagementTabs(course: TrainingCourseModel): ManagementTab[] {
+  const tabs: ManagementTab[] = []
+  if (course.canManageEnrollments) tabs.push('students')
+  if (course.canEdit) tabs.push('materials', 'teachers', 'environments', 'challenges', 'theoryBank', 'homework')
+  return tabs
+}
+
+export function CourseModeSwitch({ managing, onChange }: { managing: boolean; onChange: (managing: boolean) => void }) {
+  return (
+    <SegmentedControl aria-label="课程视图" role="group" size="sm" activeKey={managing}>
+      <button
+        className={segmentedItemClassName}
+        type="button"
+        aria-pressed={!managing}
+        onClick={() => {
+          if (managing) onChange(false)
+        }}
+      >
+        <BookOpen aria-hidden size={15} /> 教材视图
+      </button>
+      <button
+        className={segmentedItemClassName}
+        type="button"
+        aria-pressed={managing}
+        onClick={() => {
+          if (!managing) onChange(true)
+        }}
+      >
+        <Settings2 aria-hidden size={15} /> 课程管理
+      </button>
+    </SegmentedControl>
+  )
+}
+
+export function ManagementNavigation({
+  tabs,
   active,
   select,
 }: {
-  available: CourseTab[]
-  active: CourseTab
-  select: (tab: CourseTab) => void
+  tabs: ManagementTab[]
+  active: ManagementTab
+  select: (tab: ManagementTab) => void
 }) {
-  const learning = available.filter((tab) => learningTabs.includes(tab))
-  const teaching = available.filter((tab) => !learningTabs.includes(tab))
-  const managing = teaching.includes(active)
-  const visible = managing ? teaching : learning
   return (
-    <div className={styles.navigation}>
-      {teaching.length > 0 && (
-        <SegmentedControl aria-label="课程工作区" role="group" activeKey={managing} size="sm">
-          <button
-            type="button"
-            className={segmentedItemClassName}
-            aria-pressed={!managing}
-            onClick={() => {
-              if (managing) select('about')
-            }}
-          >
-            <BookOpen size={16} aria-hidden />
-            课程学习
-          </button>
-          <button
-            type="button"
-            className={segmentedItemClassName}
-            aria-pressed={managing}
-            onClick={() => {
-              if (!managing) select(teaching[0])
-            }}
-          >
-            <Settings2 size={16} aria-hidden />
-            教学管理
-          </button>
-        </SegmentedControl>
-      )}
-      <nav aria-label={managing ? '教学管理' : '课程内容'} className={styles.links}>
-        {visible.map((tab) => (
-          <button
-            aria-current={active === tab ? 'page' : undefined}
-            className={styles.link}
-            key={tab}
-            onClick={() => select(tab)}
-            type="button"
-          >
-            {labels[tab]}
-          </button>
-        ))}
-      </nav>
-    </div>
+    <nav className={styles.links} aria-label="课程管理">
+      {tabs.map((tab) => (
+        <button
+          key={tab}
+          className={styles.link}
+          aria-current={tab === active ? 'page' : undefined}
+          type="button"
+          onClick={() => select(tab)}
+        >
+          {labels[tab]}
+        </button>
+      ))}
+    </nav>
   )
 }

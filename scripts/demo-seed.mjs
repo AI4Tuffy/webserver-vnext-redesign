@@ -80,21 +80,34 @@ export function createSeedGateway(target) {
   })
   async function handle(req, res) {
     const url = new URL(req.url, 'http://localhost')
-    if (!seedPaths.test(url.pathname)) return proxy(req, res, () => res.writeHead(404).end())
+    const dossierRead =
+      req.method === 'GET' &&
+      /^\/api\/(?:game(?:\/\d+(?:\/(?:scoreboard|notices|details))?)?|users\/[^/]+(?:\/(?:overview|activity|history))?)\/?$/.test(
+        url.pathname
+      )
+    if (!seedPaths.test(url.pathname) && !dossierRead) return proxy(req, res, () => res.writeHead(404).end())
     let rawBody
-    const body = async () => {
+    const buffer = async (limit) => {
       if (!rawBody) {
         const chunks = []
         let size = 0
         for await (const chunk of req) {
           size += chunk.length
-          if (size > 1024 * 1024) throw Object.assign(new Error('请求数据过大。'), { status: 413 })
+          if (size > limit) throw Object.assign(new Error('请求数据过大。'), { status: 413 })
           chunks.push(chunk)
         }
         rawBody = Buffer.concat(chunks)
       }
+      return rawBody
+    }
+    const form = async () =>
+      new Response(await buffer(4 * 1024 * 1024), {
+        headers: { 'content-type': req.headers['content-type'] },
+      }).formData()
+    const body = async () => {
+      const bytes = await buffer(1024 * 1024)
       try {
-        return JSON.parse(rawBody.toString() || '{}')
+        return JSON.parse(bytes.toString() || '{}')
       } catch {
         throw Object.assign(new Error('无效的 JSON。'), { status: 400 })
       }
@@ -112,10 +125,10 @@ export function createSeedGateway(target) {
       else if (current.status === 403) return deliver(res, current)
       if (profile?.role === 'Banned') return deliver(res, fail(403, '账户不可用。'))
     }
-    const context = { url, method: req.method, profile, read, json, body }
+    const context = { url, method: req.method, profile, read, json, body, form }
     const result = url.pathname.startsWith('/api/posts')
       ? await posts(context)
-      : /^\/api\/team(?:\/|$)/.test(url.pathname)
+      : dossierRead || /^\/api\/team(?:\/|$)/.test(url.pathname)
         ? await teams(context)
         : await training(context)
     if (result) return deliver(res, result)

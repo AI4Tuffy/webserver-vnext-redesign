@@ -5,7 +5,7 @@ import { TrainingCourseModel, TrainingCourseTeacherCandidateModel, TrainingCours
 import { DataTable } from '../../../../shared/DataView'
 import { SelectField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
-import { SectionHeader, StatusPill } from '../../../../shared/Primitives'
+import { SectionHeader } from '../../../../shared/Primitives'
 import { IconButton } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { trainingAdminApi } from '../../admin/trainingAdminApi'
@@ -112,7 +112,7 @@ export function CourseTeachersPanel({
             id: 'role',
             header: '职责',
             render: (teacher) => (
-              <StatusPill>{teacher.role === TrainingCourseTeacherRole.Owner ? '课程负责人' : '共同教师'}</StatusPill>
+              <span>{teacher.role === TrainingCourseTeacherRole.Owner ? '课程负责人' : '共同教师'}</span>
             ),
           },
           { id: 'time', header: '加入时间', render: (teacher) => formatTrainingDate(teacher.assignedAt) },

@@ -186,7 +186,11 @@ export function TrainingCourseEditorPage() {
         ) : null
       }
       description="保存课程后，可在课程详情中添加教学内容。"
-      meta={course ? <StatusPill tone={courseStatusTone(course)}>{courseStatusLabel(course)}</StatusPill> : null}
+      meta={
+        course && (course.status === TrainingCourseStatus.Draft || course.status === TrainingCourseStatus.Archived) && (
+          <StatusPill tone={courseStatusTone(course)}>{courseStatusLabel(course)}</StatusPill>
+        )
+      }
       title={editing ? '编辑课程' : '创建课程'}
     >
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}

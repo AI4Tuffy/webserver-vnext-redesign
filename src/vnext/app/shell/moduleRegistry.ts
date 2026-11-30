@@ -120,14 +120,7 @@ export interface ParentRoute {
   label: string
 }
 
-/**
- * 二级页面的上级页面。顶栏在内容区左上角的固定位置渲染返回入口，
- * 新的二级页面在这里登记即可，不在页面内各自放返回链接。
- */
-/**
- * 二级页面的上级入口，按顺序匹配，先命中者生效。壳层在页面左上角统一渲染「返回…」，
- * 页面内不再各自放置返回链接。管理后台使用自己的工作台布局，不在此登记。
- */
+/** 壳层提供二级页面的返回入口。章节讲义使用正文内的教材导航。 */
 const parentRules: ReadonlyArray<readonly [RegExp, (match: RegExpMatchArray) => ParentRoute]> = [
   [/^\/games\/\d+\/?$/, () => ({ to: '/games', label: '返回赛事中心' })],
   [/^\/posts\/[^/]+\/?$/, () => ({ to: '/posts', label: '返回公告列表' })],
@@ -139,7 +132,7 @@ const parentRules: ReadonlyArray<readonly [RegExp, (match: RegExpMatchArray) => 
   ],
   [
     /^\/training\/courses\/([^/]+)\/chapters\/(?:new|[^/]+\/edit)\/?$/,
-    ([, course]) => ({ to: `/training/courses/${course}?tab=chapters`, label: '返回课程章节' }),
+    ([, course]) => ({ to: `/training/courses/${course}?tab=materials`, label: '返回教材编排' }),
   ],
   [
     /^\/training\/courses\/([^/]+)\/challenges\/(?:new|[^/]+\/edit)\/?$/,
@@ -152,10 +145,6 @@ const parentRules: ReadonlyArray<readonly [RegExp, (match: RegExpMatchArray) => 
   [
     /^\/training\/courses\/([^/]+)\/chapters\/([^/]+)\/theory\/?$/,
     ([, course, chapter]) => ({ to: `/training/courses/${course}/chapters/${chapter}`, label: '返回章节' }),
-  ],
-  [
-    /^\/training\/courses\/([^/]+)\/chapters\/[^/]+\/?$/,
-    ([, course]) => ({ to: `/training/courses/${course}`, label: '返回课程' }),
   ],
   [/^\/training\/courses\/[^/]+\/?$/, () => ({ to: '/training', label: '返回培训' })],
 ]

@@ -1,23 +1,52 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { TrainingCourseStatus } from '@Api'
-import { TrainingActivityCalendar } from './TrainingActivityCalendar'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TrainingCourseProgressStatus, TrainingCourseStatus } from '@Api'
+import { rememberPosition } from '../readingPosition'
 import { TrainingPage } from './TrainingPage'
 
 const hooks = vi.hoisted(() => ({
   courses: vi.fn(),
+  detail: vi.fn(),
   overview: vi.fn(),
   account: vi.fn(),
   checkIn: vi.fn(),
+  mutate: vi.fn(),
 }))
 vi.mock('../api/trainingLearnerApi', () => ({
   useTrainingCourses: hooks.courses,
+  useTrainingCourseDetail: hooks.detail,
   useTrainingOverview: hooks.overview,
   trainingLearnerApi: { checkIn: hooks.checkIn },
 }))
 vi.mock('../../account/useCurrentAccount', () => ({ useCurrentAccount: hooks.account }))
 vi.mock('../../../shared/useVNextPageTitle', () => ({ useVNextPageTitle: () => undefined }))
+
+const learning = {
+  id: 1,
+  title: '数字信号',
+  status: TrainingCourseStatus.Published,
+  canLearn: true,
+  lastStudiedAt: 2,
+  chapterCount: 4,
+  completedChapterCount: 1,
+  tags: ['基础'],
+  teachers: [{ realName: '林讲师' }],
+}
+const other = { id: 2, title: '历史手稿', status: TrainingCourseStatus.Published, tags: ['档案'] }
+const chapters = [
+  { id: 11, order: 35, title: '听写', isPublished: true },
+  {
+    id: 12,
+    order: 25,
+    title: '采样',
+    summary: '比较两段观测记录。',
+    isPublished: true,
+    progressStatus: TrainingCourseProgressStatus.Learning,
+  },
+  { id: 13, order: 1, title: '导读', isPublished: true, progressStatus: TrainingCourseProgressStatus.Completed },
+  { id: 18, order: 2, title: '未发布', isPublished: false, progressStatus: TrainingCourseProgressStatus.Learning },
+]
 
 function TestHistory() {
   const { search } = useLocation()
@@ -30,153 +59,188 @@ function TestHistory() {
     </>
   )
 }
-
-function catalog(isTeacher = false) {
-  hooks.account.mockReturnValue({ isTeacher, isAuthenticated: true })
-  hooks.courses.mockReturnValue({
-    data: [
-      {
-        id: 1,
-        title: '数字信号',
-        status: TrainingCourseStatus.Published,
-        canLearn: true,
-        lastStudiedAt: 2,
-        chapterCount: 4,
-        completedChapterCount: 1,
-        tags: ['基础'],
-      },
-      { id: 2, title: '历史手稿', status: TrainingCourseStatus.Published, updatedAt: 100, tags: ['档案'] },
-    ],
-  })
-  hooks.overview.mockReturnValue({ data: { activity: [], checkedInToday: true } })
+function catalog(url = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <TrainingPage />
       <TestHistory />
     </MemoryRouter>
   )
 }
-afterEach(() => vi.useRealTimers())
+beforeEach(() => {
+  window.localStorage.clear()
+  vi.clearAllMocks()
+  hooks.account.mockReturnValue({ isTeacher: false, isAuthenticated: true })
+  hooks.courses.mockReturnValue({ data: [learning, other] })
+  hooks.detail.mockReturnValue({ data: { ...learning, chapters } })
+  hooks.overview.mockReturnValue({ data: { checkedInToday: true, currentCheckInStreak: 4 }, mutate: hooks.mutate })
+})
+afterEach(() => vi.restoreAllMocks())
 
 describe('培训目录', () => {
-  it('优先呈现最近学习的课程，空闲时不轮换或安装轮播时钟', () => {
-    vi.useFakeTimers()
-    const timer = vi.spyOn(window, 'setInterval')
-    try {
-      catalog()
-      const feature = within(screen.getByRole('region', { name: '继续学习' }))
-      expect(feature.getByRole('heading', { name: '数字信号' })).toBeVisible()
-      act(() => {
-        vi.advanceTimersByTime(26_000)
-      })
-      expect(feature.getByRole('link')).toHaveAttribute('href', '/training/courses/1')
-      expect(timer).not.toHaveBeenCalled()
-      expect(screen.queryByRole('link', { name: '新建课程' })).toBeNull()
-    } finally {
-      timer.mockRestore()
-    }
+  it('续读跳到已发布的进行中章节，画册只展示一份目录和真实的学员进度', () => {
+    catalog()
+    const resume = within(screen.getByRole('region', { name: '继续上次学习' }))
+    expect(resume.getByText('第 2 章 · 采样')).toBeVisible()
+    expect(resume.getByText('比较两段观测记录。')).toBeVisible()
+    expect(resume.getByRole('link', { name: '继续学习' })).toHaveAttribute('href', '/training/courses/1/chapters/12')
+    expect(resume.getByText('已完成 1 / 4 章')).toBeVisible()
+    const grid = within(screen.getByRole('region', { name: '课程画册' }))
+    expect(grid.getAllByRole('heading', { level: 3 })).toHaveLength(2)
+    expect(grid.getByText('林讲师 · 4 章')).toBeVisible()
+    expect(grid.getAllByText(/进度 \d+%/)).toHaveLength(1)
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /学习足迹|授课与管理|最近学习/ })).toBeNull()
   })
-  it('没有可推荐的课程时保留精选与足迹两个分区', () => {
-    hooks.account.mockReturnValue({ isTeacher: false })
+  it('按账号比较本机与服务端最近阅读时间，同课多个进行中章节续回刚读的位置', () => {
+    hooks.account.mockReturnValue({ isAuthenticated: true, user: { userId: 'reader-a' } })
+    hooks.courses.mockReturnValue({ data: [learning, { ...learning, id: 2, lastStudiedAt: 500 }] })
+    const multiple = chapters.map((ch) => ({ ...ch, progressStatus: TrainingCourseProgressStatus.Learning }))
+    hooks.detail.mockImplementation((id: number) => ({ data: { ...learning, id, chapters: multiple } }))
+    vi.spyOn(Date, 'now').mockReturnValue(600)
+    rememberPosition('reader-a', 1, 11)
+    rememberPosition('reader-b', 2, 11)
+    const view = catalog()
+    expect(screen.getByRole('link', { name: '继续学习' })).toHaveAttribute('href', '/training/courses/1/chapters/11')
+    view.unmount()
+    hooks.courses.mockReturnValue({ data: [learning, { ...learning, id: 2, lastStudiedAt: 700 }] })
+    catalog()
+    expect(screen.getByRole('link', { name: '继续学习' })).toHaveAttribute('href', '/training/courses/2/chapters/13')
+  })
+  it('没有进行中课程或可读章节时直接呈现目录，访客不请求签到或个人学习详情', () => {
+    hooks.account.mockReturnValue({ isAuthenticated: false })
+    hooks.courses.mockReturnValue({ data: [other] })
+    hooks.overview.mockReturnValue({ data: undefined })
+    catalog()
+    expect(screen.queryByRole('region', { name: '继续上次学习' })).toBeNull()
+    expect(screen.queryByRole('link', { name: '新建课程' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '学习中' })).toBeNull()
+    expect(hooks.overview).toHaveBeenCalledWith(false)
+    expect(hooks.detail).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: '历史手稿' })).toBeVisible()
+  })
+  it('失效或无可读章节的进度不会产生空横幅或失效链接', () => {
+    hooks.detail.mockReturnValue({ data: { ...learning, chapters: [chapters[2], chapters[3]] } })
+    catalog()
+    expect(screen.queryByRole('region', { name: '继续上次学习' })).toBeNull()
+    expect(screen.getByText('2 门课程')).toBeVisible()
+  })
+  it('旧课程只有汇总进度时提供真实首章起点，不推断上次章节', () => {
+    hooks.detail.mockReturnValue({
+      data: {
+        ...learning,
+        chapters: chapters.slice(0, 3).map((item) => ({ ...item, progressStatus: null, readPercent: 0 })),
+      },
+    })
+    catalog()
+    expect(screen.getByRole('link', { name: '从首章读起' })).toHaveAttribute('href', '/training/courses/1/chapters/13')
+    expect(screen.queryByRole('link', { name: '继续学习' })).toBeNull()
+  })
+  it('兼容仅带已完成时间和阅读百分比的章记录', () => {
+    hooks.detail.mockReturnValue({
+      data: {
+        ...learning,
+        chapters: [
+          { id: 40, isPublished: true, order: 1, title: '已读章', completedAt: 800 },
+          { id: 41, isPublished: true, order: 2, title: '未读章' },
+          { id: 42, isPublished: true, order: 3, title: '读到一半', readPercent: 60 },
+        ],
+      },
+    })
+    catalog()
+    expect(screen.getByRole('link', { name: '继续学习' })).toHaveAttribute('href', '/training/courses/1/chapters/42')
+  })
+  it('目录为空时省略推荐区，保留有意义的空态', () => {
     hooks.courses.mockReturnValue({ data: [] })
-    hooks.overview.mockReturnValue({ data: { activity: [] } })
-    render(
+    catalog()
+    expect(screen.queryByRole('region', { name: '继续上次学习' })).toBeNull()
+    expect(screen.getByText('暂无课程')).toBeVisible()
+  })
+  it('根据签到响应呈现连续天数，拒绝时可重试', async () => {
+    hooks.overview.mockReturnValue({ data: { checkedInToday: false }, mutate: hooks.mutate })
+    hooks.checkIn
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ checkedInToday: true, currentCheckInStreak: 5 })
+    hooks.mutate.mockImplementationOnce((data) => {
+      hooks.overview.mockReturnValue({ data, mutate: hooks.mutate })
+    })
+    const rendered = catalog()
+    fireEvent.click(screen.getByRole('button', { name: '今日签到' }))
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: '今日签到' }))
+    await waitFor(() =>
+      expect(hooks.mutate).toHaveBeenCalledWith(
+        { checkedInToday: true, currentCheckInStreak: 5 },
+        { revalidate: false }
+      )
+    )
+    rendered.rerender(
       <MemoryRouter>
         <TrainingPage />
+        <TestHistory />
       </MemoryRouter>
     )
-    expect(within(screen.getByRole('region', { name: '精选课程' })).getByRole('status')).toHaveTextContent('课程发布后')
-    expect(within(screen.getByRole('region', { name: '学习足迹' })).getByText('暂无学习活动。')).toBeVisible()
+    expect(screen.getByRole('button', { name: '今日已签 · 连续 5 天' })).toBeDisabled()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
-
-  it('日历将乱序的周日与下个周一对齐，补留缺日，并显示五级图例', () => {
-    render(
-      <TrainingActivityCalendar
-        activity={[
-          { date: '2026-06-04', checkedIn: true },
-          { date: '2026-05-31', studyActions: 10 },
-          { date: '2026-06-01', completedChapters: 2 },
-        ]}
-      />
-    )
-    const cells = screen.getByRole('img', { name: '最近四个月学习活跃度' }).children
-    expect(cells).toHaveLength(14)
-    expect(cells[6]).toHaveAttribute('data-level', '4')
-    expect(cells[7]).toHaveAttribute('data-level', '2')
-    expect(cells[8]).not.toHaveAttribute('data-level')
-    expect(cells[10]).toHaveAttribute('data-level', '1')
-    expect(screen.getByText('6月')).toBeVisible()
-    expect(screen.getByText('三')).toBeVisible()
-    expect(screen.getByLabelText('学习活跃度由低到高').querySelectorAll('[data-level]')).toHaveLength(5)
-  })
-
-  it('教师有创建入口，范围、标签和关键词可以组合筛选', () => {
-    catalog(true)
-    expect(screen.getByRole('link', { name: '新建课程' })).toHaveAttribute('href', '/training/courses/new')
-    expect(screen.getByRole('button', { name: '今日已签到' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: '可报名' }))
-    fireEvent.click(screen.getByRole('button', { name: '档案' }))
-    expect(screen.getByText('1 门课程')).toBeVisible()
-    fireEvent.change(screen.getByRole('searchbox', { name: '搜索课程' }), { target: { value: '无匹配' } })
-    expect(screen.getByText('没有符合条件的课程')).toBeVisible()
-  })
-  it('教师也能继续学习，未开始的访问时间和已完成的课程不会占用该入口', () => {
-    const course = { canEdit: true, canLearn: true, status: TrainingCourseStatus.Published }
-    hooks.account.mockReturnValue({ isTeacher: true })
+  it('我的课程按角色出现，续读选最近学习的课程，不受草稿或结课访问时间干扰', () => {
+    hooks.account.mockReturnValue({ isTeacher: true, isAuthenticated: true })
     hooks.courses.mockReturnValue({
       data: [
-        { ...course, id: 1, title: '未开始的新课', progressStatus: 'NotStarted', lastStudiedAt: 4 },
-        {
-          ...course,
-          id: 2,
-          title: '已完成的旧课',
-          progressStatus: 'Completed',
-          completedChapterCount: 3,
-          lastStudiedAt: 3,
-        },
-        { ...course, id: 3, title: '继续研读的课程', progressStatus: 'Learning', lastStudiedAt: 2 },
-        { ...course, id: 4, title: '旧版的学习记录', lastStudiedAt: 1 },
+        { ...learning, canEdit: true, completedChapterCount: 0, progressStatus: 'NotStarted', lastStudiedAt: 900 },
+        { ...learning, id: 2, progressStatus: 'Completed', lastStudiedAt: 400 },
+        { ...learning, id: 3, progressStatus: 'Learning', lastStudiedAt: 5 },
+        { ...learning, id: 4, lastStudiedAt: 1 },
       ],
     })
-    hooks.overview.mockReturnValue({ data: { activity: [] } })
-    render(
-      <MemoryRouter>
-        <TrainingPage />
-      </MemoryRouter>
-    )
-    const recommendation = within(screen.getByRole('region', { name: '继续学习' }))
-    expect(recommendation.getByRole('heading', { name: '继续研读的课程' })).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: '正在学习' }))
-    expect(screen.getByText('2 门课程')).toBeVisible()
-    expect(screen.getByRole('heading', { name: '旧版的学习记录' })).toBeVisible()
-    expect(screen.queryByRole('heading', { name: '已完成的旧课' })).toBeNull()
-    expect(screen.queryByRole('heading', { name: '未开始的新课' })).toBeNull()
-  })
-
-  it('快速连续筛选保留全部参数，后退或前进后从恢复的地址继续筛选', () => {
+    hooks.detail.mockReturnValue({ data: { ...learning, id: 3, title: '上次那门课', chapters } })
     catalog()
-    const scope = screen.getByRole('button', { name: '可报名' })
-    const tag = screen.getByRole('button', { name: '档案' })
+    expect(screen.getByRole('link', { name: '新建课程' })).toHaveAttribute('href', '/training/courses/new')
+    expect(screen.getByRole('link', { name: '继续学习' })).toHaveAttribute('href', '/training/courses/3/chapters/12')
+    fireEvent.click(screen.getByRole('button', { name: '我讲授的' }))
+    expect(screen.getByText('1 门课程')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '学习中' }))
+    expect(screen.getByText('2 门课程')).toBeVisible()
+  })
+  it('搜索、范围和单个标签选择器可组合，连续操作与历史前进后退都保留筛选', () => {
+    catalog()
+    expect(screen.getByRole('button', { name: '今日已签 · 连续 4 天' })).toBeDisabled()
+    const available = screen.getByRole('button', { name: '可报名' })
+    const tag = screen.getByRole('combobox', { name: '课程标签' })
     const search = screen.getByRole('searchbox', { name: '搜索课程' })
     const readParams = () =>
       Object.fromEntries(new URLSearchParams(screen.getByLabelText('目录查询参数').textContent ?? ''))
-    act(() => {
-      fireEvent.click(scope)
-      fireEvent.click(tag)
-      fireEvent.change(search, { target: { value: '手稿' } })
-    })
+    fireEvent.click(available)
+    fireEvent.click(tag)
+    fireEvent.click(screen.getByRole('option', { name: '档案' }))
+    fireEvent.change(search, { target: { value: '手稿' } })
     expect(readParams()).toEqual({ scope: 'available', tag: '档案', q: '手稿' })
+    expect(screen.getByText('1 门课程')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: '后退' }))
     expect(readParams()).toEqual({ scope: 'available' })
     fireEvent.click(screen.getByRole('button', { name: '前进' }))
-    expect(readParams()).toEqual({ scope: 'available', tag: '档案', q: '手稿' })
-    fireEvent.click(screen.getByRole('button', { name: '后退' }))
-    fireEvent.change(search, { target: { value: '信号' } })
-    expect(readParams()).toEqual({ scope: 'available', q: '信号' })
-    act(() => {
-      fireEvent.click(tag)
-      fireEvent.click(tag)
-    })
-    expect(readParams()).toEqual({ scope: 'available', q: '信号' })
+    expect(tag).toHaveTextContent('档案')
+    fireEvent.change(search, { target: { value: '无匹配' } })
+    expect(screen.getByText('没有符合条件的课程')).toBeVisible()
+    fireEvent.click(tag)
+    fireEvent.click(screen.getByRole('option', { name: '全部标签' }))
+    expect(readParams()).toEqual({ scope: 'available', q: '无匹配' })
+  })
+  it('窄屏只露出一行工具条，在筛选按钮内切换范围与标签', () => {
+    const native = window.matchMedia
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...native(query),
+      matches: query === '(max-width: 740px)',
+    }))
+    catalog()
+    const trigger = screen.getByRole('button', { name: '筛选课程' })
+    expect(screen.queryByRole('combobox', { name: '课程标签' })).toBeNull()
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('button', { name: '可报名' }))
+    fireEvent.click(screen.getByRole('combobox', { name: '课程标签' }))
+    fireEvent.click(screen.getByRole('option', { name: '档案' }))
+    fireEvent.keyDown(screen.getByRole('combobox', { name: '课程标签' }), { key: 'Escape' })
+    expect(trigger).toHaveFocus()
+    expect(screen.getByText('1 门课程')).toBeVisible()
   })
 })

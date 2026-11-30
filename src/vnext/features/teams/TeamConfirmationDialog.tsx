@@ -38,9 +38,9 @@ export function TeamConfirmationDialog({ action, error, teamName, onClose, onCon
         label: '确认退出',
       }
     return {
-      title: `删除战队“${teamName ?? ''}”？`,
+      title: `解散战队“${teamName ?? ''}”？`,
       message: '战队、成员关系和待处理申请将被永久删除，此操作不可恢复。',
-      label: '永久删除',
+      label: '确认解散',
       confirmationText: teamName ?? '',
     }
   })()

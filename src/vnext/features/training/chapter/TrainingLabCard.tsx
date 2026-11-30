@@ -1,9 +1,9 @@
-import { Download, ExternalLink } from 'lucide-react'
+import { Check, Download, ExternalLink } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChallengeType, EnvironmentType, TrainingCourseChallengeDetailModel, TrainingCourseChallengeModel } from '@Api'
 import { InlineFeedback } from '../../../shared/Interaction'
 import { MarkdownContent } from '../../../shared/MarkdownContent'
-import { DataState, StatusPill } from '../../../shared/Primitives'
+import { DataState } from '../../../shared/Primitives'
 import { safeResourceHref } from '../../../shared/urls'
 import { FlagSubmission } from '../../challenge-runtime/FlagSubmission'
 import { InstanceControl } from '../../challenge-runtime/InstanceControl'
@@ -17,13 +17,14 @@ function challengeTypeLabel(type?: ChallengeType) {
   if (type === ChallengeType.DynamicContainer) return '动态容器'
   if (type === ChallengeType.StaticContainer) return '静态容器'
   if (type === ChallengeType.DynamicAttachment) return '动态附件'
-  return '静态附件'
+  if (type === ChallengeType.StaticAttachment) return '静态附件'
+  return null
 }
 
 function environmentLabel(environment?: EnvironmentType) {
   if (environment === EnvironmentType.WindowsVM) return 'Windows'
   if (environment === EnvironmentType.Docker) return 'Docker'
-  return '无运行环境'
+  return null
 }
 
 interface TrainingLabCardProps {
@@ -76,23 +77,25 @@ export function TrainingLabCard({ courseId, chapterId, challenge, refreshProgres
   const submissionLocked = detail?.limit && (detail.attempts ?? 0) >= detail.limit ? '该实验的提交次数已用完。' : null
   const attachmentUrl = safeResourceHref(detail?.context?.url)
 
+  const facts = [
+    challenge.category,
+    challengeTypeLabel(challenge.type),
+    environmentLabel(challenge.environment),
+    challenge.isRequired ? '必做' : '选做',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   return (
     <article className={styles.labItem}>
       <header className={styles.labHeader}>
         <div>
-          <div className={styles.labTags}>
-            <StatusPill tone="neutral">{String(challenge.category ?? '实验')}</StatusPill>
-            <StatusPill>{challengeTypeLabel(challenge.type)}</StatusPill>
-            <StatusPill>{environmentLabel(challenge.environment)}</StatusPill>
-            <StatusPill tone={challenge.isRequired ? 'warning' : 'neutral'}>
-              {challenge.isRequired ? '必做' : '选做'}
-            </StatusPill>
-          </div>
           <h3 className={styles.title}>{challenge.displayTitle || challenge.title || `实验 ${challengeId}`}</h3>
+          <p className={styles.facts}>{facts}</p>
         </div>
-        <StatusPill tone={detail?.solved || challenge.solved ? 'success' : 'neutral'}>
-          {detail?.solved || challenge.solved ? '已完成' : '待完成'}
-        </StatusPill>
+        {(detail?.solved || challenge.solved) && (
+          <Check role="img" aria-label="已完成实验" size={18} className={styles.done} />
+        )}
       </header>
 
       {!detail && !challengeRequest.error ? (

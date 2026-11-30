@@ -1,3 +1,48 @@
+.workspace {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 220px minmax(0, 720px) 200px;
+  align-items: start;
+  justify-content: center;
+  gap: clamp(24px, 3vw, 48px);
+}
+
+.chapters,
+.sections {
+  position: sticky;
+  top: calc(var(--yn-context-height) + var(--yn-space-5));
+  min-width: 0;
+}
+
+.awaiting {
+  min-height: 35vh;
+  animation: page-in 180ms ease-out 160ms both;
+}
+
+.lecture {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  animation: page-in 180ms ease-out both;
+  gap: clamp(24px, 3vw, 40px);
+  font-size: var(--yn-font-reading);
+}
+
+.heading {
+  display: grid;
+  gap: var(--yn-space-4);
+  padding-bottom: var(--yn-space-5);
+  border-bottom: 1px solid var(--yn-color-border);
+}
+
+.title {
+  margin: 0;
+  color: var(--yn-color-text);
+  font: 400 clamp(32px, 3.1vw, 46px)/1.22 var(--yn-font-serif);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
 .byline,
 .pagination,
 .next,
@@ -7,67 +52,87 @@
   flex-wrap: wrap;
   gap: var(--yn-space-2);
 }
+
 .byline,
 .pagination {
-  color: var(--yn-color-muted);
+  color: var(--yn-color-text-secondary);
   font-size: var(--yn-font-sm);
 }
-.byline {
-  gap: var(--yn-space-3);
+
+.courseLink,
+.next,
+.previous {
+  color: inherit;
+  text-underline-offset: 0.24em;
+  overflow-wrap: anywhere;
 }
-.courseLink {
+
+.courseLink:hover,
+.next:hover,
+.previous:hover {
   color: var(--yn-color-text);
   text-decoration: underline;
-  text-underline-offset: 3px;
 }
-.reading,
-.tasks,
-.labs {
-  display: grid;
-  min-width: 0;
-  gap: var(--yn-space-5);
-}
-.reading {
-  max-width: 68ch;
-  font-size: var(--yn-font-reading);
-}
+
 .article,
 .labs {
-  scroll-margin-top: calc(var(--yn-context-height) + var(--yn-space-4));
+  min-width: 0;
+  scroll-margin-top: calc(var(--yn-context-height) + var(--yn-space-5));
 }
-.navigation {
+
+.labs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--yn-space-3);
-  align-items: start;
+  gap: var(--yn-space-4);
 }
+
 .pagination {
   justify-content: space-between;
   border-top: 1px solid var(--yn-color-border);
-  padding-block: var(--yn-space-3);
+  padding-block-start: var(--yn-space-2);
 }
+
 .next,
 .previous {
-  min-height: 40px;
-  overflow-wrap: anywhere;
+  min-height: 44px;
 }
+
 .next {
   margin-inline-start: auto;
 }
-.tasks {
-  border-inline-start: 1px solid var(--yn-color-border);
-  padding-inline-start: var(--yn-space-4);
-}
-@media (min-width: 901px) {
-  .tasks {
-    max-height: calc(100dvh - var(--yn-context-height) - var(--yn-space-7));
-    overflow: auto;
-    padding-inline-end: var(--yn-space-2);
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
-@media (max-width: 900px) {
-  .tasks {
-    border-inline-start: 0;
-    padding-inline-start: 0;
+
+@media (max-width: 1120px) {
+  .workspace {
+    grid-template-columns: 220px minmax(0, 720px);
+  }
+  .sections {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: minmax(0, 720px);
+    gap: var(--yn-space-4);
+  }
+  .chapters {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lecture,
+  .awaiting {
+    animation: none;
   }
 }

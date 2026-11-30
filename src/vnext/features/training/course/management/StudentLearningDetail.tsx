@@ -1,7 +1,6 @@
 import { memo } from 'react'
 import { TheoryAnswerSheetStatus, TrainingCourseStudentLearningDetailModel } from '@Api'
-import { SectionHeader, StatusPill } from '../../../../shared/Primitives'
-import { SpecItem, SpecStrip } from '../../../../shared/SpecStrip'
+import { SectionHeader } from '../../../../shared/Primitives'
 import styles from './StudentLearningDetail.module.css'
 
 export const StudentLearningDetail = memo(function StudentLearningDetail({
@@ -11,12 +10,12 @@ export const StudentLearningDetail = memo(function StudentLearningDetail({
 }) {
   return (
     <div className={styles.learningDetail}>
-      <SpecStrip>
-        <SpecItem label="章节完成" value={`${detail.completedChapterCount ?? 0} / ${detail.totalChapterCount ?? 0}`} />
-        <SpecItem label="实验完成" value={`${detail.challengeSolvedCount ?? 0} / ${detail.challengeTotalCount ?? 0}`} />
-        <SpecItem label="理论通过" value={`${detail.theoryPassedCount ?? 0} / ${detail.theoryTotalCount ?? 0}`} />
-        <SpecItem label="理论得分" value={`${detail.theoryScore ?? 0} / ${detail.theoryMaxScore ?? 0}`} />
-      </SpecStrip>
+      <p className={styles.summary}>
+        章节完成 {detail.completedChapterCount ?? 0} / {detail.totalChapterCount ?? 0}
+        {' · '}实验完成 {detail.challengeSolvedCount ?? 0} / {detail.challengeTotalCount ?? 0}
+        {' · '}理论通过 {detail.theoryPassedCount ?? 0} / {detail.theoryTotalCount ?? 0}
+        {' · '}理论得分 {detail.theoryScore ?? 0} / {detail.theoryMaxScore ?? 0}
+      </p>
       <div className={styles.chapterDetails}>
         {(detail.chapters ?? []).map((chapter) => (
           <article className={styles.chapter} key={chapter.chapterId}>
@@ -24,9 +23,9 @@ export const StudentLearningDetail = memo(function StudentLearningDetail({
               title={chapter.title || `章节 ${chapter.chapterId}`}
               description={`阅读进度 ${chapter.readPercent ?? 0}%`}
               actions={
-                <StatusPill tone={chapter.completedAt ? 'success' : 'neutral'}>
+                <span>
                   {chapter.completedAt ? '已完成' : '未完成'}
-                </StatusPill>
+                </span>
               }
             />
             {chapter.theory ? (
@@ -44,9 +43,9 @@ export const StudentLearningDetail = memo(function StudentLearningDetail({
                         <span>
                           {index + 1}. {answer.title || answer.content || '未命名题目'}
                         </span>
-                        <StatusPill tone={answer.isCorrect ? 'success' : 'warning'}>
+                        <span>
                           {answer.isCorrect ? '正确' : '错误'}
-                        </StatusPill>
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -62,9 +61,9 @@ export const StudentLearningDetail = memo(function StudentLearningDetail({
                       <span>
                         {challenge.displayTitle || challenge.title || `题目 ${challenge.exerciseChallengeId}`}
                       </span>
-                      <StatusPill tone={challenge.solved ? 'success' : 'neutral'}>
+                      <span>
                         {challenge.solved ? '已完成' : '未完成'}
-                      </StatusPill>
+                      </span>
                     </div>
                   ))}
                 </div>

@@ -10,6 +10,7 @@ async function environment(t) {
     courses: [],
     posts: [],
     teams: [],
+    games: [],
     status: 200,
     writes: [],
     activity: [],
@@ -46,6 +47,18 @@ async function environment(t) {
     if (path === base) return reply(fixture.courses, fixture.status)
     if (path === base + '/overview') return reply({ activity: fixture.activity }, fixture.status)
     if (path === '/api/team') return reply(fixture.teams)
+    if (path === '/api/game') {
+      const params = new URL(req.url, 'http://localhost').searchParams
+      const skip = Number(params.get('skip') ?? 0),
+        count = Number(params.get('count') ?? 10)
+      const data = fixture.games.slice(skip, skip + count)
+      return reply({ data, length: data.length, total: fixture.games.length }, fixture.status)
+    }
+    const game = /^\/api\/game\/(\d+)$/.exec(path)
+    if (game) {
+      const found = fixture.games.find((row) => row.id === Number(game[1]))
+      return found ? reply(found) : reply({}, 404)
+    }
     if (req.method !== 'GET') {
       let data = ''
       for await (const chunk of req) data += chunk
@@ -168,4 +181,104 @@ test('本地战队审核更新名册，上游邀请码转发请求体', async (t
   const value = randomUUID()
   assert((await (await request('/api/team/accept', { method: 'POST', data: value })).json()).upstream)
   assert.equal(JSON.parse(fixture.writes[0].data), value)
+})
+
+test('色卡静态实操从 CSV 读数判题，账号隔离且通关后才能完成本章', async (t) => {
+  const { base, fixture, request } = await environment(t)
+  const coursePath = base + '/881002'
+  const chapterPath = coursePath + '/chapters/101'
+  const course = await (await request(coursePath)).json()
+  const ch = await (await request(chapterPath)).json()
+  assert.deepEqual(ch.challenges, course.challenges)
+  assert.equal(ch.challenges.length, 1)
+  const lab = ch.challenges[0]
+  assert.equal(lab.type, 'StaticAttachment')
+  assert.equal(lab.environment, 'None')
+  assert.equal(ch.completionPolicy.requiredChallengeCount, 1)
+  const labPath = coursePath + '/challenges/' + lab.exerciseChallengeId
+  const detail = await (await request(labPath + '?chapterId=101')).json()
+  assert.equal(detail.solved, false)
+  assert.equal(detail.attempts, 0)
+  const csv = await (await request(detail.context.url)).text()
+  const sample = csv
+    .split('\n')
+    .find((row) => row.split(',')[1] === 'width')
+    .split(',')[3]
+  const expected = Buffer.from(sample.replaceAll(' ', ''), 'hex').readUInt16LE().toString()
+  const submit = (flag, user) => request(labPath + '/submit?chapterId=101', { method: 'POST', data: { flag }, user })
+  assert.equal((await request(labPath, { user: null })).status, 401)
+  assert.equal((await request(labPath + '?chapterId=102')).status, 404)
+  assert.equal((await request(base + '/881001/challenges/' + lab.exerciseChallengeId)).status, 404)
+  assert.equal((await request(labPath + '/container', { method: 'POST' })).status, 405)
+  assert.equal((await submit('')).status, 400)
+  assert.equal((await (await submit('0')).json()).status, 'WrongAnswer')
+  assert.equal((await request(chapterPath + '/complete', { method: 'POST' })).status, 400)
+  assert.equal((await (await submit(expected)).json()).status, 'Accepted')
+  const reloaded = await (await request(labPath)).json()
+  assert.equal(reloaded.attempts, 2)
+  assert.equal(reloaded.solved, true)
+  assert.equal((await (await request(chapterPath)).json()).challenges[0].solved, true)
+  assert.equal((await (await request(coursePath)).json()).challenges[0].solved, true)
+  assert.equal((await request(chapterPath + '/complete', { method: 'POST' })).status, 200)
+  assert.equal((await (await request(coursePath)).json()).completedChapterCount, 1)
+  assert.equal((await (await request(base + '/overview')).json()).activity.at(-1).acceptedChallenges, 1)
+  assert.equal((await (await request(labPath, { user: fixture.student })).json()).solved, false)
+  assert.equal((await request(chapterPath + '/complete', { method: 'POST', user: fixture.student })).status, 400)
+  await request(coursePath + '/enroll', { method: 'DELETE', user: fixture.student })
+  assert.equal((await submit(expected, fixture.student)).status, 403)
+  assert.equal(fixture.writes.length, 0)
+})
+
+test('主场沿用现有队伍与真实比赛的 ID，补上的档案、分页和赛绩可相互导航', async (t) => {
+  const { fixture, request } = await environment(t)
+  fixture.teams = [
+    { id: 1, name: '墨线工作台', locked: true, members: [{ id: fixture.admin, userName: '管理员', captain: true }] },
+  ]
+  fixture.games = [{ id: 879510, title: '上游比赛', start: 1, end: 2 }]
+  const teams = await (await request('/api/team')).json()
+  assert.equal(teams.filter((t) => t.name === '墨线工作台').length, 1)
+  const team = teams[0]
+  assert.equal(team.id, 1)
+  assert.equal(team.locked, true)
+  assert.equal(team.members.length, 4)
+  const specialties = new Set()
+  for (const member of team.members.slice(1)) {
+    const fact = await (await request('/api/users/' + member.id + '/overview?window=365d')).json()
+    assert.equal(fact.dimensions.length, 8)
+    assert.equal(fact.trend.length, 365)
+    assert.equal(
+      fact.trend.reduce((s, p) => s + p.delta, 0),
+      fact.metrics.solved
+    )
+    specialties.add(fact.dimensions.toSorted((a, b) => b.solved - a.solved)[0].id)
+    assert.equal((await (await request('/api/users/' + member.id)).json()).publicTeam.id, team.id)
+  }
+  assert.equal(specialties.size, 3)
+  assert.equal((await (await request('/api/users/' + fixture.admin + '/overview?window=365d')).json()).upstream, true)
+  assert.deepEqual((await (await request('/api/game?skip=0&count=1')).json()).data, fixture.games)
+  const extra = await (await request('/api/game?skip=1&count=1')).json()
+  assert.equal(extra.total, 2)
+  assert.equal(extra.data.length, 1)
+  assert.notEqual(extra.data[0].id, 879510)
+  const game = '/api/game/' + extra.data[0].id
+  assert.deepEqual((await (await request('/api/game?skip=2&count=1')).json()).data, [])
+  const table = await (await request(game + '/scoreboard')).json()
+  const row = table.items.find((i) => i.id === team.id)
+  assert.equal(row.rank, 2)
+  assert.equal(
+    row.score,
+    row.solvedChallenges.reduce((s, c) => s + c.score, 0)
+  )
+  assert.equal(row.solvedCount, 3)
+  const firsts = Object.values(table.challenges)
+    .flat()
+    .filter((task) => task.bloods[0].id === row.id)
+  assert.deepEqual(
+    firsts.map((task) => task.id),
+    row.solvedChallenges.filter((solve) => solve.type === 'FirstBlood').map((solve) => solve.id)
+  )
+  assert.equal(table.divisions.find((d) => d.id === row.divisionId).name, '公开组')
+  assert.equal((await (await request(game)).json()).status, 'Accepted')
+  assert.equal((await request(game + '/details', { user: fixture.student })).status, 403)
+  assert.equal((await (await request('/api/game/879510/scoreboard')).json()).upstream, true)
 })

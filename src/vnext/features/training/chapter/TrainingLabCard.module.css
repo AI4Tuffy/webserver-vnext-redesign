@@ -6,7 +6,6 @@
   border-top: 1px solid var(--yn-color-border);
 }
 .labHeader,
-.labTags,
 .attachment,
 .fileCopy {
   display: flex;
@@ -17,11 +16,16 @@
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.labTags {
-  flex-wrap: wrap;
+.facts {
+  margin: var(--yn-space-1) 0 0;
+  color: var(--yn-color-muted);
+  font-size: var(--yn-font-sm);
+}
+.done {
+  color: var(--yn-color-brand-strong);
 }
 .title {
-  margin: var(--yn-space-2) 0 0;
+  margin: 0;
   font: 400 var(--yn-font-lg)/1.4 var(--yn-font-serif);
   overflow-wrap: anywhere;
 }

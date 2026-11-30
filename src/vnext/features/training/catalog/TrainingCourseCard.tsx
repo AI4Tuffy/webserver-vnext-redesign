@@ -1,47 +1,39 @@
-import { ArrowUpRight, BookOpen, UserRound } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { Link } from 'react-router'
-import type { TrainingCourseModel } from '@Api'
-import { PosterImage, ResourceMeter, StatusBadge } from '../../../shared'
-import { courseProgress, courseStatusLabel, courseStatusTone, courseTeacherNames } from '../training'
+import { TrainingCourseEnrollmentStatus, type TrainingCourseModel } from '@Api'
+import { PosterImage } from '../../../shared'
+import { courseProgress, courseTeacherNames } from '../training'
 import styles from './TrainingCourseCard.module.css'
 
-export function TrainingCourseCard({ course, featured = false }: { course: TrainingCourseModel; featured?: boolean }) {
+export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) {
   const { total, completed, percent } = courseProgress(course)
-  const teacherNames = courseTeacherNames(course)
-  const title = course.title?.trim() || `课程 ${course.id}`
+  const teacher = courseTeacherNames(course)
+  const enrolled = course.enrollmentStatus === TrainingCourseEnrollmentStatus.Approved || course.canLearn
+  const tags = course.tags
+    ?.filter(Boolean)
+    .map((tag) => `#${tag}`)
+    .join('  ')
   return (
-    <Link className={styles.card} data-featured={featured || undefined} to={`/training/courses/${course.id}`}>
-      <div className={styles.poster}>
-        <PosterImage alt="" seed={course.id} src={course.coverUrl} tone={course.canEdit ? 'orange' : 'blue'} />
+    <Link className={styles.card} to={`/training/courses/${course.id}`}>
+      <div className={styles.cover}>
+        <PosterImage alt="" seed={course.id} src={course.coverUrl} />
       </div>
-      <div className={styles.body}>
-        <div className={styles.tags}>
-          <StatusBadge tone={courseStatusTone(course)}>{courseStatusLabel(course)}</StatusBadge>
-          {course.tags?.slice(0, 3).map((tag) => (
-            <span key={tag}>{tag}</span>
-          ))}
-        </div>
-        <h3 className={styles.title}>{title}</h3>
+      <div className={styles.copy}>
+        {tags && <span className={styles.tags}>{tags}</span>}
+        <h3 className={styles.title}>{course.title || `课程 ${course.id}`}</h3>
         {course.summary && <p className={styles.summary}>{course.summary}</p>}
-        <div className={styles.meta}>
-          {teacherNames && (
-            <span className={styles.fact}>
-              <UserRound aria-hidden size={14} />
-              {teacherNames}
-            </span>
-          )}
-          <span className={styles.fact}>
-            <BookOpen aria-hidden size={14} />
-            {total} 章
-          </span>
+        <div className={styles.footer}>
+          <span>{[teacher, `${total} 章`].filter(Boolean).join(' · ')}</span>
+          {enrolled &&
+            total > 0 &&
+            (completed === total ? (
+              <span className={styles.complete} aria-label="已完成课程">
+                <Check size={15} aria-hidden /> 已完成
+              </span>
+            ) : (
+              <span className={styles.percent}>进度 {percent}%</span>
+            ))}
         </div>
-        <ResourceMeter label="学习进度" tone="ink" value={completed} max={total} detail={`${percent}%`} />
-        {featured && (
-          <span className={styles.open}>
-            {course.canLearn ? '继续学习' : '查看课程'}
-            <ArrowUpRight aria-hidden size={16} />
-          </span>
-        )}
       </div>
     </Link>
   )

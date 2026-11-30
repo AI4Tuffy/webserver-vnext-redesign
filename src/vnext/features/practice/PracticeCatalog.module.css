@@ -5,6 +5,8 @@
   gap: var(--yn-space-4);
 }
 
+.search { max-width: 420px; }
+
 .categoryDisclosure { display: none; }
 
 .desktopCategoryTitle,

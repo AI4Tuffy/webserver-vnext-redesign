@@ -1,26 +1,30 @@
 import { ArrowRight } from 'lucide-react'
 import { ReactNode, useState } from 'react'
 import { Link } from 'react-router'
-import { posterIcon, posterSeed, PosterTheme, SpotPalette, SpotTile } from './art/spot'
 import styles from './Primitives.module.css'
 import stateStyles from './StatePrimitives.module.css'
+import { posterIcon, posterSeed, PosterTheme, SpotPalette, SpotTile } from './art/spot'
 
 /** 统一页面刊头：支持叙事大图版与紧凑工程态，eyebrow 可选（禁止机械英文装饰标签）。 */
 export function PageHeader({
   eyebrow,
   title,
+  titleAccessory,
   description,
   actions,
   illustration,
   density = 'editorial',
+  placement,
   border = true,
 }: {
   eyebrow?: string
   title: ReactNode
+  titleAccessory?: ReactNode
   description?: ReactNode
   actions?: ReactNode
   illustration?: ReactNode
   density?: 'editorial' | 'compact'
+  placement?: 'module'
   border?: boolean
 }) {
   return (
@@ -28,11 +32,19 @@ export function PageHeader({
       className={styles.pageHeading}
       data-border={border ? 'true' : 'false'}
       data-density={density}
+      data-placement={placement}
       data-illustrated={illustration ? 'true' : undefined}
     >
       <div className={styles.pageCopy}>
         {eyebrow ? <span className={styles.eyebrow}>{eyebrow}</span> : null}
-        <h1 className={styles.pageTitle}>{title}</h1>
+        {titleAccessory ? (
+          <div className={styles.titleGroup}>
+            <h1 className={styles.pageTitle}>{title}</h1>
+            {titleAccessory}
+          </div>
+        ) : (
+          <h1 className={styles.pageTitle}>{title}</h1>
+        )}
         {description ? <p className={styles.pageDescription}>{description}</p> : null}
       </div>
       {actions ? <div className={styles.pageActions}>{actions}</div> : null}
@@ -178,7 +190,9 @@ export function PosterImage({
   const [failed, setFailed] = useState(false)
 
   if (src && !failed) {
-    return <img alt={alt} className={stateStyles.posterImage} loading="lazy" onError={() => setFailed(true)} src={src} />
+    return (
+      <img alt={alt} className={stateStyles.posterImage} loading="lazy" onError={() => setFailed(true)} src={src} />
+    )
   }
 
   return (

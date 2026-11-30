@@ -53,13 +53,13 @@ describe('parentRouteFor', () => {
     ['/training/courses/new', '/training'],
     ['/training/courses/3', '/training'],
     ['/training/courses/3/edit', '/training/courses/3'],
-    ['/training/courses/3/chapters/new', '/training/courses/3?tab=chapters'],
-    ['/training/courses/3/chapters/5/edit', '/training/courses/3?tab=chapters'],
+    ['/training/courses/3/chapters/new', '/training/courses/3?tab=materials'],
+    ['/training/courses/3/chapters/5/edit', '/training/courses/3?tab=materials'],
     ['/training/courses/3/challenges/new', '/training/courses/3?tab=challenges'],
     ['/training/courses/3/challenges/9/edit', '/training/courses/3?tab=challenges'],
     ['/training/courses/3/chapters/5/theory-edit', '/training/courses/3?tab=homework'],
     ['/training/courses/3/chapters/5/theory', '/training/courses/3/chapters/5'],
-    ['/training/courses/3/chapters/5', '/training/courses/3'],
+    ['/training/courses/3/chapters/5', null],
     ['/admin/games/1/info', null],
   ])('%s → %s', (pathname, expected) => {
     expect(parentRouteFor(pathname, own)?.to ?? null).toBe(expected)

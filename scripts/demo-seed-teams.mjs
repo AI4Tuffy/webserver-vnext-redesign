@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { createDossierSeed, dossierMembers } from './demo-seed-dossier.mjs'
 
 const demoMember = (userName, bio, captain = false) => ({ id: randomUUID(), userName, bio, captain })
 const userMember = (profile, captain = false) => ({
@@ -11,11 +12,12 @@ const userMember = (profile, captain = false) => ({
 
 export function createTeamSeeds() {
   let initialized = false
+  let dossier
   let nextRequest = 1
   const teams = new Map()
   const reserved = new Set()
   const rosterOf = (team, id) => team.members.find((member) => member.id === id)
-  const publicInfo = ({ id, name, bio, locked, members }) => ({ id, name, bio, locked, members })
+  const publicInfo = ({ id, name, bio, locked, members, avatar }) => ({ id, name, bio, locked, members, avatar })
   function requestFor(team, user, message, createdAtUtc) {
     return { id: nextRequest++, teamId: team.id, teamName: team.name, user, message, status: 'Pending', createdAtUtc }
   }
@@ -23,22 +25,41 @@ export function createTeamSeeds() {
   function initialize(profile, upstream) {
     if (initialized) return
     initialized = true
-    if (upstream.length >= 2 && upstream.some((team) => team.members?.length >= 3)) return
+    const original = upstream.find(
+      (team) =>
+        team.name === '墨线工作台' && team.members?.some((member) => member.id === profile.userId && member.captain)
+    )
+    if (upstream.length >= 2 && upstream.some((team) => team.members?.length >= 3) && !original) return
     const used = new Set(upstream.map((team) => team.id))
     let id = 875010
-    function add(name, bio, members) {
+    function add(name, bio, members, originalTeam) {
       while (used.has(id)) id++
-      const team = { id: id++, name, bio, locked: false, members, requests: [], invite: randomUUID() }
+      const team = {
+        id: originalTeam?.id ?? id++,
+        avatar: originalTeam?.avatar,
+        name,
+        bio,
+        locked: originalTeam?.locked ?? false,
+        members,
+        requests: [],
+        invite: randomUUID(),
+      }
       teams.set(team.id, team)
       reserved.add(team.id)
       return team
     }
-    const main = add('经纬测绘社', '一起研读协议、辨认文件结构，也为每次练习留下可复核的记录。', [
-      userMember(profile, true),
-      demoMember('砚青', '整理实验记录与勘误'),
-      demoMember('南星', '负责数据可视化'),
-      demoMember('木棉', '校对档案与样本'),
-    ])
+    const roster = original?.members ?? [userMember(profile, true)]
+    const main = add(
+      '墨线工作台',
+      '留一笔可复核的证据，把每个人的发现接成同一条线。',
+      [
+        ...roster,
+        ...dossierMembers
+          .filter((member) => !roster.some((existing) => existing.id === member.id))
+          .map((member) => ({ ...member })),
+      ],
+      original
+    )
     const now = Date.now()
     main.requests.push(
       requestFor(
@@ -59,22 +80,25 @@ export function createTeamSeeds() {
         demoMember('陆游标', '整理测量笔记', true),
         userMember(profile),
       ])
-    add('回声读图小组', '公开招募对数字记录与可视化有兴趣的同学。', [
+    const rival = add('回声读图小组', '公开招募对数字记录与可视化有兴趣的同学。', [
       demoMember('朝露', '维护公共题单', true),
       demoMember('夕照', '收集读图练习'),
     ])
+    dossier = createDossierSeed(main, rival)
   }
 
-  return async ({ url, method, profile, read, json, body }) => {
+  return async (context) => {
+    const { url, method, profile, read, json, body, form } = context
     const path = url.pathname.replace(/\/$/, '')
-    if (!/^\/api\/team(?:\/|$)/.test(path) || !profile?.userId) return null
-    const actor = profile.userId
+    const teamRoute = /^\/api\/team(?:\/|$)/.test(path)
+    if (teamRoute && !profile?.userId) return null
+    const actor = profile?.userId
     const fail = (text, status = 400) => json({ title: text }, status)
     const match = /^\/api\/team\/(\d+)(?:\/(.*))?$/.exec(path)
     const isList = path === '/api/team' && method === 'GET'
-    const isDemoViewer = ['Admin', 'SuperAdmin'].includes(profile.role) || profile.userName?.toLowerCase() === 'admin'
+    const isDemoViewer = ['Admin', 'SuperAdmin'].includes(profile?.role) || profile?.userName?.toLowerCase() === 'admin'
     // A bookmarked seed detail or search can arrive before the workspace asks for its list.
-    if (isList || (!initialized && isDemoViewer && (Number(match?.[1]) >= 875010 || path === '/api/team/search'))) {
+    if (isList || (!initialized && isDemoViewer)) {
       const upstream = await read('/api/team')
       if (!upstream.ok) return upstream
       const rows = await upstream.json()
@@ -85,9 +109,10 @@ export function createTeamSeeds() {
           ...Array.from(teams.values())
             .filter((team) => rosterOf(team, actor))
             .map(publicInfo),
-          ...rows,
+          ...rows.filter((row) => !reserved.has(row.id)),
         ])
     }
+    if (!teamRoute) return dossier ? dossier(context) : null
     if (path === '/api/team/search' && method === 'GET') {
       const upstream = await read(url.pathname + url.search)
       if (!upstream.ok && upstream.status !== 404) return upstream
@@ -96,7 +121,7 @@ export function createTeamSeeds() {
       const matches = query
         ? [...teams.values()].filter((team) => team.name.toLowerCase().includes(query) || String(team.id) === query)
         : []
-      return json([...matches.map(publicInfo), ...rows])
+      return json([...matches.map(publicInfo), ...rows.filter((row) => !reserved.has(row.id))])
     }
     if (path === '/api/team/accept' && method === 'POST' && teams.size) {
       const code = await body()
@@ -128,6 +153,14 @@ export function createTeamSeeds() {
       return json({})
     }
     if (!member?.captain) return fail('仅队长可以进行此操作。', 403)
+    if (action === 'avatar' && method === 'PUT') {
+      const payload = await form()
+      const file = payload.get('file')
+      if (!file || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || !file.size)
+        return fail('请选择 PNG、JPEG 或 WebP 图片。')
+      team.avatar = 'data:' + file.type + ';base64,' + Buffer.from(await file.arrayBuffer()).toString('base64')
+      return json(team.avatar)
+    }
     if (action === 'requests' && method === 'GET') return json(team.requests)
     if (action === 'invite' && (method === 'GET' || method === 'PUT')) {
       if (method === 'PUT') team.invite = randomUUID()

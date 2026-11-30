@@ -117,7 +117,11 @@ export function GamesPage() {
 
   return (
     <PageShell>
-      <PageHeader title="赛事中心" illustration={<EditorialPlate aspect="20/13" slot="module-games" />} />
+      <PageHeader
+        placement="module"
+        title="赛事中心"
+        illustration={<EditorialPlate aspect="20/13" slot="module-games" />}
+      />
 
       <FilterBar>
         <SearchInput

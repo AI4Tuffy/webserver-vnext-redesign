@@ -1,50 +1,132 @@
-import { Crown, LockKeyhole, LogOut, UsersRound } from 'lucide-react'
-import type { Ref } from 'react'
+import { ClipboardCheck, LockKeyhole, LogOut, Plus, Search, Settings2, Ticket, UserPlus } from 'lucide-react'
 import type { TeamInfoModel } from '@Api'
-import { ActionMenu, StatusBadge, SurfaceCard } from '../../shared'
+import { ActionButton, ActionMenu, PageHeader } from '../../shared'
+import { PopoverSelect } from '../../shared/PopoverSelect'
 import { TeamAvatar } from './TeamAvatar'
 import styles from './TeamDetailHeader.module.css'
+import type { useTeamWorkspaceController } from './useTeamWorkspaceController'
 
 export function TeamDetailHeader({
   team,
-  isMember,
-  isCaptain,
-  onLeave,
-  titleRef,
+  controller: c,
+  matchCount,
+  solvedCount,
 }: {
   team: TeamInfoModel
-  isMember: boolean
-  isCaptain: boolean
-  onLeave: () => void
-  titleRef: Ref<HTMLHeadingElement>
+  controller: ReturnType<typeof useTeamWorkspaceController>
+  matchCount?: number
+  solvedCount?: number
 }) {
+  const choices = (c.teams ?? []).flatMap(({ id, name }) =>
+    id == null ? [] : [{ value: String(id), label: name || `战队 ${id}` }]
+  )
+  const stats = [
+    team.members && `${team.members.length} 名正式成员`,
+    matchCount != null && `累计参赛 ${matchCount} 场`,
+    solvedCount != null && `团队解出 ${solvedCount} 题`,
+  ].filter(Boolean)
+
   return (
-    <SurfaceCard as="div">
-      <header className={styles.identity}>
-        <TeamAvatar large team={team} />
-        <div className={styles.copy}>
-          <h2 className={styles.teamName} tabIndex={-1} ref={titleRef}>
-            {team.name || `战队 ${team.id}`}
-          </h2>
-          {team.bio && <p className={styles.bio}>{team.bio}</p>}
-          <div className={styles.meta}>
-            <span className={styles.count}>
-              <UsersRound aria-hidden="true" size={14} />
-              {team.members?.length ?? 0} 名成员
-            </span>
-            {isMember && (
-              <StatusBadge icon={isCaptain && <Crown size={13} />}>{isCaptain ? '队长' : '成员'}</StatusBadge>
+    <div className={styles.masthead}>
+      <PageHeader
+        title={team.name || `战队 ${team.id}`}
+        border={false}
+        placement="module"
+        titleAccessory={
+          choices.length > 1 && (
+            <PopoverSelect
+              label="切换战队"
+              triggerLabel="切换战队"
+              options={choices}
+              value={String(team.id)}
+              onChange={(id) => c.selectTeam(Number(id))}
+            />
+          )
+        }
+        actions={
+          <>
+            {c.isCaptain && (
+              <>
+                <ActionButton
+                  icon={<UserPlus size={15} />}
+                  shape="pill"
+                  size="sm"
+                  tone="primary"
+                  onClick={() => c.setTab('invite')}
+                >
+                  邀请队员
+                </ActionButton>
+                <ActionButton
+                  icon={<ClipboardCheck size={15} />}
+                  shape="pill"
+                  size="sm"
+                  onClick={() => c.setTab('requests')}
+                >
+                  入队申请{c.pendingRequestCount != null && ` (${c.pendingRequestCount})`}
+                </ActionButton>
+                <ActionButton
+                  icon={<Settings2 size={15} />}
+                  shape="pill"
+                  size="sm"
+                  onClick={() => c.setTab('settings')}
+                >
+                  战队设置
+                </ActionButton>
+              </>
             )}
-            {team.locked && <StatusBadge icon={<LockKeyhole size={12} />}>已锁定</StatusBadge>}
-          </div>
+            <ActionMenu
+              label="创建 / 加入新队"
+              triggerContent={
+                <>
+                  <Plus size={15} />
+                  创建 / 加入新队
+                </>
+              }
+              items={[
+                { label: '创建战队', icon: <Plus size={15} />, onSelect: () => c.setEntryAction('create') },
+                { label: '搜索公开战队', icon: <Search size={15} />, onSelect: () => c.setEntryAction('search') },
+                { label: '邀请码加入', icon: <Ticket size={15} />, onSelect: () => c.setEntryAction('code') },
+              ]}
+            />
+            {c.isMember && !c.isCaptain && (
+              <ActionMenu
+                label="成员操作"
+                items={[
+                  {
+                    label: '退出战队',
+                    danger: true,
+                    icon: <LogOut size={15} />,
+                    onSelect: () => c.setConfirmation({ kind: 'leave' }),
+                  },
+                ]}
+              />
+            )}
+          </>
+        }
+      />
+      <div className={styles.signature}>
+        <TeamAvatar large team={team} />
+        <div className={styles.statement}>
+          {team.bio?.trim() ? (
+            <blockquote className={styles.manifesto}>{team.bio}</blockquote>
+          ) : (
+            c.isCaptain && (
+              <button className={styles.write} onClick={() => c.setTab('settings')} type="button">
+                写下战队宣言 →
+              </button>
+            )
+          )}
+          <p className={styles.caption}>
+            {stats.join(' · ')}
+            {team.locked && (
+              <span className={styles.lock}>
+                <LockKeyhole size={13} aria-hidden />
+                已锁定
+              </span>
+            )}
+          </p>
         </div>
-        {isMember && !isCaptain && (
-          <ActionMenu
-            label="战队操作"
-            items={[{ label: '退出战队', icon: <LogOut size={16} />, danger: true, onSelect: onLeave }]}
-          />
-        )}
-      </header>
-    </SurfaceCard>
+      </div>
+    </div>
   )
 }

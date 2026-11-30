@@ -14,12 +14,14 @@ export interface ActionMenuItem {
 
 export function ActionMenu({
   label,
+  triggerContent,
   items,
   disabled,
   open: controlledOpen,
   onOpenChange,
 }: {
   label: string
+  triggerContent?: ReactNode
   items: readonly ActionMenuItem[]
   disabled?: boolean
   open?: boolean
@@ -41,9 +43,7 @@ export function ActionMenu({
     const popup = menu.current!
     const left = Math.max(8, Math.min(box.right - popup.offsetWidth, innerWidth - popup.offsetWidth - 8))
     const top =
-      box.bottom + popup.offsetHeight + 8 < innerHeight
-        ? box.bottom + 4
-        : Math.max(8, box.top - popup.offsetHeight - 4)
+      box.bottom + popup.offsetHeight + 8 < innerHeight ? box.bottom + 4 : Math.max(8, box.top - popup.offsetHeight - 4)
     popup.style.setProperty('--menu-left', `${left}px`)
     popup.style.setProperty('--menu-top', `${top}px`)
     const focusTarget = popup.querySelector<HTMLButtonElement>('button:not(:disabled)') ?? popup
@@ -69,6 +69,7 @@ export function ActionMenu({
         aria-haspopup="menu"
         aria-label={label}
         className={styles.trigger}
+        data-labeled={triggerContent ? true : undefined}
         disabled={disabled}
         onClick={() => change(!open)}
         onKeyDown={(event) => {
@@ -81,7 +82,7 @@ export function ActionMenu({
         title={label}
         type="button"
       >
-        <MoreHorizontal size={18} />
+        {triggerContent ?? <MoreHorizontal size={18} />}
       </button>
       {open
         ? createPortal(

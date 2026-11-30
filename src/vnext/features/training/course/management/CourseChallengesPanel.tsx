@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { EnvironmentType, TrainingCourseModel } from '@Api'
 import { HairlineItem, HairlineList } from '../../../../shared/DataView'
 import { ActionButton, ActionLink, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
-import { DataState, SectionHeader, StatusPill } from '../../../../shared/Primitives'
+import { DataState, SectionHeader } from '../../../../shared/Primitives'
 import { IconButton } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { trainingAdminApi } from '../../admin/trainingAdminApi'
@@ -59,9 +59,9 @@ export function CourseChallengesPanel({
               summary={`#${challenge.exerciseChallengeId} · ${challenge.category} · ${challenge.type}`}
               meta={
                 <>
-                  <StatusPill tone={challenge.isRequired ? 'warning' : 'neutral'}>
+                  <span>
                     {challenge.isRequired ? '必做' : '选做'}
-                  </StatusPill>
+                  </span>
                   <span>{challenge.chapterId ? `章节 #${challenge.chapterId}` : '未绑定章节'}</span>
                 </>
               }

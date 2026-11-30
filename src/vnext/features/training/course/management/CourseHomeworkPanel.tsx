@@ -2,7 +2,7 @@ import { BookOpenCheck, Pencil } from 'lucide-react'
 import { TrainingCourseModel } from '@Api'
 import { HairlineItem, HairlineList } from '../../../../shared/DataView'
 import { ActionLink } from '../../../../shared/Interaction'
-import { DataState, SectionHeader, StatusPill } from '../../../../shared/Primitives'
+import { DataState, SectionHeader } from '../../../../shared/Primitives'
 
 export function CourseHomeworkPanel({ course }: { course: TrainingCourseModel }) {
   const courseId = course.id ?? 0
@@ -25,11 +25,7 @@ export function CourseHomeworkPanel({ course }: { course: TrainingCourseModel })
                     ? `${chapter.theoryPaper?.questionCount ?? 0} 题 · ${chapter.theoryPaper?.totalScore ?? 0} 分 · 通过线 ${chapter.theoryPaper?.passRate ?? 0}%`
                     : '尚未配置课后练习'
                 }
-                meta={
-                  <StatusPill tone={chapter.theoryPaper?.isPublished ? 'success' : configured ? 'warning' : 'neutral'}>
-                    {chapter.theoryPaper?.isPublished ? '已发放' : configured ? '草稿' : '未配置'}
-                  </StatusPill>
-                }
+                meta={configured ? (chapter.theoryPaper?.isPublished ? '已发放' : '草稿') : undefined}
                 trailing={
                   chapter.id ? (
                     <ActionLink

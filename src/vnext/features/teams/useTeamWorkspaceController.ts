@@ -27,7 +27,7 @@ export function useTeamWorkspaceController() {
       : 'overview'
   const requestsRequest = useTeamJoinRequests(selectedId ?? 0, isCaptain)
   const pendingRequestCount = requestsRequest.error ? undefined : pendingTeamRequests(requestsRequest.data)?.length
-  const inviteRequest = useTeamInviteCode(selectedId ?? 0, isCaptain && activeTab === 'overview')
+  const inviteRequest = useTeamInviteCode(selectedId ?? 0, isCaptain && activeTab === 'invite')
 
   const [entryAction, setEntryAction] = useTeamEntryAction(account.isAuthenticated, searchParams, setSearchParams)
   const [editName, setEditName] = useState('')
@@ -41,7 +41,7 @@ export function useTeamWorkspaceController() {
     if (!selectedTeam) return
     setEditName(selectedTeam.name ?? '')
     setEditBio(selectedTeam.bio ?? '')
-  }, [selectedTeam])
+  }, [selectedTeam?.id, selectedTeam?.name, selectedTeam?.bio])
 
   useEffect(() => {
     setAvatarFile(null)
@@ -63,6 +63,7 @@ export function useTeamWorkspaceController() {
   }
 
   const setTab = (tab: TeamTab) => {
+    setFeedback(null)
     const next = new URLSearchParams(searchParams)
     if (selectedId) next.set('team', String(selectedId))
     if (tab === 'overview') next.delete('tab')
@@ -206,13 +207,11 @@ export function useTeamWorkspaceController() {
     editBio,
     avatarFile,
     submitting,
-    mobileDetailOpen: requestedId !== null,
     confirmation,
     feedback,
     setEditName,
     setEditBio,
     setAvatarFile,
-    clearSelection,
     setConfirmation,
     setFeedback,
     selectTeam,

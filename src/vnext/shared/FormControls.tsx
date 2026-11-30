@@ -16,10 +16,17 @@ type FieldChromeProps = {
   required?: boolean
 }
 
-function FieldChrome({ label, hint, error, required, children }: FieldChromeProps & { children: ReactNode }) {
+function FieldChrome({
+  label,
+  hint,
+  error,
+  required,
+  children,
+  hideLabel,
+}: FieldChromeProps & { children: ReactNode; hideLabel?: boolean }) {
   return (
     <label className={styles.field}>
-      <span className={styles.label}>
+      <span className={hideLabel ? styles.hiddenLabel : styles.label}>
         {label}
         {required ? <em className={styles.requiredMark}>必填</em> : null}
       </span>
@@ -94,7 +101,11 @@ export function PasswordField({
       <span className={styles.passwordControl}>
         <input
           aria-invalid={Boolean(error)}
-          className={className ? `${styles.input} ${styles.passwordInput} ${className}` : `${styles.input} ${styles.passwordInput}`}
+          className={
+            className
+              ? `${styles.input} ${styles.passwordInput} ${className}`
+              : `${styles.input} ${styles.passwordInput}`
+          }
           onChange={handleChange}
           required={required}
           type={visible ? 'text' : 'password'}
@@ -149,6 +160,7 @@ export function TextAreaField({
 
 export function SelectField({
   label,
+  hideLabel,
   hint,
   error,
   required,
@@ -159,6 +171,7 @@ export function SelectField({
   ...props
 }: FieldChromeProps &
   SelectHTMLAttributes<HTMLSelectElement> & {
+    hideLabel?: boolean
     onValueChange?: (value: string) => void
   }) {
   const handleChange: ChangeEventHandler<HTMLSelectElement> | undefined =
@@ -170,7 +183,7 @@ export function SelectField({
       : undefined
 
   return (
-    <FieldChrome error={error} hint={hint} label={label} required={required}>
+    <FieldChrome error={error} hint={hint} label={label} hideLabel={hideLabel} required={required}>
       <select
         aria-invalid={Boolean(error)}
         className={className ? `${styles.input} ${className}` : styles.input}

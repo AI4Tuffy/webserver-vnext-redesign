@@ -1,12 +1,19 @@
 import { useMemo, useState } from 'react'
 import { DataTable, SectionHeader, SurfaceCard } from '../../shared'
+import { SkillRadar } from '../../shared/SkillRadar'
 import styles from './ProfileSkillMap.module.css'
 import layout from './UserProfilePage.module.css'
 import type { UserSkillDimension } from './api/userProfileApi'
-import { orderedDimensions, profileDimensionLabel, RADAR_RADIUS, radarGrid, radarPoint, radarPolygon } from './profileDomain'
+import { orderedDimensions, profileDimensionLabel } from './profileDomain'
 import { dimensionDefinition } from './skillDimensionRegistry'
 
-export function ProfileSkillMap({ dimensions, failed = false }: { dimensions?: UserSkillDimension[]; failed?: boolean }) {
+export function ProfileSkillMap({
+  dimensions,
+  failed = false,
+}: {
+  dimensions?: UserSkillDimension[]
+  failed?: boolean
+}) {
   const ordered = useMemo(() => orderedDimensions(dimensions ?? []), [dimensions])
 
   return (
@@ -25,29 +32,12 @@ export function ProfileSkillMap({ dimensions, failed = false }: { dimensions?: U
 
 function RadarAndTable({ ordered }: { ordered: UserSkillDimension[] }) {
   const [activeId, setActiveId] = useState<string | null>(null)
-  const polygon = radarPolygon(ordered)
+  const axes = ordered.map((dimension) => ({ ...dimension, label: profileDimensionLabel(dimension.id) }))
 
   return (
     <div className={styles.skillLayout}>
       <div className={styles.radarWrap}>
-        <svg aria-label="分类解题雷达图" className={styles.radar} role="img" viewBox="0 0 240 240">
-          {[22, 43, 64, RADAR_RADIUS].map((radius) => (
-            <polygon className={styles.radarGrid} key={radius} points={radarGrid(ordered.length, radius)} />
-          ))}
-          {ordered.map((dimension, index) => {
-            const axis = radarPoint(index, ordered.length, RADAR_RADIUS)
-            const label = radarPoint(index, ordered.length, 108)
-            return (
-              <g className={styles.axisGroup} data-active={activeId === dimension.id || undefined} key={dimension.id}>
-                <line className={styles.radarAxis} x1="120" x2={axis.x} y1="120" y2={axis.y} />
-                <text className={styles.radarLabel} textAnchor="middle" x={label.x} y={label.y + 4}>
-                  {profileDimensionLabel(dimension.id)}
-                </text>
-              </g>
-            )
-          })}
-          <polygon className={styles.radarValue} points={polygon} />
-        </svg>
+        <SkillRadar activeId={activeId} axes={axes} label="分类解题雷达图" />
       </div>
       <DataTable
         caption="分类解题统计"

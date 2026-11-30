@@ -18,3 +18,5 @@
   justify-content: space-between;
   gap: var(--yn-space-3);
 }
+
+.summary { margin: 0; color: var(--yn-color-text-secondary); line-height: 1.7; }

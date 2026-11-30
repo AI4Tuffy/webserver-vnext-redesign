@@ -121,8 +121,9 @@ export function PracticeBrowsePage() {
   const pageCount = Math.ceil((catalog.data?.total ?? 0) / catalog.pagination.pageSize)
 
   return (
-    <PageShell variant="wide">
+    <PageShell>
       <PageHeader
+        placement="module"
         title={title}
         illustration={
           <EditorialPlate slot="practice-journal" aspect="20/13" alt="从手算草稿到二进制实验记录">
@@ -130,6 +131,42 @@ export function PracticeBrowsePage() {
           </EditorialPlate>
         }
       />
+      <FilterBar>
+        <SearchInput
+          className={styles.search}
+          label="搜索题目"
+          placeholder="搜索题目或标签"
+          value={catalog.query}
+          onValueChange={catalog.search}
+        />
+        <ToolbarGroup align="end">
+          <PracticeDifficultyPicker
+            exact={catalog.hasExactDifficultyLevel}
+            level={catalog.difficultyLevel}
+            onSelect={catalog.setDifficulty}
+          />
+          <SegmentedControl activeKey={catalog.view} aria-label="题目显示方式" role="group" size="sm">
+            <button
+              aria-pressed={catalog.view === 'grid'}
+              className={segmentedItemClassName}
+              onClick={() => catalog.setView('grid')}
+              type="button"
+            >
+              <Grid2X2 aria-hidden="true" size={16} />
+              网格
+            </button>
+            <button
+              aria-pressed={catalog.view === 'list'}
+              className={segmentedItemClassName}
+              onClick={() => catalog.setView('list')}
+              type="button"
+            >
+              <List aria-hidden="true" size={16} />
+              列表
+            </button>
+          </SegmentedControl>
+        </ToolbarGroup>
+      </FilterBar>
       <SplitWorkspace
         asidePosition="left"
         asideWidth="narrow"
@@ -178,41 +215,6 @@ export function PracticeBrowsePage() {
         }
       >
         <section className={styles.catalog} aria-label="练习题目">
-          <FilterBar>
-            <SearchInput
-              label="搜索题目"
-              placeholder="搜索题目或标签"
-              value={catalog.query}
-              onValueChange={catalog.search}
-            />
-            <ToolbarGroup align="end">
-              <PracticeDifficultyPicker
-                exact={catalog.hasExactDifficultyLevel}
-                level={catalog.difficultyLevel}
-                onSelect={catalog.setDifficulty}
-              />
-              <SegmentedControl activeKey={catalog.view} aria-label="题目显示方式" role="group" size="sm">
-                <button
-                  aria-pressed={catalog.view === 'grid'}
-                  className={segmentedItemClassName}
-                  onClick={() => catalog.setView('grid')}
-                  type="button"
-                >
-                  <Grid2X2 aria-hidden="true" size={16} />
-                  网格
-                </button>
-                <button
-                  aria-pressed={catalog.view === 'list'}
-                  className={segmentedItemClassName}
-                  onClick={() => catalog.setView('list')}
-                  type="button"
-                >
-                  <List aria-hidden="true" size={16} />
-                  列表
-                </button>
-              </SegmentedControl>
-            </ToolbarGroup>
-          </FilterBar>
           {catalog.hasPriorFilters ? (
             <div>
               <ActionButton tone="ghost" size="sm" onClick={catalog.clearPriorFilters}>

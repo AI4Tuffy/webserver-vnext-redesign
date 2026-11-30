@@ -16,6 +16,18 @@
     color var(--yn-motion-fast) ease-in-out;
 }
 
+.trigger[data-labeled] {
+  display: inline-flex;
+  width: auto;
+  min-height: 36px;
+  height: auto;
+  align-items: center;
+  gap: var(--yn-space-1);
+  padding: 7px 12px;
+  border-radius: var(--yn-radius-pill);
+  font: 500 var(--yn-font-sm) / 1.4 var(--yn-font-sans);
+}
+
 .trigger:hover:not(:disabled) {
   border-color: var(--yn-color-border-strong);
   background: var(--yn-color-surface-muted);

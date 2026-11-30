@@ -9,7 +9,7 @@ import {
 import { HairlineItem, HairlineList } from '../../../../shared/DataView'
 import { FileField, SelectField, TextAreaField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
-import { DataState, SectionHeader, StatusPill } from '../../../../shared/Primitives'
+import { DataState, SectionHeader } from '../../../../shared/Primitives'
 import { FilterBar, IconButton, SearchInput } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
 import { TheoryQuestionDialog } from '../../../theory/admin/TheoryQuestionDialog'
@@ -184,8 +184,8 @@ export function CourseTheoryBankPanel({ course }: { course: TrainingCourseModel 
               summary={question.content || '暂无题目说明。'}
               meta={
                 <>
-                  <StatusPill>{theoryQuestionTypeLabel(question.type)}</StatusPill>
-                  <StatusPill>{question.bankName || DEFAULT_THEORY_BANK}</StatusPill>
+                  <span>{theoryQuestionTypeLabel(question.type)}</span>
+                  <span>{question.bankName || DEFAULT_THEORY_BANK}</span>
                   <span>答案 · {theoryAnswerLabel(question)}</span>
                 </>
               }

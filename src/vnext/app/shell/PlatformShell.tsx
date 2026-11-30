@@ -18,8 +18,10 @@ export function PlatformShell() {
   const { config } = useConfig()
   const { theme, toggleTheme } = useVNextTheme()
   const { user, isAdmin } = useCurrentAccount()
-  // 赛事工作区与账户设置在内部切换子路由时保持同一页面，让切换控件的选中块可以滑动。
-  const routeFrameKey = location.pathname.match(/^\/games\/\d+(?=\/)|^\/settings(?=\/|$)/)?.[0] ?? location.pathname
+  // 同课程内切换讲义保留章节目录。编辑页与测验仍各自拥有路由帧。
+  const courseReader = location.pathname.match(/^(\/training\/courses\/\d+\/chapters)\/\d+\/?$/)?.[1]
+  const routeFrameKey =
+    courseReader ?? location.pathname.match(/^\/games\/\d+(?=\/)|^\/settings(?=\/|$)/)?.[0] ?? location.pathname
   const platformName = getPlatformName(config.title)
   const homeActive = isHomeSection(location.pathname, user?.userId)
   const parentRoute = parentRouteFor(location.pathname, user?.userId)

@@ -1,52 +1,44 @@
-.identity {
-  display: flex;
-  align-items: flex-start;
-  gap: clamp(14px, 2vw, 24px);
-}
-
-.copy {
-  flex: 1;
+.masthead {
   min-width: 0;
+  padding-bottom: clamp(20px, 2.6vw, 34px);
+  border-bottom: 1px solid var(--yn-color-border);
 }
-
-.teamName {
-  width: fit-content;
-  max-width: 100%;
-  margin: 0;
-  border-radius: var(--yn-radius-sm);
-  color: var(--yn-color-text);
-  font: 400 clamp(26px, 2.4vw, 36px) / 1.2 var(--yn-font-serif);
-  overflow-wrap: anywhere;
-}
-
-.bio {
-  margin: var(--yn-space-2) 0 0;
-  color: var(--yn-color-text-secondary);
-  font-size: var(--yn-font-md);
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
-.meta,
-.count {
+.signature {
   display: flex;
   align-items: center;
+  gap: clamp(14px, 2vw, 26px);
+  margin-top: clamp(22px, 2.4vw, 34px);
 }
-
-.meta {
+.statement { min-width: 0; }
+.manifesto, .write {
+  margin: 0;
+  color: var(--yn-color-text);
+  font: 400 clamp(19px, 2vw, 29px) / 1.5 var(--yn-font-serif);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.write {
+  border: 0;
+  border-radius: var(--yn-radius-sm);
+  padding: 0;
+  background: transparent;
+  font-size: var(--yn-font-md);
+  color: var(--yn-color-text-secondary);
+  cursor: pointer;
+}
+.write:hover { text-decoration: underline; text-underline-offset: 4px; }
+.caption {
+  display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: var(--yn-space-2);
-  margin-top: var(--yn-space-3);
-}
-
-.count {
-  gap: var(--yn-space-1);
-  margin-inline-end: var(--yn-space-1);
+  margin: var(--yn-space-1) 0 0;
   color: var(--yn-color-muted);
   font-size: var(--yn-font-sm);
+  line-height: 1.6;
   font-variant-numeric: tabular-nums;
 }
-
-@media (max-width: 420px) {
-  .identity { gap: var(--yn-space-3); }
+.lock { display: inline-flex; gap: var(--yn-space-1); align-items: center; }
+@media (max-width: 600px) {
+  .signature { align-items: flex-start; }
 }

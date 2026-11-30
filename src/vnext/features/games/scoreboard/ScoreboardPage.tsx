@@ -10,7 +10,7 @@ import {
   SearchInput,
   SectionHeader,
   SegmentedControl,
-  SelectField,
+  PopoverSelect,
   segmentedItemClassName,
 } from '../../../shared'
 import { useGameChallengeCatalog, useGameScoreboard } from '../gamePlayerApi'
@@ -29,8 +29,8 @@ import {
 
 const BAR_LIMIT = 12
 const TIMELINE_LIMIT = 10
-// The shared segmented indicator has 15 positions, including the unfiltered option.
-const MAX_SEGMENTED_DIVISIONS = 14
+// Keep short head-to-head filters visible; longer division lists share the catalog picker.
+const MAX_SEGMENTED_DIVISIONS = 2
 
 export function ScoreboardPage() {
   const { gameId, game, revision } = useGameWorkspace()
@@ -160,18 +160,15 @@ export function ScoreboardPage() {
         <FilterBar>
           <SearchInput label="搜索战队" onValueChange={setQuery} value={query} />
           {divisions.length > MAX_SEGMENTED_DIVISIONS ? (
-            <SelectField
+            <PopoverSelect
               label="按赛区筛选"
-              onValueChange={(value) => setDivision(Number(value) || null)}
-              value={divisionId ?? ''}
-            >
-              <option value="">全部赛区</option>
-              {divisions.map((division) => (
-                <option key={division.id} value={division.id}>
-                  {division.name}
-                </option>
-              ))}
-            </SelectField>
+              value={String(divisionId ?? '')}
+              onChange={(value) => setDivision(Number(value) || null)}
+              options={[
+                { value: '', label: '全部赛区' },
+                ...divisions.map((division) => ({ value: String(division.id), label: division.name })),
+              ]}
+            />
           ) : (
             <SegmentedControl activeKey={divisionId} aria-label="按赛区筛选" role="group" size="sm">
               <button

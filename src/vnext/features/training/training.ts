@@ -1,19 +1,58 @@
 import {
   TrainingCourseEnrollmentStatus,
-  TrainingCourseModel,
+  type TrainingCourseChapterModel,
+  type TrainingCourseModel,
   TrainingCourseProgressStatus,
   TrainingCourseStatus,
 } from '@Api'
 
-export type TrainingScope = 'all' | 'learning' | 'teaching' | 'available' | 'draft'
+export type TrainingScope = 'all' | 'learning' | 'teaching' | 'available'
 
 export const trainingScopes: Array<{ id: TrainingScope; label: string }> = [
-  { id: 'all', label: '全部课程' },
-  { id: 'learning', label: '正在学习' },
-  { id: 'teaching', label: '授课管理' },
+  { id: 'all', label: '全部' },
+  { id: 'learning', label: '学习中' },
+  { id: 'teaching', label: '我讲授的' },
   { id: 'available', label: '可报名' },
-  { id: 'draft', label: '草稿课程' },
 ]
+
+/** Ordered, accessible chapter links for the catalog, syllabus and chapter reader. */
+export function orderedCourseChapters(course: TrainingCourseModel) {
+  return (course.chapters ?? [])
+    .filter(
+      (chapter): chapter is TrainingCourseChapterModel & { id: number } =>
+        chapter.id !== undefined && chapter.id > 0 && (course.canEdit === true || chapter.isPublished === true)
+    )
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id - b.id)
+}
+
+export function chapterLearningStatus(chapter: TrainingCourseChapterModel) {
+  if (chapter.completedAt || chapter.progressStatus === TrainingCourseProgressStatus.Completed)
+    return TrainingCourseProgressStatus.Completed
+  if ((chapter.readPercent ?? 0) > 0 || chapter.progressStatus === TrainingCourseProgressStatus.Learning)
+    return TrainingCourseProgressStatus.Learning
+  return TrainingCourseProgressStatus.NotStarted
+}
+
+export function chapterReadingChoice(course: TrainingCourseModel, lastChapterId?: number) {
+  const chapters = orderedCourseChapters(course)
+  const remembered =
+    course.canLearn && course.progressStatus !== TrainingCourseProgressStatus.Completed
+      ? chapters.find(
+          (item) =>
+            item.id === lastChapterId &&
+            item.isPublished &&
+            chapterLearningStatus(item) !== TrainingCourseProgressStatus.Completed
+        )
+      : undefined
+  const next =
+    remembered ??
+    chapters.find((item) => chapterLearningStatus(item) === TrainingCourseProgressStatus.Learning) ??
+    chapters.find((item) => chapterLearningStatus(item) !== TrainingCourseProgressStatus.Completed)
+  const knowsChapterHistory =
+    Boolean(remembered) ||
+    chapters.some((item) => chapterLearningStatus(item) !== TrainingCourseProgressStatus.NotStarted)
+  return { chapters, next, knowsChapterHistory }
+}
 
 export function courseProgress(course: TrainingCourseModel) {
   const total = course.totalChapterCount ?? course.chapterCount ?? 0
@@ -79,7 +118,6 @@ export function matchesScope(course: TrainingCourseModel, scope: TrainingScope) 
       course.enrollmentStatus !== TrainingCourseEnrollmentStatus.Pending
     )
   }
-  if (scope === 'draft') return course.status === TrainingCourseStatus.Draft
   return true
 }
 

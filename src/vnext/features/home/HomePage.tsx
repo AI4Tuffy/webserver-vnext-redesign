@@ -103,7 +103,7 @@ export function HomePage() {
   useVNextPageTitle('个人主页')
 
   return (
-    <PageShell className={styles.page} variant="wide">
+    <PageShell className={styles.page}>
       {account.user ? (
         <PersonalDashboard key={account.user.userId} user={account.user} />
       ) : account.isLoading ? (

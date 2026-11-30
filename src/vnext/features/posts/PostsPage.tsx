@@ -74,6 +74,7 @@ export function PostsPage() {
   return (
     <PageShell className={styles.archive}>
       <PageHeader
+        placement="module"
         title="平台公告"
         actions={
           posts && (
