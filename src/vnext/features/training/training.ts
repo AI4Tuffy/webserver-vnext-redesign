@@ -55,8 +55,8 @@ export function courseStatusTone(course: TrainingCourseModel): 'success' | 'info
     course.enrollmentStatus === TrainingCourseEnrollmentStatus.Pending
   )
     return 'warning'
-  if (course.canLearn || course.enrollmentStatus === TrainingCourseEnrollmentStatus.Approved) return 'success'
-  return 'info'
+  if (course.progressStatus === TrainingCourseProgressStatus.Completed) return 'success'
+  return 'neutral'
 }
 
 export function matchesScope(course: TrainingCourseModel, scope: TrainingScope) {

@@ -1,62 +1,44 @@
-import { BookOpen, GraduationCap, UserRound } from 'lucide-react'
+import { ArrowUpRight, BookOpen, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
-import { TrainingCourseModel } from '@Api'
-import { PosterImage, StatusPill } from '../../../shared/Primitives'
+import type { TrainingCourseModel } from '@Api'
+import { PosterImage, ResourceMeter, StatusBadge } from '../../../shared'
 import { courseProgress, courseStatusLabel, courseStatusTone, courseTeacherNames } from '../training'
 import styles from './TrainingCourseCard.module.css'
 
-function tagTone(index: number) {
-  return index % 3 === 1 ? 'info' : index % 3 === 2 ? 'warning' : 'neutral'
-}
-
-export function TrainingCourseCard({ course, compact = false }: { course: TrainingCourseModel; compact?: boolean }) {
-  const progress = courseProgress(course)
-  const id = course.id ?? 0
-  const title = course.title?.trim() || `课程 ${id}`
-
+export function TrainingCourseCard({ course, featured = false }: { course: TrainingCourseModel; featured?: boolean }) {
+  const { total, completed, percent } = courseProgress(course)
+  const title = course.title?.trim() || `课程 ${course.id}`
   return (
-    <Link className={`${styles.card} ${compact ? styles.cardCompact : ''}`} to={`/training/courses/${id}`}>
+    <Link className={styles.card} data-featured={featured || undefined} to={`/training/courses/${course.id}`}>
       <div className={styles.poster}>
-        <PosterImage
-          alt={`${title}课程海报`}
-          seed={id}
-          src={course.coverUrl}
-          tone={course.canEdit ? 'orange' : 'blue'}
-        />
-        <span className={styles.status}>
-          <StatusPill tone={courseStatusTone(course)}>{courseStatusLabel(course)}</StatusPill>
-        </span>
+        <PosterImage alt="" seed={course.id} src={course.coverUrl} tone={course.canEdit ? 'orange' : 'blue'} />
       </div>
       <div className={styles.body}>
         <div className={styles.tags}>
-          {(course.tags ?? []).slice(0, 3).map((tag, index) => (
-            <StatusPill key={`${tag}-${index}`} tone={tagTone(index)}>
-              {tag}
-            </StatusPill>
+          <StatusBadge tone={courseStatusTone(course)}>{courseStatusLabel(course)}</StatusBadge>
+          {course.tags?.slice(0, 3).map((tag) => (
+            <span key={tag}>{tag}</span>
           ))}
         </div>
-        <h3>{title}</h3>
-        <p>{course.summary?.trim() || '课程简介尚未填写。'}</p>
+        <h3 className={styles.title}>{title}</h3>
+        {course.summary && <p className={styles.summary}>{course.summary}</p>}
         <div className={styles.meta}>
-          <span>
-            <UserRound size={14} />
+          <span className={styles.fact}>
+            <UserRound aria-hidden size={14} />
             {courseTeacherNames(course)}
           </span>
-          <span>
-            <BookOpen size={14} />
-            {course.chapterCount ?? course.totalChapterCount ?? 0} 章
+          <span className={styles.fact}>
+            <BookOpen aria-hidden size={14} />
+            {total} 章
           </span>
         </div>
-        <div className={styles.progress}>
-          <div>
-            <span>
-              <GraduationCap size={14} />
-              学习进度
-            </span>
-            <strong>{progress.percent}%</strong>
-          </div>
-          <progress aria-label={`${title}学习进度`} max={100} value={progress.percent} />
-        </div>
+        <ResourceMeter label="学习进度" tone="ink" value={completed} max={total} detail={`${percent}%`} />
+        {featured && (
+          <span className={styles.open}>
+            {course.canLearn ? '继续学习' : '查看课程'}
+            <ArrowUpRight aria-hidden size={16} />
+          </span>
+        )}
       </div>
     </Link>
   )

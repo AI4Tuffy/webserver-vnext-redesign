@@ -1,4 +1,5 @@
 import { TrainingActivityPointModel } from '@Api'
+import ink from '../../../shared/HeatmapInk.module.css'
 import styles from './TrainingActivityCalendar.module.css'
 
 function activityValue(point: TrainingActivityPointModel) {
@@ -33,22 +34,25 @@ export function TrainingActivityCalendar({
   activity: TrainingActivityPointModel[]
   days?: number
 }) {
-  const requested = activity.slice(-days)
-  const remainder = requested.length % 7
-  const recent = requested.length >= 7 && remainder ? requested.slice(remainder) : requested
+  const recent = activity.slice(-days)
   const periodLabel = days <= 31 ? '最近一个月' : days <= 93 ? '最近三个月' : days <= 124 ? '最近四个月' : '最近半年'
 
   return (
-    <div className={styles.calendarViewport}>
+    <div className={styles.plot}>
       <div aria-label={`${periodLabel}学习活跃度`} className={styles.calendar} role="img">
         {recent.map((point, index) => (
           <span
             aria-label={label(point)}
-            className={styles[`level${activityLevel(point)}`]}
+            className={`${styles.cell} ${ink.inkCell}`}
+            data-level={activityLevel(point)}
             key={`${point.date ?? 'day'}-${index}`}
             title={label(point)}
           />
         ))}
+      </div>
+      <div className={styles.range}>
+        <span>{recent[0]?.date}</span>
+        <span>{recent.at(-1)?.date}</span>
       </div>
     </div>
   )
