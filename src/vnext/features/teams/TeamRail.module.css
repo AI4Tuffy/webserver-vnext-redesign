@@ -1,6 +1,15 @@
 .rail {
+  display: grid;
+  gap: var(--yn-space-3);
   min-width: 0;
 }
+.railTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yn-space-2);
+}
+
 .count,
 .choiceCount {
   color: var(--yn-color-muted);
@@ -11,9 +20,7 @@
   display: grid;
   max-height: 65dvh;
   overflow-y: auto;
-  padding: var(--yn-space-1);
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-lg);
+  gap: var(--yn-space-1);
 }
 .teamChoice {
   display: flex;
@@ -36,10 +43,11 @@
   background: var(--yn-color-surface-muted);
 }
 .teamChoice[aria-pressed='true'] {
-  border-color: var(--yn-color-border-strong);
-  background: var(--yn-color-canvas-raised);
+  border-color: var(--yn-color-border);
+  background: var(--yn-color-surface-muted);
 }
 .teamChoice:focus-visible {
+  box-shadow: none;
   outline-offset: -2px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -66,7 +74,7 @@
   overflow-wrap: anywhere;
 }
 .search {
-  margin-block-start: var(--yn-space-4);
+  width: 100%;
 }
 @media (max-width: 960px) {
   .rail[data-mobile-hidden='true'] {

@@ -29,7 +29,7 @@ export function courseTeacherNames(course: TrainingCourseModel) {
   const names = (course.teachers ?? [])
     .map((teacher) => teacher.realName?.trim() || teacher.userName?.trim())
     .filter((name): name is string => Boolean(name))
-  return names.length ? names.join('、') : '暂未指定教师'
+  return names.join('、')
 }
 
 export function courseStatusLabel(course: TrainingCourseModel) {
@@ -42,6 +42,7 @@ export function courseStatusLabel(course: TrainingCourseModel) {
   if (course.enrollmentStatus === TrainingCourseEnrollmentStatus.Rejected) return '报名未通过'
   if (course.enrollmentStatus === TrainingCourseEnrollmentStatus.Approved) {
     if (course.progressStatus === TrainingCourseProgressStatus.Completed) return '已完成'
+    if (course.progressStatus === TrainingCourseProgressStatus.NotStarted) return '待开始'
     return '正在学习'
   }
   if (course.canLearn) return '可以学习'
@@ -63,9 +64,10 @@ export function matchesScope(course: TrainingCourseModel, scope: TrainingScope) 
   if (scope === 'learning') {
     return Boolean(
       course.canLearn &&
-      !course.canEdit &&
       course.progressStatus !== TrainingCourseProgressStatus.Completed &&
-      ((course.completedChapterCount ?? 0) > 0 || course.lastStudiedAt)
+      (course.progressStatus === TrainingCourseProgressStatus.Learning ||
+        (course.completedChapterCount ?? 0) > 0 ||
+        (course.progressStatus == null && course.lastStudiedAt))
     )
   }
   if (scope === 'teaching') return Boolean(course.canEdit)

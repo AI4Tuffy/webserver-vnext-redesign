@@ -7,6 +7,7 @@ import styles from './TrainingCourseCard.module.css'
 
 export function TrainingCourseCard({ course, featured = false }: { course: TrainingCourseModel; featured?: boolean }) {
   const { total, completed, percent } = courseProgress(course)
+  const teacherNames = courseTeacherNames(course)
   const title = course.title?.trim() || `课程 ${course.id}`
   return (
     <Link className={styles.card} data-featured={featured || undefined} to={`/training/courses/${course.id}`}>
@@ -23,10 +24,12 @@ export function TrainingCourseCard({ course, featured = false }: { course: Train
         <h3 className={styles.title}>{title}</h3>
         {course.summary && <p className={styles.summary}>{course.summary}</p>}
         <div className={styles.meta}>
-          <span className={styles.fact}>
-            <UserRound aria-hidden size={14} />
-            {courseTeacherNames(course)}
-          </span>
+          {teacherNames && (
+            <span className={styles.fact}>
+              <UserRound aria-hidden size={14} />
+              {teacherNames}
+            </span>
+          )}
           <span className={styles.fact}>
             <BookOpen aria-hidden size={14} />
             {total} 章

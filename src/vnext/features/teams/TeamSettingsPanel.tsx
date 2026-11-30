@@ -1,6 +1,6 @@
 import { Save, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { ActionButton, EditorSection, TextAreaField, TextField } from '../../shared'
+import { ActionButton, EditorSection, SurfaceCard, TextAreaField, TextField } from '../../shared'
 import type { TeamConfirmation } from './TeamConfirmationDialog'
 import styles from './TeamPanels.module.css'
 
@@ -34,7 +34,7 @@ export function TeamSettingsPanel({
     if (!avatarFile && input.current) input.current.value = ''
   }, [avatarFile])
   return (
-    <div className={styles.settings}>
+    <SurfaceCard className={styles.panel}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -94,6 +94,6 @@ export function TeamSettingsPanel({
           </ActionButton>
         </div>
       </EditorSection>
-    </div>
+    </SurfaceCard>
   )
 }

@@ -75,12 +75,14 @@ export function SplitWorkspace({
 
 /** 轻表面容器：仅用于独立行动台、网格卡片或弹窗，严禁卡片内再套边框小卡。 */
 export function SurfaceCard({
+  'aria-label': ariaLabel,
   as: Element = 'section',
   tone = 'surface',
   padding = 'md',
   className,
   children,
 }: {
+  'aria-label'?: string
   as?: 'section' | 'article' | 'div' | 'aside'
   tone?: 'surface' | 'muted' | 'stone'
   padding?: 'none' | 'sm' | 'md' | 'lg'
@@ -89,6 +91,7 @@ export function SurfaceCard({
 }) {
   return (
     <Element
+      aria-label={ariaLabel}
       className={className ? `${styles.surfaceCard} ${className}` : styles.surfaceCard}
       data-padding={padding}
       data-tone={tone}

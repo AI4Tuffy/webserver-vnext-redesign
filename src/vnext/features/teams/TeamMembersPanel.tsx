@@ -1,7 +1,7 @@
 import { Crown, UserMinus } from 'lucide-react'
 import { Link } from 'react-router'
 import type { TeamInfoModel } from '@Api'
-import { ActionMenu, DataTable, SectionHeader, StatusBadge, type DataColumn } from '../../shared'
+import { ActionMenu, DataTable, SectionHeader, SurfaceCard, StatusBadge, type DataColumn } from '../../shared'
 import { MemberAvatar } from './TeamAvatar'
 import type { TeamConfirmation } from './TeamConfirmationDialog'
 import styles from './TeamPanels.module.css'
@@ -74,7 +74,7 @@ export function TeamMembersPanel({
       },
     })
   return (
-    <section className={styles.panel}>
+    <SurfaceCard className={styles.panel}>
       <SectionHeader title="成员名册" />
       <DataTable
         caption="成员名册"
@@ -83,6 +83,6 @@ export function TeamMembersPanel({
         columns={columns}
         emptyTitle="暂无成员资料"
       />
-    </section>
+    </SurfaceCard>
   )
 }

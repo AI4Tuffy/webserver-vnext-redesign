@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { CalendarCheck, Plus } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
@@ -15,6 +16,7 @@ import {
   PageShell,
   SearchInput,
   SectionHeader,
+  SurfaceCard,
   SegmentedControl,
   segmentedItemClassName,
 } from '../../../shared'
@@ -34,7 +36,8 @@ function newestFirst(a: TrainingCourseModel, b: TrainingCourseModel) {
 
 export function TrainingPage() {
   useVNextPageTitle('培训')
-  const { isTeacher } = useCurrentAccount()
+  const { isTeacher, isAuthenticated, error: accountError } = useCurrentAccount()
+  const guest = !isAuthenticated && isAxiosError(accountError) && accountError.response?.status === 401
   const [params, setParams] = useSearchParams()
   const { key: locationKey } = useLocation()
   const navigationType = useNavigationType()
@@ -47,7 +50,7 @@ export function TrainingPage() {
     else pending.splice(0, committed + 1)
   }, [locationKey, navigationType, params])
   const { data, error } = useTrainingCourses()
-  const overview = useTrainingOverview()
+  const overview = useTrainingOverview(isAuthenticated)
   const [feedback, setFeedback] = useState<'success' | 'danger' | null>(null)
   const courses = data ?? emptyCourses
   const query = params.get('q') ?? ''
@@ -62,7 +65,7 @@ export function TrainingPage() {
   )
   const recent = useMemo(() => [...courses].sort(newestFirst), [courses])
   const learning = recent.find((course) => matchesScope(course, 'learning'))
-  const featured = learning ?? recent.find((course) => course.status === TrainingCourseStatus.Published) ?? recent[0]
+  const featured = learning ?? recent.find((course) => course.status === TrainingCourseStatus.Published)
   const teaching = recent.filter((course) => course.canEdit)
   const personal = (
     teaching.length ? teaching : recent.filter((course) => course.canLearn || course.lastStudiedAt)
@@ -104,9 +107,10 @@ export function TrainingPage() {
     <PageShell className={styles.page}>
       <PageHeader
         title="培训"
+        description="循序渐进的实验课程、理论测验与靶场实操训练。"
         illustration={<EditorialPlate aspect="20/13" slot="module-training" />}
         actions={
-          <>
+          <div className={styles.actions}>
             {isTeacher && (
               <ActionLink icon={<Plus size={16} />} shape="pill" tone="primary" to="/training/courses/new">
                 新建课程
@@ -123,7 +127,7 @@ export function TrainingPage() {
                 {overview.data.checkedInToday ? '今日已签到' : '今日签到'}
               </ActionButton>
             )}
-          </>
+          </div>
         }
       />
       {feedback && (
@@ -131,17 +135,21 @@ export function TrainingPage() {
           {feedback === 'success' ? '今日签到已记录。' : '签到失败，请稍后重试。'}
         </InlineFeedback>
       )}
-      <div className={styles.overview} data-featured={Boolean(featured)}>
-        {featured && (
-          <section aria-label={learning ? '继续学习' : '精选课程'} className={styles.feature}>
-            <SectionHeader title={learning ? '继续学习' : '精选课程'} />
+      <div className={styles.overview}>
+        <SurfaceCard aria-label={learning ? '继续学习' : '精选课程'} className={styles.panel}>
+          <SectionHeader title={learning ? '继续学习' : '精选课程'} />
+          {featured ? (
             <TrainingCourseCard featured course={featured} key={featured.id} />
-          </section>
-        )}
-        <TrainingActivityPanel overview={overview.data} error={overview.error} />
+          ) : (
+            <p className={styles.emptyFeature} role="status">
+              {error ? '暂时无法读取课程。' : data ? '课程发布后会出现在这里。' : '正在读取课程…'}
+            </p>
+          )}
+        </SurfaceCard>
+        <TrainingActivityPanel overview={overview.data} error={overview.error ?? accountError} guest={guest} />
       </div>
       {personal.length > 0 && (
-        <section>
+        <SurfaceCard>
           <SectionHeader title={teaching.length ? '授课与管理' : '最近学习'} />
           <HairlineList aria-label="我的课程">
             {personal.map((course) => (
@@ -157,7 +165,7 @@ export function TrainingPage() {
               />
             ))}
           </HairlineList>
-        </section>
+        </SurfaceCard>
       )}
       <section className={styles.catalog}>
         <SectionHeader

@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { Link } from 'react-router'
 import type { TeamJoinRequestModel } from '@Api'
-import { ActionButton, DataState, HairlineItem, HairlineList, SectionHeader } from '../../shared'
+import { ActionButton, DataState, HairlineItem, HairlineList, SectionHeader, SurfaceCard } from '../../shared'
 import styles from './TeamPanels.module.css'
 import { pendingTeamRequests } from './teamTypes'
 
@@ -20,7 +20,7 @@ export function TeamRequestsPanel({
 }) {
   const pending = pendingTeamRequests(requests)
   return (
-    <section className={styles.panel}>
+    <SurfaceCard className={styles.panel}>
       <SectionHeader title="待审核申请" />
       {!pending ? (
         <>
@@ -75,6 +75,6 @@ export function TeamRequestsPanel({
       ) : (
         <DataState title="暂无待处理申请" description="新的入队申请会显示在这里。" />
       )}
-    </section>
+    </SurfaceCard>
   )
 }

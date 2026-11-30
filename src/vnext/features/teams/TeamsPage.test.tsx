@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TeamsPage } from './TeamsPage'
 
 const api = vi.hoisted(() => ({
+  account: vi.fn(),
   useCurrentTeams: vi.fn(),
   useTeamDetails: vi.fn(),
   useTeamJoinRequests: vi.fn(),
@@ -13,12 +14,18 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('./teamApi', () => api)
 vi.mock('../account/useCurrentAccount', () => ({
-  useCurrentAccount: () => ({ isAuthenticated: true, user: { userId: 'self' } }),
+  useCurrentAccount: api.account,
 }))
 vi.mock('../../shared/useVNextPageTitle', () => ({ useVNextPageTitle: () => {} }))
 
 const teams = [
-  { id: 11, name: '墨线', members: [{ id: 'self', userName: '林', captain: true }] },
+  {
+    id: 11,
+    locked: true,
+    bio: '随时校对彼此的观察记录。',
+    name: '墨线',
+    members: [{ id: 'self', userName: '林', captain: true }],
+  },
   {
     id: 22,
     name: '星图',
@@ -49,6 +56,7 @@ function open(url = '/teams') {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.account.mockReturnValue({ isAuthenticated: true, user: { userId: 'self' } })
   api.useCurrentTeams.mockReturnValue({ data: teams })
   api.useTeamDetails.mockImplementation((id) => ({ data: teams.find((t) => t.id === id) }))
   api.useTeamInviteCode.mockReturnValue({})
@@ -96,9 +104,50 @@ describe('战队协作工作区', () => {
     expect(api.useTeamJoinRequests).toHaveBeenLastCalledWith(11, true)
   })
 
+  it('工作台将人数、角色和锁定状态并入队名旁，作战图只出现在欢迎态', () => {
+    const longCode = 'x'.repeat(150)
+    api.useTeamInviteCode.mockReturnValue({ data: longCode })
+    const { container } = open()
+    const invite = screen.getByRole('textbox', { name: '邀请码' }) as HTMLInputElement
+    expect(invite).toHaveValue(longCode)
+    expect(invite).toHaveAttribute('readonly')
+    fireEvent.focus(invite)
+    expect(invite.selectionEnd! - invite.selectionStart!).toBe(longCode.length)
+    const identity = screen.getByRole('heading', { name: '墨线' }).closest('header')!
+    expect(within(identity).getByText('1 名成员')).toBeVisible()
+    expect(within(identity).getByText('队长')).toBeVisible()
+    expect(within(identity).getByText('已锁定')).toBeVisible()
+    expect(within(identity).getAllByText('墨线')).toHaveLength(1)
+    expect(container.querySelector('[data-slot="module-teams"]')).toBeNull()
+  })
+
+  it('未登录时三种引导都保留登录后的目标，空战队的引导可以立即使用', () => {
+    api.account.mockReturnValue({ isAuthenticated: false, isLoading: false })
+    const guest = open()
+    expect(guest.container.querySelector('[data-slot="module-teams"]')).toBeInTheDocument()
+    for (const [label, intent] of [
+      ['搜索公开战队', 'search'],
+      ['邀请码加入', 'code'],
+      ['创建战队', 'create'],
+    ]) {
+      const target = screen.getByRole('link', { name: label }).getAttribute('href')!
+      expect(new URL(target, 'http://localhost').searchParams.get('returnUrl')).toBe(`/teams?action=${intent}`)
+    }
+    guest.unmount()
+    api.account.mockReturnValue({ isAuthenticated: true, user: { userId: 'self' } })
+    api.useCurrentTeams.mockReturnValue({ data: [] })
+    const empty = open('/teams?action=search')
+    expect(empty.container.querySelector('[data-slot="module-teams"]')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: '战队名称或 ID' })).toBeVisible()
+    expect(screen.getByLabelText('当前地址')).toHaveTextContent(/^\/teams$/)
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
+    fireEvent.click(screen.getByRole('button', { name: '创建战队' }))
+    expect(screen.getByRole('dialog', { name: '创建战队' })).toBeVisible()
+  })
+
   it('邀请码和公开搜索各自打开相应表单', () => {
     open()
-    fireEvent.click(screen.getByRole('button', { name: '邀请码加入' }))
+    fireEvent.click(screen.getByRole('button', { name: '加入战队' }))
     const dialog = screen.getByRole('dialog', { name: '加入战队' })
     expect(within(dialog).getByRole('textbox', { name: /邀请码/ })).toBeVisible()
     fireEvent.click(within(dialog).getByRole('button', { name: '取消' }))

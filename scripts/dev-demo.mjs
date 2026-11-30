@@ -1,42 +1,52 @@
-// 本地演示开发启动：先启动内存演示 API，再以它为后端启动 Vite 开发服务器。
-//
-//   pnpm dev:demo                     # http://127.0.0.1:5189
-//   PORT=5200 pnpm dev:demo           # 换端口
-//   YINYU_DEMO_DIR=/path/to/server/demo pnpm dev:demo
-//
-// 演示 API 位于主工作目录 `codex/local-demo` 分支的 server/demo（默认 ../webserver/server/demo），
-// 本仓库不复制它。两个服务都只监听 127.0.0.1；Ctrl+C 会同时关闭。
-
+// 本地预览。可用 YINYU_DEMO_BACKEND_URL 指定本机 HTTP API，或用 YINYU_DEMO_DIR 指定旧版演示模块。
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { backendOrigin } from '../server/routes.mjs'
+import { createSeedGateway } from './demo-seed.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const host = '127.0.0.1'
 const port = Number(process.env.PORT || 5189)
-const demoDir = resolve(process.env.YINYU_DEMO_DIR || join(root, '..', 'webserver', 'server', 'demo'))
-const demoEntry = join(demoDir, 'api.mjs')
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 必须是 1 至 65535 之间的整数。')
 
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  console.error('PORT 必须是 1 至 65535 之间的整数。')
-  process.exit(1)
+const demoFile = join(resolve(process.env.YINYU_DEMO_DIR || join(root, '..', 'webserver', 'server', 'demo')), 'api.mjs')
+let sidecar
+async function listen(server) {
+  server.listen(0, host)
+  await once(server, 'listening')
+  return 'http://' + host + ':' + server.address().port
 }
-if (!existsSync(demoEntry)) {
-  console.error(`找不到演示 API：${demoEntry}`)
-  console.error('请确认主工作目录处于 codex/local-demo 分支，或用 YINYU_DEMO_DIR 指向 server/demo 目录。')
-  process.exit(1)
+async function upstreamOrigin() {
+  if (!process.env.YINYU_DEMO_BACKEND_URL && (process.env.YINYU_DEMO_DIR || existsSync(demoFile))) {
+    if (!existsSync(demoFile)) throw new Error('演示目录中找不到 api.mjs：' + demoFile)
+    const { createDemoApi } = await import(pathToFileURL(demoFile).href)
+    sidecar = createServer(createDemoApi())
+    return listen(sidecar)
+  }
+  const origin = backendOrigin(process.env.YINYU_DEMO_BACKEND_URL || 'http://127.0.0.1:18080')
+  if (!['127.0.0.1', '[::1]', 'localhost'].includes(new URL(origin).hostname))
+    throw new Error('演示 API 必须使用本机回环地址。')
+  try {
+    const probe = await fetch(origin + '/api/config', { signal: AbortSignal.timeout(4000), redirect: 'manual' })
+    if (!probe.ok) throw new Error(String(probe.status))
+    await probe.arrayBuffer()
+  } catch {
+    throw new Error(
+      '演示 API 无法访问 ' + origin + '/api/config，请先启动本地后端，或设置 YINYU_DEMO_BACKEND_URL / YINYU_DEMO_DIR。'
+    )
+  }
+  return origin
 }
-
-const { createDemoApi } = await import(pathToFileURL(demoEntry).href)
-const api = createServer(createDemoApi())
-api.listen(0, host)
-await once(api, 'listening')
-const backendUrl = `http://${host}:${api.address().port}`
-console.log(`演示 API 已启动 ${backendUrl}`)
-
+const target = await upstreamOrigin()
+const gateway = createSeedGateway(target)
+const api = createServer(gateway.request)
+api.on('upgrade', gateway.upgrade)
+const backendUrl = await listen(api)
+console.log('本地演示种子已启用，上游 ' + target + '，预览 http://' + host + ':' + port)
 const vite = spawn(
   process.execPath,
   [join(root, 'node_modules', 'vite', 'bin', 'vite.js'), '--host', host, '--port', String(port), '--strictPort'],
@@ -48,14 +58,15 @@ function stop(code = 0) {
   if (stopping) return
   stopping = true
   if (vite.exitCode === null) vite.kill()
-  api.close()
-  api.closeAllConnections()
+  for (const server of [api, sidecar].filter(Boolean)) {
+    server.close()
+    server.closeAllConnections()
+  }
   process.exitCode = code
 }
-
 vite.on('exit', (code) => stop(code ?? 0))
 vite.on('error', (error) => {
-  console.error(`Vite 启动失败：${error.message}`)
+  console.error('Vite 启动失败：' + error.message)
   stop(1)
 })
-for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop(0))
+for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop())

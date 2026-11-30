@@ -2,6 +2,7 @@ import { TeamJoinRequestStatus, type TeamJoinRequestModel } from '@Api'
 
 export type TeamTab = 'overview' | 'members' | 'requests' | 'settings'
 export type TeamJoinMode = 'search' | 'code'
+export type TeamEntryAction = TeamJoinMode | 'create'
 
 export type TeamFeedback = { tone: 'success' | 'danger'; message: string }
 

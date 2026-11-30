@@ -1,8 +1,7 @@
-import { LogOut } from 'lucide-react'
 import type { RefObject } from 'react'
 import type { TeamInfoModel } from '@Api'
-import { ActionMenu, SegmentedControl, segmentedItemClassName, SpecItem, SpecStrip } from '../../shared'
-import { TeamAvatar } from './TeamAvatar'
+import { SegmentedControl, segmentedItemClassName } from '../../shared'
+import { TeamDetailHeader } from './TeamDetailHeader'
 import { TeamMembersPanel } from './TeamMembersPanel'
 import { TeamOverviewPanel } from './TeamOverviewPanel'
 import { TeamRequestsPanel } from './TeamRequestsPanel'
@@ -28,34 +27,14 @@ export function TeamDetail({
 }) {
   return (
     <section aria-label="战队工作区" className={styles.station}>
-      <header className={styles.identity}>
-        <TeamAvatar large team={team} />
-        <div className={styles.identityCopy}>
-          <h2 className={styles.teamName} tabIndex={-1} ref={titleRef}>
-            {team.name || `战队 ${team.id}`}
-          </h2>
-          {team.bio && <p className={styles.bio}>{team.bio}</p>}
-        </div>
-        {c.isMember && !c.isCaptain && (
-          <ActionMenu
-            label="战队操作"
-            items={[
-              {
-                label: '退出战队',
-                icon: <LogOut size={16} />,
-                danger: true,
-                onSelect: () => c.setConfirmation({ kind: 'leave' }),
-              },
-            ]}
-          />
-        )}
-      </header>
-      <SpecStrip className={styles.specs}>
-        <SpecItem label="成员人数" value={team.members?.length ?? 0} />
-        <SpecItem label="战队状态" value={team.locked ? '已锁定' : '可用'} />
-        <SpecItem label="我的角色" value={c.isCaptain ? '队长' : c.isMember ? '成员' : '访客'} />
-      </SpecStrip>
-      <SegmentedControl activeKey={c.activeTab} aria-label="战队详情" as="nav" size="sm">
+      <TeamDetailHeader
+        team={team}
+        isCaptain={c.isCaptain}
+        isMember={c.isMember}
+        onLeave={() => c.setConfirmation({ kind: 'leave' })}
+        titleRef={titleRef}
+      />
+      <SegmentedControl activeKey={c.activeTab} className={styles.tabs} aria-label="战队详情" as="nav" size="sm">
         {tabs
           .filter((tab) => c.isCaptain || tab.id === 'overview' || tab.id === 'members')
           .map(({ id, label }) => (

@@ -4,7 +4,8 @@ import { errorMessage } from '../../shared/errors'
 import { useCurrentAccount } from '../account/useCurrentAccount'
 import { TeamConfirmation } from './TeamConfirmationDialog'
 import { teamApi, useCurrentTeams, useTeamDetails, useTeamInviteCode, useTeamJoinRequests } from './teamApi'
-import { parseTeamId, pendingTeamRequests, TeamFeedback, TeamJoinMode, TeamTab, validTeamTabs } from './teamTypes'
+import { parseTeamId, pendingTeamRequests, TeamFeedback, TeamTab, validTeamTabs } from './teamTypes'
+import { useTeamEntryAction } from './useTeamEntryAction'
 
 export function useTeamWorkspaceController() {
   const account = useCurrentAccount()
@@ -28,8 +29,7 @@ export function useTeamWorkspaceController() {
   const pendingRequestCount = requestsRequest.error ? undefined : pendingTeamRequests(requestsRequest.data)?.length
   const inviteRequest = useTeamInviteCode(selectedId ?? 0, isCaptain && activeTab === 'overview')
 
-  const [createOpen, setCreateOpen] = useState(false)
-  const [joinMode, setJoinMode] = useState<TeamJoinMode | null>(null)
+  const [entryAction, setEntryAction] = useTeamEntryAction(account.isAuthenticated, searchParams, setSearchParams)
   const [editName, setEditName] = useState('')
   const [editBio, setEditBio] = useState('')
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
@@ -200,9 +200,8 @@ export function useTeamWorkspaceController() {
     inviteCode: inviteRequest.data,
     inviteError: inviteRequest.error,
     retryInvite: inviteRequest.mutate,
-    createOpen,
-    joinOpen: joinMode !== null,
-    joinMode: joinMode ?? 'search',
+    entryAction,
+    setEntryAction,
     editName,
     editBio,
     avatarFile,
@@ -210,10 +209,6 @@ export function useTeamWorkspaceController() {
     mobileDetailOpen: requestedId !== null,
     confirmation,
     feedback,
-    setCreateOpen,
-    setJoinMode,
-    openJoin: (mode: TeamJoinMode = 'search') => setJoinMode(mode),
-    closeJoin: () => setJoinMode(null),
     setEditName,
     setEditBio,
     setAvatarFile,

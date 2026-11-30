@@ -11,21 +11,20 @@
 }
 
 .ribbon {
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--yn-space-5);
 }
 
 .progress {
-  width: min(100%, 20rem);
+  width: min(100%, 16rem);
+  margin-inline-start: auto;
 }
 
-.tabs {
-  align-self: flex-start;
-  max-width: 100%;
-}
+.panel { min-width: 0; }
 
 .byline {
-  font: var(--yn-font-md) var(--yn-font-sans);
+  color: var(--yn-color-text-secondary);
+  font: var(--yn-font-sm) var(--yn-font-sans);
 }
 
 .textLink:hover,
@@ -41,9 +40,13 @@
 
 .about {
   display: grid;
-  grid-template-columns: minmax(0, 68ch) minmax(230px, 1fr);
-  align-items: start;
-  gap: clamp(24px, 4vw, 72px);
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+  align-items: stretch;
+  gap: var(--yn-space-5);
+}
+
+.figures {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .reading {

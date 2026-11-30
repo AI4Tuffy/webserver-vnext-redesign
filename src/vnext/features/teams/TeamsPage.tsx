@@ -2,19 +2,18 @@ import { ArrowLeft, Plus, UserPlus } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import {
   ActionButton,
-  ActionLink,
   DataState,
-  EditorialPlate,
   InlineFeedback,
   PageHeader,
   PageShell,
   SplitWorkspace,
+  SurfaceCard,
 } from '../../shared'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { TeamConfirmationDialog } from './TeamConfirmationDialog'
 import { TeamDetail } from './TeamDetail'
 import { TeamDialogs } from './TeamDialogs'
-import { TeamOperationsArt } from './TeamOperationsArt'
+import { TeamEntry } from './TeamEntry'
 import { TeamRail } from './TeamRail'
 import styles from './TeamsPage.module.css'
 import { useTeamWorkspaceController } from './useTeamWorkspaceController'
@@ -27,7 +26,6 @@ export function TeamsPage() {
   useVNextPageTitle('战队协作')
 
   const focusAfterNavigation = useRef<{ destination: 'list' | 'detail'; id: number | null } | null>(null)
-
   useLayoutEffect(() => {
     const pending = focusAfterNavigation.current
     if (!pending) return
@@ -52,91 +50,88 @@ export function TeamsPage() {
     controller.clearSelection()
   }
 
+  const workspace = account.isAuthenticated && Boolean(teams?.length || selectedId)
+  const welcome = account.isAuthenticated
+    ? teams?.length === 0 && !selectedId && !controller.teamsError
+    : !account.isLoading
   return (
     <PageShell className={styles.page}>
-      <div className={styles.masthead}>
+      {welcome ? (
+        <TeamEntry onAction={account.isAuthenticated ? controller.setEntryAction : undefined} />
+      ) : (
         <PageHeader
+          density="compact"
           title="战队协作"
-          border={false}
-          illustration={
-            <EditorialPlate aspect="20/13" className={styles.plate} slot="module-teams">
-              <TeamOperationsArt />
-            </EditorialPlate>
+          description="组建参赛队伍、管理成员名册与入队审核。"
+          actions={
+            workspace && (
+              <>
+                <ActionButton
+                  icon={<Plus size={16} />}
+                  onClick={() => controller.setEntryAction('create')}
+                  shape="pill"
+                  tone="primary"
+                >
+                  创建战队
+                </ActionButton>
+                <ActionButton icon={<UserPlus size={16} />} onClick={() => controller.setEntryAction('code')} shape="pill">
+                  加入战队
+                </ActionButton>
+              </>
+            )
           }
         />
-        {account.isAuthenticated && (
-          <div className={styles.actions}>
-            <ActionButton
-              icon={<Plus size={16} />}
-              onClick={() => controller.setCreateOpen(true)}
-              shape="pill"
-              tone="primary"
-            >
-              创建战队
+      )}
+      {controller.feedback && !controller.confirmation && (
+        <InlineFeedback tone={controller.feedback.tone}>{controller.feedback.message}</InlineFeedback>
+      )}
+      {workspace ? (
+        <SplitWorkspace
+          aside={<TeamRail controller={controller} selectTeam={selectTeam} rail={rail} />}
+          asidePosition="left"
+          asideWidth="narrow"
+          className={styles.workspace}
+        >
+          <div className={styles.detail} data-mobile-hidden={!mobileDetailOpen}>
+            <ActionButton className={styles.back} icon={<ArrowLeft size={16} />} onClick={backToList} tone="ghost">
+              返回战队列表
             </ActionButton>
-            <ActionButton icon={<UserPlus size={16} />} onClick={() => controller.openJoin('code')} shape="pill">
-              邀请码加入
-            </ActionButton>
-          </div>
-        )}
-      </div>
-
-      {!account.isAuthenticated ? (
-        account.isLoading ? (
-          <DataState loading title="账户检查中" />
-        ) : (
-          <div className={styles.state}>
-            <DataState title="登录后管理战队" description="创建战队、加入已有战队，或查看成员与入队申请。" />
-            <ActionLink to="/account/login?returnUrl=%2Fteams" shape="pill" tone="primary">
-              登录
-            </ActionLink>
-          </div>
-        )
-      ) : (
-        <>
-          {controller.feedback && !controller.confirmation && (
-            <InlineFeedback tone={controller.feedback.tone}>{controller.feedback.message}</InlineFeedback>
-          )}
-          <SplitWorkspace
-            aside={<TeamRail controller={controller} selectTeam={selectTeam} rail={rail} />}
-            asidePosition="left"
-            asideWidth="narrow"
-            className={styles.workspace}
-          >
-            <div className={styles.detail} data-mobile-hidden={!mobileDetailOpen}>
-              <ActionButton className={styles.back} icon={<ArrowLeft size={16} />} onClick={backToList} tone="ghost">
-                返回战队列表
-              </ActionButton>
-              {selectedTeam ? (
-                <TeamDetail controller={controller} key={selectedTeam.id} team={selectedTeam} titleRef={title} />
-              ) : selectedId ? (
-                <div className={styles.state}>
-                  <DataState
-                    loading={!controller.detailError}
-                    error={controller.detailError}
-                    title={controller.detailError ? '战队详情加载失败' : '正在读取战队'}
-                  />
-                  {controller.detailError && (
-                    <ActionButton onClick={() => controller.retryDetails()}>重试</ActionButton>
-                  )}
-                </div>
-              ) : (
+            {selectedTeam ? (
+              <TeamDetail controller={controller} key={selectedTeam.id} team={selectedTeam} titleRef={title} />
+            ) : (
+              <SurfaceCard className={styles.state}>
                 <DataState
-                  title={teams ? '选择战队' : '正在读取战队'}
-                  loading={!teams && !controller.teamsError}
-                  description="可以创建战队、使用邀请码，或搜索公开战队提交申请。"
+                  loading={!controller.detailError}
+                  error={controller.detailError}
+                  title={controller.detailError ? '战队详情加载失败' : '正在读取战队'}
                 />
-              )}
-            </div>
-          </SplitWorkspace>
+                {controller.detailError && <ActionButton onClick={() => controller.retryDetails()}>重试</ActionButton>}
+              </SurfaceCard>
+            )}
+          </div>
+        </SplitWorkspace>
+      ) : (
+        !welcome && (
+          <SurfaceCard className={styles.state}>
+            <DataState
+              loading={!controller.teamsError}
+              error={controller.teamsError}
+              title={controller.teamsError ? '战队列表加载失败' : account.isLoading ? '账户检查中' : '正在读取战队'}
+            />
+            {controller.teamsError && <ActionButton onClick={() => controller.mutateTeams()}>重试</ActionButton>}
+          </SurfaceCard>
+        )
+      )}
+      {account.isAuthenticated && (
+        <>
           <TeamDialogs
-            createOpen={controller.createOpen}
-            joinOpen={controller.joinOpen}
-            joinMode={controller.joinMode}
-            onCreateClose={() => controller.setCreateOpen(false)}
+            createOpen={controller.entryAction === 'create'}
+            joinOpen={controller.entryAction === 'search' || controller.entryAction === 'code'}
+            joinMode={controller.entryAction === 'code' ? 'code' : 'search'}
+            onCreateClose={() => controller.setEntryAction(null)}
             onFeedback={controller.setFeedback}
-            onJoinClose={controller.closeJoin}
-            onJoinModeChange={controller.setJoinMode}
+            onJoinClose={() => controller.setEntryAction(null)}
+            onJoinModeChange={controller.setEntryAction}
             onTeamCreated={(id) => id != null && selectTeam(id)}
             onTeamsChanged={controller.mutateTeams}
             teams={teams}

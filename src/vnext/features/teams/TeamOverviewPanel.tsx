@@ -1,16 +1,17 @@
 import { ArrowRight, Clipboard, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { TeamInfoModel } from '@Api'
 import {
   ActionButton,
-  HairlineItem,
   HairlineList,
   InlineFeedback,
   SectionHeader,
+  SurfaceCard,
   VNextConfirmDialog,
 } from '../../shared'
 import { MemberAvatar } from './TeamAvatar'
-import styles from './TeamPanels.module.css'
+import styles from './TeamOverviewPanel.module.css'
 
 interface TeamOverviewPanelProps {
   team: TeamInfoModel
@@ -47,8 +48,8 @@ export function TeamOverviewPanel({
   }
 
   return (
-    <div className={styles.overview}>
-      <section>
+    <div className={styles.overview} data-invite={isCaptain || undefined}>
+      <SurfaceCard>
         <SectionHeader
           title="成员名册"
           actions={
@@ -59,22 +60,34 @@ export function TeamOverviewPanel({
         />
         {members.length ? (
           <HairlineList aria-label="成员预览">
-            {members.slice(0, 6).map((member) => (
-              <HairlineItem
-                key={member.id}
-                to={member.id ? `/users/${member.id}` : undefined}
-                leading={<MemberAvatar name={member.userName} src={member.avatar} />}
-                title={member.userName || '未命名用户'}
-                trailing={member.captain ? '队长' : '成员'}
-              />
-            ))}
+            {members.slice(0, 6).map((member) => {
+              const name = member.userName || '未命名用户'
+              const contents = (
+                <>
+                  <MemberAvatar name={name} src={member.avatar} />
+                  <span className={styles.memberName}>{name}</span>
+                  <span className={styles.memberRole}>{member.captain ? '队长' : '成员'}</span>
+                </>
+              )
+              return (
+                <li className={styles.member} key={member.id ?? member.userName}>
+                  {member.id ? (
+                    <Link className={styles.memberRow} to={`/users/${member.id}`}>
+                      {contents}
+                    </Link>
+                  ) : (
+                    <span className={styles.memberRow}>{contents}</span>
+                  )}
+                </li>
+              )
+            })}
           </HairlineList>
         ) : (
           <p className={styles.note}>暂无成员资料。</p>
         )}
-      </section>
+      </SurfaceCard>
       {isCaptain && (
-        <section>
+        <SurfaceCard tone="stone">
           <SectionHeader title="邀请成员" description="将邀请码发给要加入战队的人。" />
           <div className={styles.invite}>
             {inviteError ? (
@@ -86,9 +99,14 @@ export function TeamOverviewPanel({
               </>
             ) : inviteCode ? (
               <>
-                <code aria-label="邀请码" className={styles.inviteCode}>
-                  {inviteCode}
-                </code>
+                <input
+                  aria-label="邀请码"
+                  className={styles.inviteCode}
+                  onFocus={(event) => event.currentTarget.select()}
+                  readOnly
+                  type="text"
+                  value={inviteCode}
+                />
                 <div className={styles.actions}>
                   <ActionButton
                     disabled={submitting}
@@ -136,7 +154,7 @@ export function TeamOverviewPanel({
               return refreshed
             }}
           />
-        </section>
+        </SurfaceCard>
       )}
     </div>
   )
