@@ -120,6 +120,15 @@
   color: inherit;
 }
 
+.lineSpot[data-spot-enter='1'] { --spot-delay: 30ms; }
+.lineSpot[data-spot-enter='2'] { --spot-delay: 60ms; }
+.lineSpot[data-spot-enter='3'] { --spot-delay: 90ms; }
+.lineSpot[data-spot-enter='4'] { --spot-delay: 120ms; }
+.lineSpot[data-spot-enter='5'] { --spot-delay: 150ms; }
+.lineSpot[data-spot-enter='6'] { --spot-delay: 180ms; }
+.lineSpot[data-spot-enter='7'] { --spot-delay: 210ms; }
+.lineSpot[data-spot-enter='8'] { --spot-delay: 240ms; }
+
 .lineInk {
   fill: none;
   stroke: currentColor;

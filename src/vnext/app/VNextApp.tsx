@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { SpotEntryProvider } from '../shared/art/SpotEntry'
 import { VNextRouteLoading } from './VNextRouteLoading'
 import { PlatformShell } from './shell/PlatformShell'
 
@@ -211,6 +212,15 @@ const AdminGameTeamLabPage = lazy(() =>
 )
 
 export function VNextApp() {
+  const { pathname } = useLocation()
+  return (
+    <SpotEntryProvider pathname={pathname}>
+      <VNextRoutes />
+    </SpotEntryProvider>
+  )
+}
+
+function VNextRoutes() {
   return (
     <Suspense fallback={<VNextRouteLoading />}>
       <Routes>

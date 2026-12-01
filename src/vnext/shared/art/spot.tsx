@@ -1,4 +1,5 @@
 import styles from './Art.module.css'
+import { useSpotEntry } from './SpotEntry'
 import { useArtId } from './artIds'
 import { LINE_SPOT_ICONS, type LineSpotName } from './lineSpotIcons'
 import { SPOT_ICONS, SpotIconName } from './spotIcons'
@@ -110,9 +111,17 @@ export function SpotIcon({ palette, icon, seed = 0, size = 48 }: { palette: Spot
  * 笔意画在路径里，不跑滤镜，适合密集网格。尺寸由外层 CSS 控制。
  */
 export function LineSpot({ icon, className }: { icon: LineSpotName; className?: string }) {
+  const register = useSpotEntry()
   const Icon = LINE_SPOT_ICONS[icon]
   return (
-    <svg aria-hidden="true" className={className ? `${styles.lineSpot} ${className}` : styles.lineSpot} focusable="false" viewBox="0 0 64 64">
+    <svg
+      aria-hidden="true"
+      className={className ? `${styles.lineSpot} ${className}` : styles.lineSpot}
+      data-line-spot={icon}
+      focusable="false"
+      ref={register}
+      viewBox="0 0 64 64"
+    >
       <g strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.1">
         <Icon />
       </g>
@@ -150,4 +159,14 @@ export function posterSeed(text: string) {
   let hash = 0
   for (const char of text) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) | 0
   return Math.abs(hash)
+}
+
+const LINE_POSTERS = {
+  game: ['trophy', 'flag', 'stopwatch', 'sealed-envelope', 'scoreboard'],
+  course: ['notebook', 'fountain-pen', 'set-square', 'flask'],
+} as const satisfies Record<PosterTheme, readonly LineSpotName[]>
+
+export function linePosterIcon(theme: PosterTheme, seed: number): LineSpotName {
+  const icons = LINE_POSTERS[theme]
+  return icons[Math.abs(Math.trunc(seed)) % icons.length]
 }
