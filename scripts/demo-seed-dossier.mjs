@@ -13,8 +13,8 @@ export const dossierMembers = [
   ['木棉', '从时间线和图像细节入手，校对每一份数字档案。'],
 ].map(([userName, bio], i) => ({ id: 'f2aa10fd-790c-4021-8a37-1a6f4f38000' + (i + 1), userName, bio, captain: false }))
 
-function memberRecord(index, now) {
-  const dimensions = specialties[index].map((solved, i) => {
+export function memberOverview(solvedByDimension, cadenceOffset, now) {
+  const dimensions = solvedByDimension.map((solved, i) => {
     const attempted = solved + 2,
       submissions = attempted + 3
     return {
@@ -37,8 +37,8 @@ function memberRecord(index, now) {
   const season = [4, 3, 1, 2, 9, 14, 3, 1, 2, 11, 16, 5]
   const weights = Array.from({ length: 365 }, (_, i) => {
     const month = Math.min(11, Math.floor(i / 30.42))
-    const cadence = (i + index * 3) % 7
-    return (cadence === 1 || cadence === 5 ? 3 : 0.35) * season[(month + index) % 12]
+    const cadence = (i + cadenceOffset * 3) % 7
+    return (cadence === 1 || cadence === 5 ? 3 : 0.35) * season[(month + cadenceOffset) % 12]
   })
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
   let gained = 0,
@@ -160,7 +160,7 @@ function exhibition(team, rival, gameId, now) {
 
 export function createDossierSeed(team, rival) {
   const now = Date.now()
-  const profiles = dossierMembers.map((_, index) => memberRecord(index, now))
+  const profiles = specialties.map((counts, index) => memberOverview(counts, index, now))
   let pendingGame
   // Reserve an unused numeric key before advertising it, even when the catalog is paginated.
   async function reserve(read) {

@@ -4,6 +4,8 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { studyDaySample } from './demo-seed-content.mjs'
+import { memberOverview } from './demo-seed-dossier.mjs'
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), 'demo-data')
 const load = (name) => JSON.parse(readFileSync(join(dataDir, name), 'utf8'))
@@ -156,6 +158,34 @@ export function createDemoApi() {
   }
   const progress = { enrolled: new Set(courses.map((c) => c.id)), completed: new Map(), opened: new Map() }
 
+  const now = Date.now()
+  const overview = memberOverview([15, 8, 10, 24, 9, 4, 12, 3], 3, now)
+  // The contribution calendar and training overview share the same dated study sessions.
+  const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10)
+  const trainingActivity = overview.trend.slice(-122).map(({ date }) => ({ date, ...studyDaySample(date, today) }))
+  const studyCounts = new Map(trainingActivity.map((point) => [point.date, point.studyActions]))
+  const activity = overview.trend.map(({ date, delta }) => {
+    const training = studyCounts.get(date) ?? 0
+    return { date, ctf: delta, training, theory: 0, awdp: 0, penetration: 0, total: delta + training }
+  })
+  overview.metrics.activeDays = activity.filter((point) => point.total > 0).length
+  const latestCourse = courses[0]
+  progress.opened.set(latestCourse.chapters[0].id, now - 25 * 60_000)
+
+  function studyHistory() {
+    return courses.flatMap((course) =>
+      course.chapters.filter((ch) => progress.opened.has(ch.id)).map((ch) => ({
+        id: 'chapter-' + ch.id,
+        type: 'training',
+        occurredAt: progress.opened.get(ch.id),
+        title: ch.title,
+        summary: course.title,
+        route: '/training/courses/' + course.id + '/chapters/' + ch.id,
+        continuable: progress.enrolled.has(course.id) && !progress.completed.has(ch.id),
+      }))
+    ).sort((left, right) => right.occurredAt - left.occurredAt)
+  }
+
   function courseView(course, signedIn) {
     const canLearn = signedIn && progress.enrolled.has(course.id)
     const chapters = course.chapters.map((ch) => {
@@ -287,6 +317,56 @@ export function createDemoApi() {
       return res
     }
     if (path === '/api/account/profile') return signedIn ? json(profile) : fail(401, '请先登录。')
+    if (path === '/api/account/summary' && method === 'GET') {
+      if (!signedIn) return fail(401, '请先登录。')
+      const chapter = studyHistory().find((item) => item.continuable)
+      return json({
+        id: profile.userId,
+        userName: profile.userName,
+        role: profile.role,
+        bio: profile.bio,
+        avatar: profile.avatar,
+        solved: overview.metrics.solved,
+        activeDays: overview.metrics.activeDays,
+        runningInstances: 0,
+        continueItems: chapter
+          ? [{ id: chapter.id, kind: 'training', title: chapter.summary, subtitle: chapter.title, route: chapter.route }]
+          : [{ id: 'exercise', kind: 'practice', title: '自主练习', route: '/practice' }],
+      })
+    }
+    const publicUser = '/api/users/' + profile.userId
+    if (method === 'GET' && path === publicUser)
+      return json({
+        id: profile.userId,
+        userName: profile.userName,
+        role: profile.role,
+        bio: profile.bio,
+        avatar: profile.avatar,
+        registeredAt: now - 395 * day,
+        publicTeam: null,
+        taughtCourses: [],
+      })
+    if (method === 'GET' && path === publicUser + '/overview') {
+      if ((url.searchParams.get('window') ?? '365d') !== '365d') return fail(400, '此演示档案仅提供年度统计。')
+      return json({ ...overview, metrics: { ...overview.metrics, courseCount: progress.enrolled.size } })
+    }
+    if (method === 'GET' && path === publicUser + '/activity') {
+      const from = url.searchParams.get('from') ?? ''
+      const to = url.searchParams.get('to') ?? '9999'
+      return json(activity.filter((point) => point.date >= from && point.date <= to))
+    }
+    if (method === 'GET' && path === publicUser + '/history') {
+      const type = url.searchParams.get('type') ?? 'all'
+      const records = studyHistory().filter((item) => type === 'all' || type === item.type)
+      const offset = Number(url.searchParams.get('cursor') ?? 0)
+      const count = Number(url.searchParams.get('count') ?? 20)
+      if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(count) || count < 1)
+        return fail(400, '无效的分页参数。')
+      return json({
+        items: records.slice(offset, offset + count).map(({ continuable, ...item }) => item),
+        nextCursor: offset + count < records.length ? String(offset + count) : null,
+      })
+    }
     if (path === '/api/posts' || path === '/api/posts/latest') return json([])
 
     // 赛事
@@ -354,9 +434,9 @@ export function createDemoApi() {
       const page = Math.max(1, Number(q('Page') ?? 1)),
         pageSize = Math.max(1, Number(q('PageSize') ?? 20))
       // 前端发送复数参数（Categories / Difficulties，可重复）与 Solved；演示账户没有解题记录。
-      const all = (name) => [...url.searchParams.getAll(name + 's'), ...url.searchParams.getAll(name)]
-      const categories = all('Category'),
-        difficulties = all('Difficulty'),
+      const all = (plural, singular) => [...url.searchParams.getAll(plural), ...url.searchParams.getAll(singular)]
+      const categories = all('Categories', 'Category'),
+        difficulties = all('Difficulties', 'Difficulty'),
         search = q('Search')?.trim(),
         solved = q('Solved')
       const rows = practice.filter(
@@ -407,7 +487,15 @@ export function createDemoApi() {
         return summary
       }))
     }
-    if (path === base + '/overview') return signedIn ? json({ activity: [], checkIns: [], checkInDays: 0 }) : fail(401, '请先登录。')
+    if (path === base + '/overview') {
+      if (!signedIn) return fail(401, '请先登录。')
+      const checkIns = trainingActivity.filter((point) => point.checkedIn).map(({ date }) => ({
+        date,
+        checkedAt: Date.parse(date + 'T00:00:00+08:00'),
+        isToday: date === today,
+      }))
+      return json({ activity: trainingActivity, checkIns, checkInDays: checkIns.length })
+    }
     const training = /^\/api\/training\/courses\/(\d+)(?:\/(.+))?$/.exec(path)
     if (training) {
       const course = courses.find((c) => c.id === Number(training[1]))

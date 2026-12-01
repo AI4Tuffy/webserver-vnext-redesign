@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import { test } from 'node:test'
+import { createDemoApi, demoAccount } from './demo-api.mjs'
+import { createSeedGateway } from './demo-seed.mjs'
+
+async function serve(t, handler) {
+  const server = createServer(handler).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => new Promise((resolve) => {
+    server.close(resolve)
+    server.closeAllConnections()
+  }))
+  return 'http://127.0.0.1:' + server.address().port
+}
+
+async function preview(t) {
+  const target = await serve(t, createDemoApi())
+  const origin = await serve(t, createSeedGateway(target).request)
+  const guest = (path) => fetch(origin + path)
+  const login = await fetch(origin + '/api/account/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(demoAccount),
+  })
+  assert.equal(login.status, 200)
+  const cookie = login.headers.getSetCookie()[0].split(';')[0]
+  const get = async (path) => {
+    const response = await fetch(origin + path, { headers: { cookie } })
+    assert.equal(response.status, 200, path)
+    return response.json()
+  }
+  return { get, guest }
+}
+
+test('练习按真实分类与多值难度参数筛选，分页只统计筛后题目', async (t) => {
+  const { get, guest } = await preview(t)
+  const path = '/api/exercise/page'
+  assert.equal((await guest(path)).status, 401)
+  const all = (await get(path)).items
+  for (const category of ['Crypto', 'Web']) {
+    const expected = all.filter((row) => row.category === category)
+    assert(expected.length > 0 && expected.length < all.length)
+    const page = await get(path + '?Categories=' + category)
+    assert.deepEqual(page.items, expected)
+    assert.equal(page.total, expected.length)
+  }
+  const subset = await get(path + '?Categories=Crypto&Difficulties=Easy&Difficulties=Normal')
+  assert.deepEqual(subset.items.map((row) => row.difficulty), ['Easy'])
+  const last = await get(path + '?Categories=Crypto&PageSize=1&Page=2')
+  assert.equal(last.total, 2)
+  assert.equal(last.items.length, 1)
+  assert.equal(last.items[0].category, 'Crypto')
+  assert.equal((await get(path + '?Categories=Web&Difficulties=Insane')).total, 0)
+})
+
+test('演示管理员的首页、继续入口与四人战队档案可通过同源网关读取', async (t) => {
+  const { get, guest } = await preview(t)
+  assert.equal((await guest('/api/account/summary')).status, 401)
+  const profile = await get('/api/account/profile')
+  const summary = await get('/api/account/summary')
+  assert.equal(summary.id, profile.userId)
+  const resume = summary.continueItems[0]
+  assert.match(resume.route, /^\/training\/courses\/\d+\/chapters\/\d+$/)
+  assert.equal((await get('/api' + resume.route)).title, resume.subtitle)
+
+  const members = (await get('/api/team')).find((team) => team.name === '墨线工作台').members
+  assert.equal(members.length, 4)
+  assert(members.some((member) => member.id === profile.userId))
+  for (const member of members) {
+    const stats = await get('/api/users/' + member.id + '/overview?window=365d')
+    assert.equal(stats.dimensions.length, 8)
+    assert.equal(stats.trend.at(-1).cumulativeSolved, stats.metrics.solved)
+  }
+  const base = '/api/users/' + profile.userId
+  const activity = await get(base + '/activity')
+  assert.equal(activity.length, 365)
+  const levels = activity.map(({ total }) => [1, 2, 3, 5].filter((threshold) => total >= threshold).length)
+  assert.equal(new Set(levels).size, 5)
+  assert.equal(activity.filter((point) => point.total).length, summary.activeDays)
+  const slice = activity.slice(170, 177)
+  assert.deepEqual(await get(base + '/activity?from=' + slice[0].date + '&to=' + slice.at(-1).date), slice)
+  assert.equal((await get(base + '/history?type=training')).items[0].route, resume.route)
+  assert.deepEqual((await get(base + '/history?type=teaching')).items, [])
+})

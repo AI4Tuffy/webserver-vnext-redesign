@@ -1,4 +1,4 @@
-import { questions, tracks } from './demo-seed-content.mjs'
+import { questions, studyDaySample, tracks } from './demo-seed-content.mjs'
 import { courseCover } from './demo-seed-covers.mjs'
 
 const base = '/api/training/courses'
@@ -87,7 +87,7 @@ function buildTrack(track, index, id, profile, state) {
     id,
     title: track.title,
     slug: 'demo-track-' + index,
-    coverUrl: base + '/' + id + '/cover.svg',
+    coverUrl: index % 2 === 0 ? base + '/' + id + '/cover.svg' : null,
     summary: track.summary,
     tags: track.tags,
     description: track.guide,
@@ -183,20 +183,16 @@ function personalOverview(upstream, all, state, includeCourses) {
   const activity = Array.from({ length: 122 }, (_, i) => {
     const date = chinaDate(now - (121 - i) * day)
     const old = entries.get(date) || {}
-    // Stable date-based samples: past days do not shuffle when the calendar rolls over.
-    const serial = Math.floor(Date.parse(date) / day)
-    const cycle = (serial * 11 + Math.floor(serial / 9) * 5) % 23
-    const sample = !someHistory && date < today && cycle < 14
-    const n = sample ? (cycle === 13 ? 12 : (cycle % 7) + 1) : 0
+    const sample = someHistory ? null : studyDaySample(date, today)
     return {
       date,
       checkedIn:
         !!old.checkedIn ||
         knownIns.has(date) ||
         (date === today && !!upstream.checkedInToday) ||
-        (sample && cycle % 4 !== 0) ||
+        !!sample?.checkedIn ||
         state.checkIns.has(date),
-      studyActions: (old.studyActions || 0) + n,
+      studyActions: (old.studyActions || 0) + (sample?.studyActions ?? 0),
       completedChapters: (old.completedChapters || 0) + (completedDays.get(date) || 0),
       acceptedChallenges:
         (old.acceptedChallenges || 0) +

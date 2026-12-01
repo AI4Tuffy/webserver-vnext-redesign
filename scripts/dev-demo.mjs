@@ -14,7 +14,6 @@ const host = '127.0.0.1'
 const port = Number(process.env.PORT || 5189)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 必须是 1 至 65535 之间的整数。')
 
-const demoFile = join(resolve(process.env.YINYU_DEMO_DIR || join(root, '..', 'webserver', 'server', 'demo')), 'api.mjs')
 let sidecar
 async function listen(server) {
   server.listen(0, host)
@@ -22,7 +21,8 @@ async function listen(server) {
   return 'http://' + host + ':' + server.address().port
 }
 async function upstreamOrigin() {
-  if (!process.env.YINYU_DEMO_BACKEND_URL && (process.env.YINYU_DEMO_DIR || existsSync(demoFile))) {
+  if (!process.env.YINYU_DEMO_BACKEND_URL && process.env.YINYU_DEMO_DIR) {
+    const demoFile = resolve(process.env.YINYU_DEMO_DIR, 'api.mjs')
     if (!existsSync(demoFile)) throw new Error('演示目录中找不到 api.mjs：' + demoFile)
     const { createDemoApi } = await import(pathToFileURL(demoFile).href)
     sidecar = createServer(createDemoApi())
