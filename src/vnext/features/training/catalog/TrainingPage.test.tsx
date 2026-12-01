@@ -237,6 +237,7 @@ describe('培训目录', () => {
     const trigger = screen.getByRole('button', { name: '筛选课程' })
     expect(screen.queryByRole('combobox', { name: '课程标签' })).toBeNull()
     fireEvent.click(trigger)
+    expect(screen.getByRole('group', { name: '课程范围' })).toHaveAttribute('data-orientation', 'vertical')
     fireEvent.click(screen.getByRole('button', { name: '可报名' }))
     fireEvent.click(screen.getByRole('combobox', { name: '课程标签' }))
     fireEvent.click(screen.getByRole('option', { name: '档案' }))

@@ -29,7 +29,7 @@
 @media (max-width: 740px) {
   .search { max-width: none; }
   .actions { flex-basis: 100%; margin-left: 0; }
-  .filters { flex-direction: column; align-items: flex-start; padding: var(--yn-space-2); }
+  .filters { flex-direction: column; align-items: stretch; padding: var(--yn-space-2); }
 }
 
 @media (max-width: 600px) {

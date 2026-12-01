@@ -33,7 +33,14 @@ export function TrainingCatalogFilters({
   const compact = useSyncExternalStore(subscribeCompact, readCompact)
   const filters = (
     <div className={styles.filters}>
-      <SegmentedControl activeKey={scope} aria-label="课程范围" role="group" size="sm">
+      <SegmentedControl
+        activeKey={scope}
+        aria-label="课程范围"
+        keepVertical={compact}
+        orientation={compact ? 'vertical' : 'horizontal'}
+        role="group"
+        size="sm"
+      >
         {scopes.map((item) => (
           <button
             aria-pressed={scope === item.id}
