@@ -1,0 +1,111 @@
+[
+  {
+    "id": 1,
+    "title": "方格纸上的三组数",
+    "category": "Misc",
+    "difficulty": "Baby",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "进制转换"
+    ],
+    "content": "把二进制数 1101 0110 1001 按四位一组转为十六进制。提交格式：yinyu{<答案>}。"
+  },
+  {
+    "id": 2,
+    "title": "路由明信片",
+    "category": "Web",
+    "difficulty": "Trivial",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "URL"
+    ],
+    "content": "从地址 `https://example.invalid/notebook?color=ink&sheet=3` 读取 color 的值。提交格式：yinyu{<答案>}。"
+  },
+  {
+    "id": 3,
+    "title": "纸上的移位",
+    "category": "Crypto",
+    "difficulty": "Easy",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "字符编码"
+    ],
+    "content": "笔记写着 SDSHU。把字母各向前移三位，提交格式：yinyu{<答案>}。"
+  },
+  {
+    "id": 4,
+    "title": "像素档案",
+    "category": "Forensics",
+    "difficulty": "Normal",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "文件签名"
+    ],
+    "content": "文件头是 89 50 4E 47 0D 0A 1A 0A。识别格式并提交 yinyu{<答案>}。"
+  },
+  {
+    "id": 5,
+    "title": "倒着读的展签",
+    "category": "Reverse",
+    "difficulty": "Medium",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "字符串"
+    ],
+    "content": "一张示例展签将每段字符倒序存储：nets、lic。逐段复原后保持原始段序拼接。提交格式：yinyu{<答案>}。"
+  },
+  {
+    "id": 6,
+    "title": "便携记录器的字节序",
+    "category": "Hardware",
+    "difficulty": "Hard",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "字节序"
+    ],
+    "content": "记录器的四字节无符号整数以小端顺序写成 78 56 34 12。按高位到低位写出八个十六进制字符，格式 yinyu{<答案>}。"
+  },
+  {
+    "id": 7,
+    "title": "图书索引的最短路径",
+    "category": "PPC",
+    "difficulty": "Expert",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "图搜索"
+    ],
+    "content": "无向图边的权重：A–B 7，A–C 2，B–C 2，B–D 2，C–D 8，C–E 1，D–E 6。求 A 到 D 的最短路径长度，格式 yinyu{<答案>}。"
+  },
+  {
+    "id": 8,
+    "title": "一位抄写误差",
+    "category": "Crypto",
+    "difficulty": "Insane",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "纠错码"
+    ],
+    "content": "七位 Hamming(7,4) 偶校验，位序从左到右，校验位在 1、2、4，收到 1100011。若至多一位出错，纠正后按 3、5、6、7 提取数据。提交格式 yinyu{<答案>}。"
+  },
+  {
+    "id": 10,
+    "title": "纸带的采样率",
+    "category": "Misc",
+    "difficulty": "Baby",
+    "type": "StaticAttachment",
+    "credit": false,
+    "tags": [
+      "training:1"
+    ],
+    "content": "下载采样记录原表，利用相邻时间戳计算每秒采样次数。提交十进制整数，不填单位。可抽查末尾两行，验证时间步长是否一致。",
+    "attachment": "sample-trace-4ms.csv"
+  }
+]
