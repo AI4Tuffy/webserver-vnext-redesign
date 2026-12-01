@@ -1,0 +1,509 @@
+// 本地内存演示 API。数据来自 scripts/demo-data，只供本机预览，不写盘，进程退出即丢弃。
+// 仅接受演示账户 demo-admin（密码 yinyu-demo）。判题未配置：答案提交如实返回 503。
+import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const dataDir = join(dirname(fileURLToPath(import.meta.url)), 'demo-data')
+const load = (name) => JSON.parse(readFileSync(join(dataDir, name), 'utf8'))
+const day = 86400000
+const sessionCookie = 'yinyu_demo_session'
+export const demoAccount = { userName: 'demo-admin', password: 'yinyu-demo' }
+
+const fail = (status, title) => Response.json({ title }, { status })
+const unjudged = () => fail(503, '本地演示未配置判题，答案不会被核对。')
+
+function gameFixture(source) {
+  const id = 1
+  const firstSolve = new Map()
+  for (const team of source.rankings)
+    for (const solve of team.solvedChallenges)
+      if (!firstSolve.has(solve.id) || firstSolve.get(solve.id).time > solve.time)
+        firstSolve.set(solve.id, { ...solve, team })
+  const bloods = (cid) =>
+    source.rankings
+      .flatMap((team) => team.solvedChallenges.filter((s) => s.id === cid).map((s) => ({ team, s })))
+      .sort((a, b) => a.s.time - b.s.time)
+      .slice(0, 3)
+      .map(({ team, s }) => ({ id: team.id, name: team.name, avatar: null, submitTimeUtc: s.time }))
+  const challenges = {}
+  for (const c of source.challenges) {
+    ;(challenges[c.category] ??= []).push({
+      id: c.id,
+      title: c.title,
+      category: c.category,
+      score: c.score,
+      solved: source.rankings.filter((t) => t.solvedChallenges.some((s) => s.id === c.id)).length,
+      totalFlags: 1,
+      deadline: null,
+      bloods: bloods(c.id),
+      disableBloodBonus: false,
+    })
+  }
+  const items = source.rankings
+    .map((team) => {
+      const solved = team.solvedChallenges.map((s) => ({ ...s, flagId: s.id, userName: null }))
+      return {
+        id: team.id,
+        name: team.name,
+        bio: null,
+        divisionId: null,
+        avatar: null,
+        ctfScore: team.score,
+        awdScore: 0,
+        pentestScore: 0,
+        score: team.score,
+        rank: team.rank,
+        divisionRank: null,
+        lastSubmissionTime: Math.max(0, ...solved.map((s) => s.time)),
+        solvedChallenges: solved,
+        solvedCount: team.solvedCount,
+      }
+    })
+    .sort((a, b) => a.rank - b.rank)
+  const timelines = [
+    {
+      divisionId: 0,
+      teams: items.map((team) => {
+        let score = 0
+        return {
+          id: team.id,
+          name: team.name,
+          items: [...team.solvedChallenges]
+            .sort((a, b) => a.time - b.time)
+            .map((s) => ({ time: s.time, score: (score += s.score) })),
+        }
+      }),
+    },
+  ]
+  const info = {
+    id,
+    title: source.title,
+    summary: source.summary,
+    content: '## 赛事说明\n\n' + source.summary,
+    hidden: false,
+    divisions: [],
+    inviteCodeRequired: false,
+    writeupRequired: false,
+    poster: null,
+    limit: 4,
+    teamCount: items.length,
+    practiceMode: false,
+    start: source.start,
+    end: source.end,
+    gameType: source.gameType,
+  }
+  const scoreboard = {
+    updateTimeUtc: Math.max(source.start, ...items.map((t) => t.lastSubmissionTime)),
+    bloodBonus: 0,
+    timelines,
+    items,
+    divisions: [],
+    challenges,
+    challengeCount: source.challenges.length,
+  }
+  // 演示账户归属排名表中的「墨线工作台」（编号 1）。
+  const ownTeam = items.find((team) => team.id === 1) ?? null
+  return { info, scoreboard, ownTeam, source }
+}
+
+function courseFixtures(rows, exercises) {
+  return rows.map((course, index) => {
+    const id = course.id
+    const createdAt = Date.now() - (60 + index * 14) * day
+    const resources = course.resources.map((r, i) => {
+      const bytes = readFileSync(join(dataDir, r.file))
+      return {
+        id: i + 1,
+        courseId: id,
+        title: r.title,
+        description: r.description,
+        type: r.type,
+        fileName: r.file,
+        fileSize: bytes.length,
+        downloadUrl: '/api/training/courses/' + id + '/resources/' + (i + 1) + '/download',
+        isVisible: true,
+        order: i + 1,
+        createdAt,
+        bytes,
+      }
+    })
+    const labs = course.challenges.map((lab) => {
+      const exercise =
+        exercises.find((e) => e.id === lab.exerciseChallengeId) ?? exercises.find((e) => e.title === lab.title)
+      return { ...lab, exercise, chapterId: course.chapters.at(-1).id }
+    })
+    return { ...course, createdAt, resources, labs }
+  })
+}
+
+export function createDemoApi() {
+  const practice = load('practice.json')
+  const game = gameFixture(load('solve-journal-game.json'))
+  const courses = courseFixtures(load('course-notebooks.json'), practice)
+  const sessions = new Set()
+  const profile = {
+    userId: 'd3a0f1e2-0000-4000-8000-00000000d0a1',
+    role: 'Admin',
+    userName: demoAccount.userName,
+    email: null,
+    bio: '本地演示账户',
+    phone: null,
+    realName: '演示管理员',
+    stdNumber: null,
+    avatar: null,
+  }
+  const progress = { enrolled: new Set(courses.map((c) => c.id)), completed: new Map(), opened: new Map() }
+
+  function courseView(course, signedIn) {
+    const canLearn = signedIn && progress.enrolled.has(course.id)
+    const chapters = course.chapters.map((ch) => {
+      const done = canLearn && progress.completed.has(ch.id)
+      const labs = course.labs.filter((lab) => lab.chapterId === ch.id)
+      return {
+        ...ch,
+        courseId: course.id,
+        content: canLearn ? ch.content : '',
+        videoProvider: 'None',
+        isPublished: true,
+        challenges: canLearn
+          ? labs.map((lab) => ({
+              exerciseChallengeId: lab.exerciseChallengeId,
+              chapterId: ch.id,
+              title: lab.title,
+              order: lab.order,
+              category: lab.category,
+              type: lab.exercise?.type ?? 'StaticAttachment',
+              environment: 'None',
+              isRequired: lab.isRequired,
+              hasAttachment: false,
+              attachmentFileName: null,
+              solved: false,
+            }))
+          : [],
+        completionPolicy: {
+          requireContentRead: true,
+          requireAllRequiredChallenges: true,
+          requiredChallengeCount: labs.filter((lab) => lab.isRequired).length,
+          theoryPassRate: 60,
+        },
+        progressStatus: done ? 'Completed' : canLearn && progress.opened.has(ch.id) ? 'Learning' : 'NotStarted',
+        readPercent: done ? 100 : 0,
+        completedAt: done ? progress.completed.get(ch.id) : null,
+        theoryPaper: null,
+      }
+    })
+    const completedCount = chapters.filter((ch) => ch.progressStatus === 'Completed').length
+    const lastStudiedAt = canLearn
+      ? Math.max(0, ...course.chapters.map((ch) => progress.opened.get(ch.id) ?? 0)) || null
+      : null
+    return {
+      id: course.id,
+      title: course.title,
+      slug: 'demo-notebook-' + course.id,
+      coverUrl: null,
+      summary: course.summary,
+      tags: course.tags,
+      description: course.description,
+      status: 'Published',
+      enrollmentPolicy: 'AutoApprove',
+      enrollmentStatus: signedIn && progress.enrolled.has(course.id) ? 'Approved' : null,
+      canLearn,
+      canEdit: false,
+      canManageTeachers: false,
+      canManageEnrollments: false,
+      canDelete: false,
+      chapterCount: chapters.length,
+      resourceCount: course.resources.length,
+      completedChapterCount: completedCount,
+      totalChapterCount: chapters.length,
+      progressStatus:
+        completedCount === chapters.length ? 'Completed' : lastStudiedAt ? 'Learning' : 'NotStarted',
+      createdAt: course.createdAt,
+      updatedAt: course.createdAt + 7 * day,
+      lastStudiedAt,
+      teachers: [{ realName: '研习编辑部', userName: '研习编辑部', role: 'Owner' }],
+      chapters,
+      resources: canLearn ? course.resources.map(({ bytes, ...r }) => r) : [],
+      challenges: chapters.flatMap((ch) => ch.challenges),
+    }
+  }
+
+  const exerciseInfo = (e) => ({
+    id: e.id,
+    title: e.title,
+    difficulty: e.difficulty,
+    category: e.category,
+    tags: e.tags,
+    credit: e.credit,
+    type: e.type,
+    isEnabled: true,
+    acceptedCount: 0,
+    submissionCount: 0,
+    solved: false,
+    userAcceptedCount: 0,
+    userSubmissionCount: 0,
+    poolSource: 'Exercise',
+  })
+  const flagContext = { closeTime: null, instanceEntry: null, instanceEntryStatus: null, instanceEntryReadyAt: null, instanceEntryError: null, url: null, fileSize: null }
+
+  async function route(req, url, signedIn) {
+    const method = req.method
+    const path = url.pathname.replace(/\/$/, '')
+    const json = (value) => Response.json(value)
+
+    if (path === '/api/config')
+      return json({
+        title: 'YINYU 本地演示',
+        slogan: '本地演示数据',
+        description: null,
+        footerInfo: null,
+        customTheme: null,
+        apiPublicKey: null,
+        logoUrl: null,
+        portMapping: 'Default',
+        defaultLifetime: 120,
+        extensionDuration: 120,
+        renewalWindow: 10,
+      })
+    if (path === '/api/health') return json({ status: 'Healthy' })
+    if (path === '/api/captcha') return json({ type: 'None' })
+    if (path === '/api/account/capabilities')
+      return json({ allowPasswordLogin: true, allowRegister: false, passwordRecoveryAvailable: false, emailConfirmationRequired: false, portalSso: { enabled: false } })
+    if (path === '/api/account/login' && method === 'POST') {
+      const input = await readJson(req)
+      if (input?.userName !== demoAccount.userName || input?.password !== demoAccount.password)
+        return fail(401, '演示账户或密码不正确。')
+      const token = randomBytes(18).toString('hex')
+      sessions.add(token)
+      const res = json({})
+      res.headers.append('set-cookie', sessionCookie + '=' + token + '; Path=/; HttpOnly; SameSite=Lax')
+      return res
+    }
+    if (path === '/api/account/logout' && method === 'POST') {
+      const res = json({})
+      res.headers.append('set-cookie', sessionCookie + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0')
+      return res
+    }
+    if (path === '/api/account/profile') return signedIn ? json(profile) : fail(401, '请先登录。')
+    if (path === '/api/posts' || path === '/api/posts/latest') return json([])
+
+    // 赛事
+    if (path === '/api/game') {
+      const skip = Number(url.searchParams.get('skip') ?? 0),
+        count = Number(url.searchParams.get('count') ?? 10)
+      const rows = [game.info].slice(skip, skip + count).map(basicGame)
+      return json({ data: rows, length: rows.length, total: 1 })
+    }
+    if (path === '/api/game/recent') return json([basicGame(game.info)])
+    const gameRoute = /^\/api\/game\/(\d+)(?:\/(.+))?$/.exec(path)
+    if (gameRoute && Number(gameRoute[1]) === game.info.id && method === 'GET') {
+      const sub = gameRoute[2]
+      const joined = signedIn && game.ownTeam
+      if (!sub)
+        return json({
+          ...game.info,
+          status: joined ? 'Accepted' : 'Unsubmitted',
+          teamName: joined ? game.ownTeam.name : null,
+          division: null,
+        })
+      if (sub === 'scoreboard') return json(game.scoreboard)
+      if (sub === 'notices') return json([])
+      if (sub === 'details') {
+        if (!joined) return fail(403, '仅参赛队员可查看。')
+        return json({
+          challenges: game.scoreboard.challenges,
+          challengeCount: game.scoreboard.challengeCount,
+          rank: game.ownTeam,
+          teamToken: '',
+          writeupRequired: false,
+          writeupDeadline: game.info.end,
+        })
+      }
+      const challenge = /^challenges\/(\d+)$/.exec(sub)
+      if (challenge) {
+        if (!joined) return fail(403, '仅参赛队员可查看。')
+        const c = game.source.challenges.find((row) => row.id === Number(challenge[1]))
+        if (!c) return fail(404, '题目不存在。')
+        const solved = game.ownTeam.solvedChallenges.some((s) => s.id === c.id)
+        return json({
+          id: c.id,
+          title: c.title,
+          content: c.content,
+          category: c.category,
+          hints: [],
+          score: c.score,
+          type: c.type,
+          environment: 'None',
+          context: flagContext,
+          limit: 0,
+          attempts: 0,
+          deadline: null,
+          flags: [{ id: c.id, orderIndex: 1, description: null, customName: null, answerType: 'Text', solved }],
+        })
+      }
+    }
+    if (gameRoute && method === 'POST' && /^challenges\/\d+$/.test(gameRoute[2] ?? '')) return unjudged()
+
+    // 练习
+    if (path === '/api/exercise' && method === 'GET') return signedIn ? json(practice.map(exerciseInfo)) : fail(401, '请先登录。')
+    if (path === '/api/exercise/page' && method === 'GET') {
+      if (!signedIn) return fail(401, '请先登录。')
+      const q = (name) => url.searchParams.get(name) ?? url.searchParams.get(name.toLowerCase())
+      const page = Math.max(1, Number(q('Page') ?? 1)),
+        pageSize = Math.max(1, Number(q('PageSize') ?? 20))
+      const category = q('Category'),
+        difficulty = q('Difficulty'),
+        search = q('Search')?.trim()
+      const rows = practice.filter(
+        (e) =>
+          (!category || e.category === category) &&
+          (!difficulty || e.difficulty === difficulty) &&
+          (!search || e.title.includes(search) || e.tags.some((t) => t.includes(search)))
+      )
+      return json({
+        items: rows.slice((page - 1) * pageSize, page * pageSize).map(exerciseInfo),
+        total: rows.length,
+        page,
+        pageSize,
+        enabledCount: practice.length,
+        containerCount: 0,
+        tags: [...new Set(practice.flatMap((e) => e.tags))],
+      })
+    }
+    const exercise = /^\/api\/exercise\/(\d+)(?:\/(.+))?$/.exec(path)
+    if (exercise) {
+      if (!signedIn) return fail(401, '请先登录。')
+      const e = practice.find((row) => row.id === Number(exercise[1]))
+      if (!e) return fail(404, '练习不存在。')
+      if (!exercise[2] && method === 'GET')
+        return json({
+          ...exerciseInfo(e),
+          content: e.content,
+          hints: [],
+          flags: [{ id: e.id, orderIndex: 1, description: null, customName: null, answerType: 'Text', attachmentUrl: null, attachmentFileSize: null }],
+          solvedFlagIds: [],
+          attempts: 0,
+          limit: null,
+          queue: null,
+          context: flagContext,
+        })
+      if (exercise[2] === 'flag' && method === 'POST') return unjudged()
+      return fail(405, '静态练习不提供此操作。')
+    }
+
+    // 培训
+    const base = '/api/training/courses'
+    if (path === base && method === 'GET') {
+      if (!signedIn) return fail(401, '请先登录。')
+      return json(courses.map((c) => {
+        const { chapters, resources, challenges, ...summary } = courseView(c, true)
+        return summary
+      }))
+    }
+    if (path === base + '/overview') return signedIn ? json({ activity: [], checkIns: [], checkInDays: 0 }) : fail(401, '请先登录。')
+    const training = /^\/api\/training\/courses\/(\d+)(?:\/(.+))?$/.exec(path)
+    if (training) {
+      const course = courses.find((c) => c.id === Number(training[1]))
+      if (!course) return fail(404, '课程不存在。')
+      const sub = training[2]
+      if (!sub && method === 'GET') return json(courseView(course, signedIn))
+      if (!signedIn) return fail(401, '请先登录参加课程。')
+      if (sub === 'enroll' && (method === 'POST' || method === 'DELETE')) {
+        progress.enrolled[method === 'POST' ? 'add' : 'delete'](course.id)
+        return json({})
+      }
+      if (!progress.enrolled.has(course.id)) return fail(403, '请先报名参加课程。')
+      const resource = /^resources\/(\d+)\/download$/.exec(sub ?? '')
+      if (resource && method === 'GET') {
+        const r = course.resources.find((row) => row.id === Number(resource[1]))
+        if (!r) return fail(404, '资源不存在。')
+        return new Response(r.bytes, {
+          headers: {
+            'content-type': 'text/csv; charset=utf-8',
+            'content-disposition': 'attachment; filename="' + r.fileName + '"',
+          },
+        })
+      }
+      const chapter = /^chapters\/(\d+)(?:\/(.+))?$/.exec(sub ?? '')
+      if (chapter) {
+        const view = courseView(course, true)
+        const ch = view.chapters.find((row) => row.id === Number(chapter[1]))
+        if (!ch) return fail(404, '章节不存在。')
+        if (!chapter[2] && method === 'GET') {
+          progress.opened.set(ch.id, Date.now())
+          return json({ ...ch, progressStatus: progress.completed.has(ch.id) ? 'Completed' : 'Learning' })
+        }
+        if (chapter[2] === 'complete' && method === 'POST') {
+          if (ch.challenges.some((item) => item.isRequired && !item.solved)) return fail(400, '请先完成本章实操。')
+          if (!progress.completed.has(ch.id)) progress.completed.set(ch.id, Date.now())
+          return json({ ...ch, progressStatus: 'Completed', readPercent: 100, completedAt: progress.completed.get(ch.id) })
+        }
+        return fail(404, '此章节没有这项活动。')
+      }
+      const lab = /^challenges\/(\d+)(?:\/(submit))?$/.exec(sub ?? '')
+      if (lab) {
+        const found = course.labs.find((row) => row.exerciseChallengeId === Number(lab[1]))
+        if (!found) return fail(404, '此课程没有这项实操。')
+        if (lab[2] === 'submit' && method === 'POST') return unjudged()
+        if (!lab[2] && method === 'GET')
+          return json({
+            exerciseChallengeId: found.exerciseChallengeId,
+            id: found.exerciseChallengeId,
+            courseId: course.id,
+            chapterId: found.chapterId,
+            title: found.title,
+            category: found.category,
+            type: found.exercise?.type ?? 'StaticAttachment',
+            environment: 'None',
+            isRequired: found.isRequired,
+            content: found.exercise?.content ?? '',
+            attempts: 0,
+            limit: 0,
+            solved: false,
+            context: flagContext,
+          })
+      }
+      return fail(404, '演示课程没有此资源。')
+    }
+
+    if (path === '/api/team' && method === 'GET') return signedIn ? json([]) : fail(401, '请先登录。')
+    return null
+  }
+
+  return function handler(req, res) {
+    const url = new URL(req.url, 'http://localhost')
+    const token = /(?:^|;\s*)yinyu_demo_session=([0-9a-f]+)/.exec(req.headers.cookie || '')?.[1]
+    const signedIn = !!token && sessions.has(token)
+    if (url.pathname === '/api/account/logout' && token) sessions.delete(token)
+    route(req, url, signedIn)
+      .then((result) => send(res, result ?? fail(404, '本地演示未提供此接口。')))
+      .catch((error) => send(res, fail(error.status || 500, error.status ? error.message : '演示 API 内部错误。')))
+  }
+}
+
+const basicGame = ({ id, title, summary, poster, limit, start, end }) => ({ id, title, summary, poster, limit, start, end })
+
+async function readJson(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > 64 * 1024) throw Object.assign(new Error('请求数据过大。'), { status: 413 })
+    chunks.push(chunk)
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString() || '{}')
+  } catch {
+    throw Object.assign(new Error('无效的 JSON。'), { status: 400 })
+  }
+}
+
+async function send(res, response) {
+  res.statusCode = response.status
+  for (const [key, value] of response.headers) if (key !== 'set-cookie') res.setHeader(key, value)
+  const cookies = response.headers.getSetCookie()
+  if (cookies.length) res.setHeader('set-cookie', cookies)
+  res.end(Buffer.from(await response.arrayBuffer()))
+}

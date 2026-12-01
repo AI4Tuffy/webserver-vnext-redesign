@@ -3,6 +3,7 @@
 - [安装、配置与容器运行](../README.md)
 - [Web 服务边界](webserver.md)
 - [独立仓库提取记录](records/2026-11-11-extraction.md)
+- [vNext 设计语言（首页、赛事中心、练习题库）](design-language.md)
 - [vNext「解题手账」视觉改版](records/2026-11-12-vnext-redesign.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

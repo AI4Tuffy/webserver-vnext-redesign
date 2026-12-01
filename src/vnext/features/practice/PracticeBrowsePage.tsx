@@ -23,11 +23,9 @@ import { Link, useLocation } from 'react-router'
 import {
   ActionButton,
   DataState,
-  EditorialPlate,
   FilterBar,
   HairlineItem,
   HairlineList,
-  PageHeader,
   PageShell,
   PaginationBar,
   SearchInput,
@@ -41,7 +39,6 @@ import { SpotTile, type SpotIconName, type SpotPalette } from '../../shared/art/
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import styles from './PracticeCatalog.module.css'
 import { PracticeDifficultyPicker } from './PracticeDifficultyPicker'
-import { PracticeJournalArt } from './PracticeJournalArt'
 import type { ExerciseInfoDto } from './api/practiceApi'
 import { practiceDifficultyLevels, usePracticeCatalog } from './usePracticeCatalog'
 
@@ -122,15 +119,7 @@ export function PracticeBrowsePage() {
 
   return (
     <PageShell>
-      <PageHeader
-        placement="module"
-        title={title}
-        illustration={
-          <EditorialPlate slot="practice-journal" aspect="20/13" alt="从手算草稿到二进制实验记录">
-            <PracticeJournalArt />
-          </EditorialPlate>
-        }
-      />
+      <h1 className={styles.srOnly}>{title}</h1>
       <FilterBar>
         <SearchInput
           className={styles.search}
@@ -232,13 +221,13 @@ export function PracticeBrowsePage() {
                 <DataState title="没有符合条件的题目" description="调整关键词或筛选条件后重试。" />
               </div>
             ) : catalog.view === 'list' ? (
-              <HairlineList aria-label="练习题目列表" className={styles.view} data-view="list">
+              <HairlineList aria-label="练习题目列表" data-view="list">
                 {exercises.map((exercise) => (
                   <PracticeEntry exercise={exercise} grid={false} key={exercise.id} />
                 ))}
               </HairlineList>
             ) : (
-              <ul aria-label="练习题目网格" className={`${styles.view} ${styles.entries}`} data-view="grid">
+              <ul aria-label="练习题目网格" className={styles.entries} data-view="grid">
                 {exercises.map((exercise) => (
                   <PracticeEntry exercise={exercise} grid key={exercise.id} />
                 ))}

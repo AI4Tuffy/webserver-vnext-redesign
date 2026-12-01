@@ -690,3 +690,16 @@
 - 验证：1366、1920（日夜）、2560、1100、390 宽度无横向溢出；展开过程逐帧检查无滚动条；`pnpm build`（307 项测试）、`git diff --check`。
 - 事实栏再合并：赛制与每队人数合为「赛制」一格，先写比赛类型，下一行用小号字写小人图标与「每队最多 N 人」（个人赛时为「个人参赛」）。「已报名」的数字不再放大，与其他格同一字号。现为「赛制 · 已报名 · 赛区」三格，外加只在设置了时出现的规则格。
 - 「赛制」格不再写比赛类型（如「混合赛制」），只留小人图标与「每队最多 N 人」，字号与其他格一致；不再使用的赛制名称函数已删除。
+
+## 内置演示数据接入
+
+- 目标：没有本地后端、也没有旧版 `server/demo` 时，`pnpm dev:demo` 仍能用 `scripts/demo-data` 的存档数据预览前端。
+- 新增 `scripts/demo-api.mjs`，内存演示 API，只监听 127.0.0.1，不写盘：
+  - 赛事：`solve-journal-game.json` 作为 1 号赛事，含题目、积分榜、时间轴和一血；演示账户归属排名表中的「墨线工作台」。
+  - 练习：`practice.json` 的 9 道题，支持分类、难度和搜索分页。
+  - 培训：`course-notebooks.json` 的两门课程，资源下载返回 `gallery-observations.csv` 与 `sample-trace-4ms.csv`；章节阅读与完成状态保存在内存。
+  - 登录只接受演示账户 `demo-admin`，密码写在脚本头部注释。
+  - 存档数据不含答案，赛事、练习和课程实操的提交如实返回 503「本地演示未配置判题」，不伪造判题结果。
+- `scripts/dev-demo.mjs`：未设置 `YINYU_DEMO_BACKEND_URL` 且 127.0.0.1:18080 无响应时，改用内置演示 API；原有后端与旧版演示目录的优先级不变。种子网关照常叠加在上面，因此培训目录同时显示原有四门种子课程和两门存档课程。
+- 验证：登录后首页、赛事列表、1 号赛事题目与积分榜、练习列表与详情、两门课程详情和章节正文均正常加载，相关接口无失败请求；`node --test scripts/demo-seed.test.mjs`、`validate:locales`、`lint:check`、`check`、`check:architecture`、`test:webserver`、`vite build`、体积预算、`git diff --check` 通过。
+- 未通过：`pnpm test`（vitest）在本机 Node 26.14 下有 57 项失败，原因是 Node 26 内置的 `localStorage` 覆盖了 jsdom 的实现（`--localstorage-file` 未提供），与本次改动无关，因此 `pnpm build` 整体未跑通。

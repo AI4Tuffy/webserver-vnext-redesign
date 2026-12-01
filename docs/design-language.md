@@ -1,0 +1,441 @@
+# vNext 设计语言
+
+本文整理 vNext 最新一版设计语言。目前完整采用这套语言的只有三个页面：
+
+| 页面 | 路由 | 主要代码 |
+| --- | --- | --- |
+| 首页（个人主页） | `/` | `features/home/HomePage.tsx`、`HomeRecentProjects.tsx`、`HomeFootprint.tsx` |
+| 赛事中心 | `/games` | `features/games/GamesPage.tsx` |
+| 练习题库 | `/practice`、`/practice/browse` | `features/practice/PracticeBrowsePage.tsx` |
+
+其他页面（赛事详情、培训、战队、个人档案、设置、管理后台等）有的用了一部分新语言，有的还没迁移，不能作为参照。新页面或迁移旧页面时，以这三页和本文为准。
+
+本文依据 2026-12-01 工作区的代码，包括尚未提交的改动：赛事中心改为横向卡片，赛事中心与练习题库去掉可见刊头，`SegmentedControl` 加了选项间距。代码与本文不一致时，以 `src/vnext/design/tokens.css` 和共享组件为准，并回头修正本文。
+
+截图均来自本地演示服务（`pnpm dev:demo`），用无头 Chrome 截取。演示后端没有个人活动接口，所以截图里「学习足迹」的方格数据是截图脚本临时填充的示例数据，页面代码与演示数据都没有改动。
+
+## 1. 三个页面一览
+
+![首页，日间](assets/design-language/home-light.webp)
+
+![赛事中心，日间](assets/design-language/games-light.webp)
+
+![练习题库，日间](assets/design-language/practice-light.webp)
+
+| 首页 · 夜间 | 赛事中心 · 夜间 | 练习题库 · 夜间 |
+| --- | --- | --- |
+| ![首页夜间](assets/design-language/home-dark.webp) | ![赛事中心夜间](assets/design-language/games-dark.webp) | ![练习题库夜间](assets/design-language/practice-dark.webp) |
+
+三页的共同做法：
+
+- **一进页面就是内容。** 首页从问候开始，赛事和练习从搜索和筛选开始。顶栏已经标明当前模块，所以赛事中心和练习题库不再显示刊头标题和模块插图，`<h1>` 只保留给读屏（`.srOnly`）。
+- **纸与墨占九成。** 暖白底、墨色字，彩色只出现在状态文字、点睛圆点和图标卡色块里。
+- **衬线标题，无衬线界面字。** 问候、卡片标题、分类标题用衬线；搜索、筛选、元信息用无衬线；计数用等宽。
+- **同一种控件只有一种样子。** 顶栏导航、赛事状态筛选、练习的视图切换和分类菜单，都是同一个胶囊切换组件。
+- **卡片左图右文或上图下文，图都是手绘图标卡。** 首页项目卡和赛事卡是横向卡片，练习题目是网格卡片；没有上传海报时，图块一律用 `SpotTile`。
+- **只写必要的字。** 不写英文眉题，不在标题下重复数量（赛事数量只在状态筛选里出现一次），空的入口不显示（首页「从上次的地方开始」只有在有站内入口时才出现）。
+
+## 2. 颜色
+
+所有颜色都来自 `tokens.css` 的语义 Token。三页的 CSS Module 里没有十六进制颜色，共享模块的十六进制预算为 0。
+
+### 2.1 纸与墨
+
+| 日间 | 夜间 |
+| --- | --- |
+| ![中性色日间](assets/design-language/spec-palette-light.webp) | ![中性色夜间](assets/design-language/spec-palette-dark.webp) |
+
+三页中各 Token 的实际用途：
+
+| Token | 用在哪里 |
+| --- | --- |
+| `canvas` | 页面底色、顶栏半透明底的来源 |
+| `surface` | 首页两张面板、项目卡、赛事卡、搜索框 |
+| `surface-muted` | 搜索框悬停底；胶囊切换选中块的底色混合基色 |
+| `border` | 卡片描边、顶栏底线、胶囊选项悬停底 |
+| `border-strong` | 搜索框与胶囊长条的描边、卡片悬停与聚焦时的描边 |
+| `control-strong` | 首页主按钮（「从上次的地方开始」「登录」）、头像底 |
+| `text` | 标题、选中项文字、章节进度条填充、足迹最深一档 |
+| `text-secondary` | 未选中的胶囊选项、赛事简介、每日一言 |
+| `muted` | 元信息、计数、箭头、足迹的月份与星期、搜索占位字 |
+
+层级规则：底色从 `canvas` 到 `surface` 逐级抬起，文字从 `text` 到 `muted` 逐级减弱。同一张卡片里最多用三级文字颜色。
+
+### 2.2 语义色
+
+| 日间 | 夜间 |
+| --- | --- |
+| ![语义色日间](assets/design-language/spec-semantic-light.webp) | ![语义色夜间](assets/design-language/spec-semantic-dark.webp) |
+
+- **成功绿（`brand`）**：赛事「进行中」徽章，首页项目卡里「赛事 · 进行中」的状态字，练习题目的「已完成」徽章。
+- **信息蓝（`info`）**：赛事「即将开始」徽章。
+- **中性（`surface-stone`）**：赛事「已结束」徽章。
+- **信号橙（`signal`）**：一屏只出现在一两处，回答「现在要看哪里」。三页中它是顶栏通知铃铛上的未读圆点，以及手绘图标里的那一处点缀填充。
+- 状态不能只靠颜色区分，每个色块都配有文字。
+
+### 2.3 墨阶（学习足迹）
+
+足迹方格不用彩色，用正文色按透明度分五档（`shared/HeatmapInk.module.css`）：8%、24%、46%、70%、100%。日夜主题下自动反转为浅墨。
+
+| 日间 | 夜间 |
+| --- | --- |
+| ![足迹日间](assets/design-language/home-footprint.webp) | ![足迹夜间](assets/design-language/home-footprint-dark.webp) |
+
+## 3. 字体
+
+![字体层级](assets/design-language/spec-type.webp)
+
+| Token | 字体 | 三页中的用途 |
+| --- | --- | --- |
+| `--yn-font-serif` | Newsreader Variable + Noto Serif SC | 问候、每日一言、面板标题、卡片标题、「题目分类」、难度弹层的当前值 |
+| `--yn-font-sans` | Plus Jakarta Sans Variable + 系统中文黑体 | 导航、按钮、搜索、元信息、徽章 |
+| `--yn-font-mono` | JetBrains Mono Variable | 状态筛选后的数量、字标后的 `/ctf` |
+
+字体用 `@fontsource` 打包进构建，不请求外部服务。
+
+衬线一律用字重 400，靠字号拉开层级：
+
+| 层级 | 字号 | 位置 |
+| --- | --- | --- |
+| 问候 | 四档，最大 96px，随容器宽度（`cqi`）和视口高度（`vh`）缩放 | `HomePage.module.css` 的 `.hero[data-size]` |
+| 每日一言 | `clamp(18px, 1.7vw, 24px)`，一屏布局时 `clamp(15px, 2.5vh, 22px)` | `.quoteText` |
+| 面板标题 | `clamp(20px, 2vw, 26px)` | `SectionHeader` |
+| 题目分类标题 | 24px | `.desktopCategoryTitle` |
+| 练习卡标题 | `clamp(18px, 1.6vw, 25px)` | `.entryTitle` |
+| 赛事卡标题 | `clamp(17px, 1.4vw, 21px)` | `.title` |
+| 首页项目卡标题 | `clamp(15px, 2.3vh, 18px)` | `.title` |
+
+无衬线：界面正文 14px（`--yn-font-md`），元信息 13px（`--yn-font-sm`），徽章 12px（`--yn-font-xs`）。
+
+排版规则：
+
+- 字距为 0，只有页面大标题收紧到 -0.015em。中文不加字距。
+- 单行标题与简介超长时用省略号，不换行撑高卡片。
+- 元信息写成「状态 · 说明」，用中间点分隔。
+- 问候标题按长度分四档字号（中文按 1em、其他字符按 0.55em 估算宽度），规则在 `homeGreeting.ts`。
+
+## 4. 空间、圆角与阴影
+
+![间距与圆角](assets/design-language/spec-space.webp)
+
+- **间距**：8 档，4、8、12、16、20、24、32、40、56px。卡片之间 12px，面板内边距 `clamp(18px, 2vw, 24px)`，练习网格间距 `clamp(16px, 2vw, 28px)`。
+- **页面宽度**：`PageShell` 最宽 1440px，左右边距 `clamp(16px, 4vw, 64px)`。首页在一屏布局时放宽到 `clamp(1440px, 86vw, 1880px)`。
+- **圆角**：卡片、面板、图块 14px（`--yn-radius-lg`）；所有控件为胶囊（`--yn-radius-pill`）；足迹方格 2px。
+- **阴影**：静止时没有阴影。只有卡片在悬停时加一道很淡的下投影：`0 8px 20px -14px`，颜色为墨色 38%。弹层用 `--yn-shadow-overlay`。
+
+## 5. 壳层：顶栏
+
+| 日间 | 夜间 |
+| --- | --- |
+| ![顶栏日间](assets/design-language/topbar-light.webp) | ![顶栏夜间](assets/design-language/topbar-dark.webp) |
+
+- 固定在顶部，高 72px（`--yn-context-height`）。底色是 92% 不透明的页面底色加 14px 背景模糊，下边一条 1px 细线。
+- 三段网格 `1fr auto 1fr`：左边字标，中间主导航，右边工具条。主导航始终在视口正中。
+- 主导航就是标准胶囊切换（第 6.1 节）。
+- 右侧工具条是同款描边长条，里面是主题、通知、头像三个 44px 圆形按钮。有未读公告时，铃铛右上角显示一个信号橙圆点。
+- 1000px 及以下改为两行，高 112px：首行字标和工具条，次行导航，导航在自己内部横向滚动。
+
+![顶栏窄屏](assets/design-language/topbar-mobile.webp)
+
+## 6. 组件
+
+### 6.1 标准胶囊切换 `SegmentedControl`
+
+页面上凡是「几个选项选一个」的控件都用它，不要另写样式。三页中用了四次：
+
+| 位置 | 形态 |
+| --- | --- |
+| 顶栏主导航 | 横排，44px，链接以 `aria-current` 标记 |
+| 赛事状态筛选 | 横排，44px，按钮以 `aria-pressed` 标记，数量用等宽小字跟在后面 |
+| 练习视图切换（网格 / 列表） | 横排，`size="sm"` 34px，带 16px 图标 |
+| 练习题目分类 | 竖排 `keepVertical`，46px 行高、18px 字，带 17px 图标 |
+
+![赛事工具条](assets/design-language/games-toolbar.webp)
+
+![练习工具条](assets/design-language/practice-toolbar.webp)
+
+结构：外层是 1px `border-strong` 描边的胶囊长条，内边距 3px；里面是等宽网格；网格的 `::before` 是选中块。
+
+| 状态 | 外观 |
+| --- | --- |
+| 选中 | 选中块底色为正文色 11% 混入 `surface-muted`，带 1px 加深描边，文字为正文色 |
+| 悬停（未选中） | 底色变为 `border`，用 `box-shadow` 外扩 1px 同色描边，文字转为正文色，160ms |
+| 键盘焦点 | 2px 焦点色描边，内收 2px（`outline-offset: -2px`），不压住相邻选项 |
+| 切换 | 选中块平移到新位置，240ms，`--yn-ease-emphasized` |
+
+![胶囊切换：选中「赛事」，悬停「练习」](assets/design-language/segmented-hover.webp)
+
+上图中「赛事」是选中项，「练习」是悬停态。选项之间留 `--segment-gap`（横排 2px、竖排 4px），选中块的位移按「序号 ×（100% + 间距）」计算，所以选中、悬停、焦点三种外圈互不重叠。
+
+竖排时圆角为 25px，选中块纵向滑动：
+
+![练习分类](assets/design-language/practice-category.webp)
+
+可调参数：`--segment-height`、`--segment-padding`、`--segment-font`、`--segment-gap`。最多 15 个选项。选项溢出时只在长条内部横向滚动，切换选中项时把它滚入可见区，不带动整页。
+
+### 6.2 搜索框
+
+赛事与练习页最左侧都是搜索框（`SearchInput`），最宽 420px。
+
+- 44px 高的胶囊，1px `border-strong` 描边，`surface` 底，左侧放大镜图标，占位字为 `muted`。
+- 悬停时底色变为 `surface-muted`。
+- 聚焦时整个胶囊显示 2px 焦点色外圈（内收 1px），输入框本身不再画焦点：
+
+![搜索框聚焦](assets/design-language/games-search-focus.webp)
+
+- 输入后 250ms 写入地址参数 `q`，并回到第一页。
+
+### 6.3 按钮
+
+首页问候下方是一组胶囊按钮（`ActionLink shape="pill"`）：
+
+![首页按钮](assets/design-language/home-actions.webp)
+
+| 语气 | 外观 | 首页中的例子 |
+| --- | --- | --- |
+| `primary` | 墨色实底、反色字 | 「从上次的地方开始」、访客的「登录」，每屏最多一个 |
+| `secondary` | `surface` 底、`border` 描边 | 「个人档案」「账户设置」 |
+
+按钮高 40px，13px 600 字重，图标 16px。悬停只改底色和描边，按下缩到 0.985。
+
+练习页的难度筛选（`DiscreteFilter`）是一个描边胶囊按钮，点开后是 14px 圆角的弹层，里面用衬线字显示当前值，下方是带刻度的滑杆：
+
+![难度筛选](assets/design-language/practice-difficulty.webp)
+
+### 6.4 横向卡片（首页项目卡、赛事卡）
+
+这是列表卡片的标准形制：描边卡面，左边图块，右边文字，整张卡片是一个链接。
+
+**首页「最近参加的项目」**
+
+![首页项目卡结构](assets/design-language/home-project-anatomy.webp)
+
+- 网格：图块 `clamp(64px, 22%, 104px)` + 文字。
+- 高度随视口高度变化：`clamp(62px, 8.5vh, 88px)`，三张平分面板高度。
+- 文字两行：衬线标题单行省略；下一行是「类型 · 状态 · 说明」，课程则是一条 3px 的章节进度条加「已完成 x / y 章」。进行中赛事的状态字用成功绿。
+- 图块：赛事是 peach 奖杯，课程是书，相邻两门课在 sage 与 lavender 之间交替。
+- 最多 3 张；一张都没有时，「没有最近参加的项目」在面板内水平垂直居中。
+
+**赛事中心列表**
+
+![赛事卡结构](assets/design-language/games-card-anatomy.webp)
+
+- 网格：海报 `clamp(112px, 18%, 208px)` + 文字 + 箭头，最小高度 128px，海报撑满卡片高度。
+- 文字三行：衬线标题加状态徽章（可换行）；简介单行省略（没填时写「赛事介绍尚未填写。」）；人数与时间，各带 15px 线性图标。
+- 尾部是 18px 右箭头，520px 以下隐藏，海报缩为 96px。
+- 有上传海报时显示图片，没有或加载失败时显示手绘图标卡：进行中 peach、即将开始 lavender、已结束 sand，图标按编号轮换。
+- 每页 10 场，分页按钮在列表下方。
+
+**两种卡片共同的状态**
+
+| 状态 | 外观 |
+| --- | --- |
+| 静止 | 1px `border` 描边、14px 圆角、`surface` 底、`overflow: hidden` |
+| 悬停（仅 `hover: hover` 设备） | 描边变为 `border-strong`，上抬 2px，加卡片投影 |
+| 键盘聚焦 | 描边变为 `border-strong`，上抬 2px |
+| 减少动效 | 不位移、不过渡 |
+
+![首页项目卡悬停](assets/design-language/home-project-hover.webp)
+
+![赛事卡悬停](assets/design-language/games-card-hover.webp)
+
+夜间主题下，卡片底色变为深灰，图标卡色底变深，徽章保持浅色：
+
+![首页项目卡夜间](assets/design-language/home-projects-dark.webp)
+
+![赛事卡夜间](assets/design-language/games-cards-dark.webp)
+
+### 6.5 网格卡片（练习题目）
+
+![练习卡结构](assets/design-language/practice-card-anatomy.webp)
+
+- 三列网格，760px 以下两列。卡片本身没有描边和底色，图块就是卡面。
+- 图块：`SpotTile`，宽高比 1.85:1，14px 圆角。图标和色调按题目方向固定（见 7.2）。
+- 图块下方一行元信息：方向、难度，完成后加「已完成」徽章。
+- 再下方是衬线标题，右侧一个 ↗ 箭头。
+- 悬停时标题加下划线（偏移 4px），不上抬、不加阴影：
+
+![练习卡悬停](assets/design-language/practice-card-hover.webp)
+
+切换到「列表」视图时改用细线列表（`HairlineList`）：上下 1px 细线，没有卡面，标题衬线，悬停时右侧箭头右移 2px。
+
+![练习列表视图](assets/design-language/practice-list-light.webp)
+
+夜间网格：
+
+![练习网格夜间](assets/design-language/practice-grid-dark.webp)
+
+### 6.6 首页面板
+
+首页下方两块是纸面卡片（`SurfaceCard`）：1px `border` 描边、14px 圆角、`surface` 底，内边距 `clamp(18px, 2vw, 24px)`。面板标题用 `SectionHeader`，衬线 20–26px，右侧可放一行弱色说明（「最近 50 周」）。
+
+**学习足迹**（`HomeFootprint`）仿 GitHub 贡献图：
+
+- 方格 11px、间距 3px、圆角 2px。每列一周（周一到周日），最后一列为本周，未到的日期隐藏。
+- 上方在每月第一个周一所在列标月份，左侧标「一、三、五」，右下是「较少 … 较多」图例。字号 10–11px，`muted` 色。
+- 显示的周数由面板宽度决定（8–52 周，`ResizeObserver` 测量），标题右侧的「最近 N 周」随之变化。
+- 整组在面板内居中。
+
+### 6.7 状态徽章
+
+`StatusBadge`：24px 高的胶囊，12px 550 字重，浅底配同色系文字。三页中用到 `success`（进行中、已完成）、`info`（即将开始）、`neutral`（已结束）。
+
+### 6.8 空状态与加载
+
+![赛事搜索无结果](assets/design-language/games-empty.webp)
+
+`DataState`：14px 圆角描边框，最小高 180px，内容居中。标题为衬线 18px，说明为 13px `muted`。空状态的图形是一个细线圆圈，加载是三个依次起伏的 6px 圆点。文案写清发生了什么、下一步做什么：
+
+| 页面 | 标题 | 说明 |
+| --- | --- | --- |
+| 赛事无结果 | 没有符合条件的赛事 | 调整关键词或状态筛选后重试。 |
+| 赛事加载失败 | 赛事加载失败 | 请稍后刷新重试。 |
+| 练习无结果 | 没有符合条件的题目 | 调整关键词或筛选条件后重试。 |
+| 练习加载失败 | 题库加载失败 | 练习题库暂时不可用，请稍后刷新。 |
+| 足迹加载失败 | 学习记录加载失败 | 数据暂时无法读取，请稍后重试。 |
+
+首页某一来源加载失败时，保留已加载的项目并单独提示，不让整块消失。
+
+## 7. 插图与图标
+
+三页只用两种图像，按篇幅选择。
+
+### 7.1 大幅图版：首页主视觉
+
+![首页主视觉](assets/design-language/home-hero-art.webp)
+
+只有首页有大幅插图（`HomeHeroArt`，放在 `EditorialPlate slot="home-hero"` 里，16:10）。它是一幅「年代拼贴」，讲「夺旗」这个名字的来历：
+
+- 左半（c. 1900）是户外夺旗游戏的场地示意图，一面红旗插在接缝旁。
+- 同一面旗跨过接缝，到右半（2026）旗面变成十六进制字节，下方终端读出 `yinyu{hello_ctf}`。
+- 下方图注条：图版编号 PL. 0 与一句英文说明。
+
+画法规则（零件在 `shared/art/print.tsx`）：
+
+- 沿接缝切成左右两个年代，同一个物体跨过接缝延续，顶角标年份，不确定的年份写 `c.`。
+- 加纸张颗粒、排线和孔版套色错位，像一本杂志里的图版。
+- 印刷色固定（`PRINT` 常量），不随日夜主题变化；外框 `EditorialPlate` 的底色和描边随主题切换，所以夜间也不会出现白块。
+- 插图里的文字只用拉丁字符，整幅图有一条中文读屏说明（「夺旗游戏的演变」）。
+- 图案 id 用 `useArtId` 生成，同一页多张插图不冲突。
+- 宽度：一屏布局时取 `min(40%, 52vh, 704px)`，靠右，不裁切。
+
+赛事中心与练习题库不放大幅插图。
+
+### 7.2 小组件：手绘图标卡 `SpotTile`
+
+| 日间 | 夜间 |
+| --- | --- |
+| ![图标卡日间](assets/design-language/spec-spot-light.webp) | ![图标卡夜间](assets/design-language/spec-spot-dark.webp) |
+
+- 低饱和色底，中间一枚手剪感的不规则十边形浅色徽章，徽章里是墨线小图标，只有一处同色系点缀填充。线条加了轻微位移滤镜，像手画的。
+- 五种色调 peach、lavender、sage、sky、sand，颜色来自 `--yn-spot-*`。夜间色底变深，徽章保持浅色。
+- 图块按容器裁切（`preserveAspectRatio="xMidYMid slice"`），横向卡片里撑满高度，练习卡里为 1.85:1。
+
+三页中的分配规则是固定的，不随机：
+
+| 位置 | 图标 | 色调 |
+| --- | --- | --- |
+| 首页项目卡 · 赛事 | 奖杯 | peach |
+| 首页项目卡 · 课程 | 书 | 相邻两张在 sage、lavender 间交替 |
+| 赛事海报占位 | 按编号在旗、奖杯、锁、终端、靶间轮换，相邻编号一定不同 | 进行中 peach，即将开始 lavender，已结束 sand |
+| 练习 · Web / Blockchain | 网络 | sage / lavender |
+| 练习 · Pwn / Hardware | 终端 | sand / sage |
+| 练习 · Reverse / PPC | 清单 | lavender / sky |
+| 练习 · Crypto | 锁 | peach |
+| 练习 · Misc / AI | 灯泡 | sand / lavender |
+| 练习 · Forensics / OSINT | 放大镜 | sky / sand |
+| 练习 · Mobile | 对话 | peach |
+| 练习 · Pentest | 靶 | peach |
+| 练习 · IR | 盾 | sage |
+
+练习分类菜单和赛事卡元信息里的小图标用 lucide 线性图标（15–17px），不用手绘图标。
+
+## 8. 动效
+
+![缓动曲线](assets/design-language/spec-motion.webp)
+
+| 动效 | 时长 | 缓动 |
+| --- | --- | --- |
+| 胶囊选中块滑动 | 240ms | `--yn-ease-emphasized` |
+| 胶囊悬停、搜索框悬停 | 160ms | ease-in-out |
+| 卡片上抬、描边与投影 | 160ms | `--yn-ease-standard` |
+| 路由进入时内容淡入（0.6 → 1） | 240ms | `--yn-ease-standard` |
+| 顶栏菜单展开（90% → 100%，淡入） | 160ms | — |
+| 难度弹层箭头旋转 | 160ms | ease |
+
+- 位移很小：卡片上抬 2px，列表箭头右移 2px，按钮按下缩到 0.985。
+- 筛选、搜索、翻页时列表直接替换，不播入场动画，也不做位置重排动画，避免每次输入都抖动。
+- 每个带过渡的组件都写了 `@media (prefers-reduced-motion: reduce)`，关闭过渡与位移；`globals.css` 另有全局兜底。
+
+## 9. 响应式
+
+### 9.1 首页的一屏布局
+
+宽度大于 1000、高度至少 560 的横屏下，首页正好一屏：
+
+- 页面高度为视口减顶栏，内容整体垂直居中。
+- 上行左右约 7:5：左边问候、每日一言和按钮，右边主视觉。
+- 下行两块面板 2:3，足迹更宽，可放下更多周。
+- 字号、按钮、卡片高度和行距都随视口高度缩放；高度在 560–680 之间时再收紧一档间距。
+
+其他尺寸纵向排列，可以滚动。
+
+### 9.2 窄屏（390px）
+
+| 首页 | 赛事中心 | 练习题库 |
+| --- | --- | --- |
+| ![首页窄屏](assets/design-language/home-mobile.webp) | ![赛事窄屏](assets/design-language/games-mobile.webp) | ![练习窄屏](assets/design-language/practice-mobile.webp) |
+
+### 9.3 断点
+
+| 断点 | 变化 |
+| --- | --- |
+| ≤1000px | 顶栏改为两行（112px）；首页取消一屏布局 |
+| ≤960px | 练习分类收进可展开的「题目分类」折叠区 |
+| ≤900px | 未设 `keepVertical` 的竖排胶囊切换转为横排 |
+| ≤760px | 练习网格改为两列 |
+| ≤720px | 首页主视觉移到问候与按钮下方，问候改用窄屏字号 |
+| ≤520px | 赛事卡海报缩为 96px、隐藏箭头；状态筛选占满宽度，字号 13px，内边距 6px |
+
+规则：页面整体不能横向滚动，只有切换条可以在自身内部横向滚动。悬停样式写在 `@media (hover: hover)` 里，触屏上不会停在悬停态。
+
+## 10. 可访问性
+
+- 每页一个 `<h1>`。赛事中心和练习题库没有可见标题，用视觉隐藏的 `<h1>`。
+- 键盘焦点统一为 2px `--yn-color-focus`。相邻选项紧挨时焦点环内收，独立控件外扩。
+- 可点击区域至少 44×44px；只有练习视图切换用 34px 小号。
+- 选中状态用 `aria-current`、`aria-pressed` 表达，样式从 ARIA 属性派生，不另设 active 类。
+- 列表用带 `aria-label` 的 `<ul>`（「赛事列表」「练习题目网格」「最近参加的项目」）。
+- 装饰图块和图标加 `aria-hidden`；足迹网格是 `role="img"`，读屏名称为「最近 N 周的学习足迹，共 M 天有记录」；章节进度条是 `role="progressbar"`。
+- 加载中的区域用 `aria-busy` 或 `role="status"`。
+- 页面最前面有「跳到主要内容」链接。
+
+## 11. 文案
+
+- 简体中文，句子短，只写结果。
+- 只写真实数据。没有的入口不显示，加载失败如实写失败。
+- 同一个数字或入口在一屏内只出现一次。
+- 时间：当年日期省略年份（`11/14 10:55 - 12/14 11:17`）；剩余时间写「剩余 13 天 4 时」。
+- 状态与说明用「 · 」连接。
+- 不写装饰性的英文眉题。英文只出现在插图里和技术名词上（Web、Pwn、Crypto）。
+
+## 12. 迁移其他页面时的清单
+
+- [ ] 去掉与顶栏重复的刊头标题和模块插图，页面从内容或筛选开始，保留隐藏 `<h1>`。
+- [ ] 选项切换改用 `SegmentedControl`，删掉页面自己的仿制样式。
+- [ ] 搜索用 `SearchInput` 胶囊样式，放在工具条最左侧。
+- [ ] 列表优先用横向卡片（6.4）；以图为主的目录用网格卡片（6.5）；信息密集时用细线列表。
+- [ ] 占位图用 `SpotTile`，按固定规则分配图标和色调。
+- [ ] 标题用衬线 400，界面文字用无衬线，计数用等宽。
+- [ ] 颜色只用语义 Token，信号橙只用于点睛。
+- [ ] 检查日夜主题，以及 390、1366、1920、2560 宽度。
+- [ ] 检查键盘焦点、减少动效。
+- [ ] 删除重复信息和英文眉题。
+- [ ] 运行 `pnpm build` 与 `git diff --check`，没跑通的检查写进任务记录。
+
+## 13. 已知问题
+
+- 赛事和练习页各写了一份 `.srOnly`，后续迁移更多页面时应提到共享层。
+- `ModulePageArt` 中赛事与练习的模块插图已没有页面使用，可以清理。
+- `--yn-font-display` 与 `--yn-font-hand` 目前只是无衬线与衬线的别名。
+- 演示后端没有个人活动接口，本地预览时学习足迹显示「学习记录加载失败」。

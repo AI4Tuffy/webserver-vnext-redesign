@@ -1,14 +1,11 @@
-import { Clock3, Users } from 'lucide-react'
-import { MotionConfig } from 'motion/react'
+import { ChevronRight, Clock3, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { PaginationBar } from '../../shared/CatalogPagination'
-import { HairlineItem, HairlineList } from '../../shared/DataView'
 import { PageShell } from '../../shared/Layout'
-import { DataState, PageHeader, StatusBadge } from '../../shared/Primitives'
+import { DataState, StatusBadge } from '../../shared/Primitives'
 import { SegmentedControl, segmentedItemClassName } from '../../shared/SegmentedControl'
 import { FilterBar, SearchInput } from '../../shared/Toolbar'
-import { EditorialPlate } from '../../shared/art/EditorialPlate'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { GamePoster } from './GamePosterArt'
 import styles from './GamesPage.module.css'
@@ -117,11 +114,7 @@ export function GamesPage() {
 
   return (
     <PageShell>
-      <PageHeader
-        placement="module"
-        title="赛事中心"
-        illustration={<EditorialPlate aspect="20/13" slot="module-games" />}
-      />
+      <h1 className={styles.srOnly}>赛事中心</h1>
 
       <FilterBar>
         <SearchInput
@@ -152,19 +145,20 @@ export function GamesPage() {
       ) : catalog.error ? (
         <DataState description="请稍后刷新重试。" title="赛事加载失败" />
       ) : visibleGames.length > 0 ? (
-        <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
-          <HairlineList aria-label="赛事列表">
-            {visibleGames.map((game) => (
-              <HairlineItem
-                key={game.id}
-                layout="position"
-                leading={
-                  <span className={styles.poster}>
-                    <GamePoster seed={game.id} src={game.poster} status={game.status} title={game.title} />
-                  </span>
-                }
-                meta={
-                  <>
+        <ul aria-label="赛事列表" className={styles.games}>
+          {visibleGames.map((game) => (
+            <li key={game.id}>
+              <Link className={styles.game} to={`/games/${game.id}`}>
+                <span className={styles.poster}>
+                  <GamePoster seed={game.id} src={game.poster} status={game.status} title={game.title} />
+                </span>
+                <div className={styles.copy}>
+                  <div className={styles.titleLine}>
+                    <h2 className={styles.title}>{game.title || `赛事 ${game.id}`}</h2>
+                    <StatusBadge tone={gameStatusTone(game.status)}>{gameStatusLabel(game.status)}</StatusBadge>
+                  </div>
+                  <span className={styles.summary}>{game.summary || '赛事介绍尚未填写。'}</span>
+                  <span className={styles.metaLine}>
                     <span className={styles.meta}>
                       <Users aria-hidden="true" size={15} />
                       {participationLabel(game.limit)}
@@ -173,20 +167,13 @@ export function GamesPage() {
                       <Clock3 aria-hidden="true" size={15} />
                       {formatGameRange(game)}
                     </span>
-                  </>
-                }
-                summary={game.summary || '赛事介绍尚未填写。'}
-                title={
-                  <div className={styles.titleLine}>
-                    <h2 className={styles.title}>{game.title || `赛事 ${game.id}`}</h2>
-                    <StatusBadge tone={gameStatusTone(game.status)}>{gameStatusLabel(game.status)}</StatusBadge>
-                  </div>
-                }
-                to={`/games/${game.id}`}
-              />
-            ))}
-          </HairlineList>
-        </MotionConfig>
+                  </span>
+                </div>
+                <ChevronRight aria-hidden="true" className={styles.arrow} size={18} />
+              </Link>
+            </li>
+          ))}
+        </ul>
       ) : (
         <DataState description="调整关键词或状态筛选后重试。" title="没有符合条件的赛事" />
       )}

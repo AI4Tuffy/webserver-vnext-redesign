@@ -1,6 +1,6 @@
 /*
  * 标准胶囊切换（取自顶栏主导航）：描边长条里放等宽选项，选中块在选项间滑动；
- * 悬停时底色加深为描边色并外扩 1px 同色描边。最多支持 15 个选项。
+ * 悬停时底色加深、外扩 1px 描边；选项间留 --segment-gap，焦点环内收，互不重叠。最多 15 个选项。
  */
 .frame {
   --segment-selection-fill: color-mix(in srgb, var(--yn-color-text) 11%, var(--yn-color-surface-muted));
@@ -8,6 +8,7 @@
   --segment-height: 44px;
   --segment-padding: clamp(12px, 1.5vw, 24px);
   --segment-font: var(--yn-font-md);
+  --segment-gap: 2px;
   display: flex;
   box-sizing: border-box;
   width: fit-content;
@@ -22,9 +23,7 @@
   scrollbar-width: none;
 }
 
-.frame::-webkit-scrollbar {
-  display: none;
-}
+.frame::-webkit-scrollbar { display: none; }
 
 .frame[data-size='sm'] {
   --segment-height: 34px;
@@ -39,6 +38,7 @@
   flex: 1 0 auto;
   grid-auto-columns: minmax(44px, 1fr);
   grid-auto-flow: column;
+  gap: var(--segment-gap);
   isolation: isolate;
 }
 
@@ -54,7 +54,7 @@
   content: '';
   opacity: 0;
   pointer-events: none;
-  transform: translateX(calc(var(--segment-index) * 100%));
+  transform: translateX(calc(var(--segment-index) * (100% + var(--segment-gap))));
   transition: transform var(--yn-motion-normal) var(--yn-ease-emphasized);
 }
 
@@ -150,7 +150,7 @@
 }
 
 .item:focus-visible {
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .item:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
@@ -162,6 +162,7 @@
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] {
+  --segment-gap: 4px;
   width: auto;
   overflow: visible;
   border-radius: 25px;
@@ -174,7 +175,7 @@
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] .rail::before {
-  transform: translateY(calc(var(--segment-index) * 100%));
+  transform: translateY(calc(var(--segment-index) * (100% + var(--segment-gap))));
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] .item {
@@ -186,6 +187,7 @@
 /* 竖排：等高行，选中块纵向滑动；900px 以下回到横排。 */
 @media (min-width: 901px) {
   .frame[data-orientation='vertical'] {
+    --segment-gap: 4px;
     width: auto;
     overflow: visible;
     border-radius: 25px;
@@ -198,7 +200,7 @@
   }
 
   .frame[data-orientation='vertical'] .rail::before {
-    transform: translateY(calc(var(--segment-index) * 100%));
+    transform: translateY(calc(var(--segment-index) * (100% + var(--segment-gap))));
   }
 
   .frame[data-orientation='vertical'] .item {

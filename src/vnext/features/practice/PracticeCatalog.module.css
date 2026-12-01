@@ -32,23 +32,6 @@
   --segment-height: 46px;
 }
 
-.view {
-  animation: open-up var(--yn-motion-fast) var(--yn-ease-standard);
-}
-
-@keyframes open-up {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .view {
-    animation: none;
-  }
-}
-
 .entries {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -101,4 +84,13 @@
 
 @media (max-width: 760px) {
   .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yn-space-3); }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
