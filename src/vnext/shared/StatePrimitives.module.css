@@ -50,6 +50,10 @@
   line-height: 1.65;
 }
 
+.dataStateAction {
+  margin-top: var(--yn-space-5);
+}
+
 .emptyMark {
   width: 24px;
   height: 24px;

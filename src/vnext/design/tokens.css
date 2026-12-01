@@ -1,6 +1,7 @@
 /*
  * YINYU Anthropic 学术 · 博物 · 工程风格语义 Token。
- * 90% 画面由暖白羊皮纸与深炭墨色构成；赤陶橙负责信号点睛，森林绿收口为语义成功态。
+ * 90% 画面由暖白羊皮纸与深炭墨色构成；赤陶橙负责信号点睛，橄榄绿（官方 #788c5d 一系）收口为语义成功态，
+ * 信息与焦点使用官方 #6a9bcc 一系；文字用色在官方值基础上加深或提亮，保证 4.5:1 对比度。
  * [data-yn-band] 是反相色带：日间主题下为深炭，夜间主题下为暖白。
  */
 :root,
@@ -18,11 +19,11 @@
   --yn-color-text-secondary: #3d3d3a;
   --yn-color-muted: #5e5d59;
   --yn-color-dim: #87867f;
-  --yn-color-brand: #2e6f4e;
-  --yn-color-brand-strong: #21543a;
-  --yn-color-brand-soft: #e3efe7;
-  --yn-color-info: #3263b8;
-  --yn-color-info-soft: #e3eaf7;
+  --yn-color-brand: #5c6e44;
+  --yn-color-brand-strong: #47572f;
+  --yn-color-brand-soft: #e9ecdf;
+  --yn-color-info: #3f6e9e;
+  --yn-color-info-soft: #e6eef6;
   --yn-color-warning: #8a5600;
   --yn-color-warning-soft: #f5e8d0;
   --yn-color-danger: #b3402a;
@@ -30,7 +31,7 @@
   --yn-color-signal: #d97757;
   --yn-color-signal-hover: #c6613f;
   --yn-color-signal-soft: #f9ebe5;
-  --yn-color-focus: #154c92;
+  --yn-color-focus: #3f6e9e;
   --yn-color-ink: #141413;
   --yn-color-on-ink: #faf9f5;
   --yn-color-hatch: rgba(20, 20, 19, 0.45);
@@ -41,13 +42,13 @@
   --yn-color-nav-active-text: #faf9f5;
   --yn-color-header: rgba(250, 249, 245, 0.92);
   --yn-color-grid: rgba(20, 20, 19, 0.045);
-  --yn-color-game-ongoing: #2f8a5b;
-  --yn-color-game-upcoming: #3263b8;
+  --yn-color-game-ongoing: #5f7148;
+  --yn-color-game-upcoming: #3f6e9e;
   --yn-color-game-ended: #3d3d3a;
   --yn-color-game-visual-text: #efe8d8;
   --yn-shadow-surface: 0 1px 0 rgba(20, 20, 19, 0.04);
   --yn-shadow-overlay: 0 24px 64px rgba(20, 20, 19, 0.16);
-  --yn-shadow-focus: 0 0 0 3px rgba(21, 76, 146, 0.18);
+  --yn-shadow-focus: 0 0 0 3px rgba(63, 110, 158, 0.2);
   --yn-art-frame-bg: #f0eee6;
   --yn-art-frame-border: #dedcd1;
   --yn-art-map-paper: color-mix(in srgb, var(--yn-art-paper) 70%, var(--yn-art-kraft));
@@ -65,10 +66,10 @@
   --yn-spot-peach-accent: #d97757;
   --yn-spot-lavender: #cbcadb;
   --yn-spot-lavender-badge: #eeeef4;
-  --yn-spot-lavender-accent: #827dbd;
+  --yn-spot-lavender-accent: #6a9bcc;
   --yn-spot-sage: #bcd1ca;
   --yn-spot-sage-badge: #e9f0ee;
-  --yn-spot-sage-accent: #629987;
+  --yn-spot-sage-accent: #788c5d;
   --yn-spot-sky: #c9d8e3;
   --yn-spot-sky-badge: #edf2f6;
   --yn-spot-sky-accent: #d97757;
@@ -92,11 +93,11 @@
   --yn-color-text-secondary: #c2c0b6;
   --yn-color-muted: #9c9a92;
   --yn-color-dim: #73726c;
-  --yn-color-brand: #8fd6a6;
-  --yn-color-brand-strong: #b4e6c4;
-  --yn-color-brand-soft: #1d3326;
-  --yn-color-info: #8fb3f0;
-  --yn-color-info-soft: #1d2a44;
+  --yn-color-brand: #a3b585;
+  --yn-color-brand-strong: #bfcca6;
+  --yn-color-brand-soft: #262b1d;
+  --yn-color-info: #8db6dd;
+  --yn-color-info-soft: #1e2a36;
   --yn-color-warning: #f0b44c;
   --yn-color-warning-soft: #3d2e14;
   --yn-color-danger: #f2937a;
@@ -104,7 +105,7 @@
   --yn-color-signal: #e08668;
   --yn-color-signal-hover: #eba086;
   --yn-color-signal-soft: #3d2720;
-  --yn-color-focus: #90c3f6;
+  --yn-color-focus: #8db6dd;
   --yn-color-ink: #faf9f5;
   --yn-color-on-ink: #141413;
   --yn-color-hatch: rgba(250, 249, 245, 0.5);
@@ -115,13 +116,13 @@
   --yn-color-nav-active-text: #141413;
   --yn-color-header: rgba(20, 20, 19, 0.92);
   --yn-color-grid: rgba(255, 255, 255, 0.035);
-  --yn-color-game-ongoing: #2f8a5b;
-  --yn-color-game-upcoming: #3263b8;
+  --yn-color-game-ongoing: #5f7148;
+  --yn-color-game-upcoming: #3f6e9e;
   --yn-color-game-ended: #2e2d2a;
   --yn-color-game-visual-text: #efe8d8;
   --yn-shadow-surface: 0 1px 0 rgba(0, 0, 0, 0.3);
   --yn-shadow-overlay: 0 28px 72px rgba(0, 0, 0, 0.42);
-  --yn-shadow-focus: 0 0 0 3px rgba(144, 195, 246, 0.24);
+  --yn-shadow-focus: 0 0 0 3px rgba(141, 182, 221, 0.24);
   --yn-art-frame-bg: #1f1e1d;
   --yn-art-frame-border: #30302e;
   --yn-art-map-paper: #3d3529;
@@ -138,10 +139,10 @@
   --yn-spot-peach-accent: #d97757;
   --yn-spot-lavender: #3f3d55;
   --yn-spot-lavender-badge: #dcdbe7;
-  --yn-spot-lavender-accent: #827dbd;
+  --yn-spot-lavender-accent: #6a9bcc;
   --yn-spot-sage: #2f4740;
   --yn-spot-sage-badge: #d6e2de;
-  --yn-spot-sage-accent: #629987;
+  --yn-spot-sage-accent: #788c5d;
   --yn-spot-sky: #34414c;
   --yn-spot-sky-badge: #d9e1e8;
   --yn-spot-sky-accent: #d97757;

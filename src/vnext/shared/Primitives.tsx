@@ -133,6 +133,7 @@ export function DataState<T>({
   loading = false,
   data,
   error,
+  action,
   children,
 }: {
   title?: string
@@ -140,6 +141,8 @@ export function DataState<T>({
   loading?: boolean
   data?: T | null
   error?: unknown
+  /** 空状态或受限状态下的下一步操作，例如登录。 */
+  action?: ReactNode
   children?: ReactNode
 }) {
   if (data) return <>{children}</>
@@ -158,6 +161,7 @@ export function DataState<T>({
       )}
       <strong className={stateStyles.dataStateTitle}>{stateTitle}</strong>
       <p className={stateStyles.dataStateDescription}>{stateDescription}</p>
+      {action ? <div className={stateStyles.dataStateAction}>{action}</div> : null}
     </div>
   )
 }

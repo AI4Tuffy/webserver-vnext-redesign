@@ -5,5 +5,6 @@
 - [独立仓库提取记录](records/2026-11-11-extraction.md)
 - [vNext 设计语言（首页、赛事中心、练习题库）](design-language.md)
 - [vNext「解题手账」视觉改版](records/2026-11-12-vnext-redesign.md)
+- [色彩、图块与练习访客态对齐](records/2026-12-01-anthropic-alignment.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

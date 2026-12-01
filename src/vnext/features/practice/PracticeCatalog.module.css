@@ -73,6 +73,15 @@
   overflow-wrap: anywhere;
 }
 
+/* 题跋：解出人数与通过率，等宽数字，弱于标题一级。 */
+.entryColophon {
+  grid-column: 1 / -1;
+  color: var(--yn-color-muted);
+  font-family: var(--yn-font-mono);
+  font-size: var(--yn-font-xs);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 .entryArrow { color: var(--yn-color-muted); }
 .entryLink:hover .entryTitle { text-decoration: underline; text-underline-offset: 4px; }
 

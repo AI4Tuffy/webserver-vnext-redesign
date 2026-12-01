@@ -1,7 +1,9 @@
 import styles from './Art.module.css'
 import { useArtId } from './artIds'
+import { LINE_SPOT_ICONS, type LineSpotName } from './lineSpotIcons'
 import { SPOT_ICONS, SpotIconName } from './spotIcons'
 
+export type { LineSpotName } from './lineSpotIcons'
 export type { SpotIconName } from './spotIcons'
 
 /*
@@ -100,6 +102,33 @@ export function SpotIcon({ palette, icon, seed = 0, size = 48 }: { palette: Spot
       </defs>
       <Badge chip cx={32} cy={32} icon={icon} id={id} r={30} seed={seed} />
     </svg>
+  )
+}
+
+/**
+ * 线描图块：没有徽章和色底，单色墨线取 currentColor，随正文色日夜切换；只有一处灰阶或排线。
+ * 笔意画在路径里，不跑滤镜，适合密集网格。尺寸由外层 CSS 控制。
+ */
+export function LineSpot({ icon, className }: { icon: LineSpotName; className?: string }) {
+  const Icon = LINE_SPOT_ICONS[icon]
+  return (
+    <svg aria-hidden="true" className={className ? `${styles.lineSpot} ${className}` : styles.lineSpot} focusable="false" viewBox="0 0 64 64">
+      <g strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.1">
+        <Icon />
+      </g>
+    </svg>
+  )
+}
+
+/**
+ * 线描图卡：沿用 SpotTile 的色底和裁切比例，去掉徽章与位移滤镜，中间一枚线描图块。
+ * 墨线取正文色，夜间随主题变浅，色底变深，不会出现亮白徽章。
+ */
+export function LineSpotTile({ palette, icon }: { palette: SpotPalette; icon: LineSpotName }) {
+  return (
+    <span className={`${styles.spot} ${styles.lineTile}`} data-palette={palette}>
+      <LineSpot className={styles.lineTileIcon} icon={icon} />
+    </span>
   )
 }
 

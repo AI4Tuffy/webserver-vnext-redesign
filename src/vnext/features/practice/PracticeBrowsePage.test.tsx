@@ -4,7 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PracticeBrowsePage } from './PracticeBrowsePage'
 
 const mocks = vi.hoisted(() => ({ page: vi.fn() }))
-vi.mock('./api/practiceApi', () => ({ useExercisePage: mocks.page }))
+vi.mock('./api/practiceApi', () => ({
+  useExercisePage: mocks.page,
+  isUnauthorized: (error: unknown) => (error as { status?: number } | null)?.status === 401,
+}))
 vi.mock('../account/useCurrentAccount', () => ({ useCurrentAccount: () => ({ isTeacher: true }) }))
 vi.mock('../../shared/useVNextPageTitle', () => ({ useVNextPageTitle: vi.fn() }))
 
@@ -57,5 +60,33 @@ describe('practice catalog pagination', () => {
     expect(screen.getByRole('button', { name: 'IR', pressed: true })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Web', pressed: false })).toBeVisible()
     expect(mocks.page).toHaveBeenLastCalledWith('Categories=IR&Difficulties=Hard', 1, 20)
+  })
+
+  it('asks guests to sign in instead of reporting a broken catalog', () => {
+    mocks.page.mockReturnValue({ data: undefined, error: Object.assign(new Error('请先登录。'), { status: 401 }), isValidating: false })
+    render(<MemoryRouter initialEntries={['/practice?category=Web']}><PracticeBrowsePage /></MemoryRouter>)
+    expect(screen.getByText('登录后查看题库')).toBeVisible()
+    expect(screen.queryByText('题库加载失败')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '登录' })).toHaveAttribute('href', '/account/login?returnUrl=%2Fpractice%3Fcategory%3DWeb')
+    expect(screen.queryByRole('searchbox', { name: '搜索题目' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the outage message for other failures', () => {
+    mocks.page.mockReturnValue({ data: undefined, error: Object.assign(new Error('boom'), { status: 503 }), isValidating: false })
+    render(<MemoryRouter><PracticeBrowsePage /></MemoryRouter>)
+    expect(screen.getByText('题库加载失败')).toBeVisible()
+  })
+
+  it('shows the solver count and pass rate under each title', () => {
+    mocks.page.mockImplementation((_filter: string, page: number, pageSize: number) => ({ data: {
+      items: [
+        { id: 1, title: 'one', category: 'Crypto', difficulty: 'Easy', tags: [], solved: false, acceptedCount: 3, submissionCount: 12 },
+        { id: 2, title: 'two', category: 'Misc', difficulty: 'Easy', tags: [], solved: false, acceptedCount: 0, submissionCount: 0 },
+      ],
+      total: 2, page, pageSize, tags: [],
+    }, isValidating: false }))
+    render(<MemoryRouter><PracticeBrowsePage /></MemoryRouter>)
+    expect(screen.getByText('3 人解出 · 通过率 25%')).toBeVisible()
+    expect(screen.getByText('暂无人解出')).toBeVisible()
   })
 })

@@ -22,6 +22,7 @@ import {
 import { Link, useLocation } from 'react-router'
 import {
   ActionButton,
+  ActionLink,
   DataState,
   FilterBar,
   HairlineItem,
@@ -35,11 +36,11 @@ import {
   StatusBadge,
   ToolbarGroup,
 } from '../../shared'
-import { SpotTile, type SpotIconName, type SpotPalette } from '../../shared/art/spot'
+import { LineSpotTile, type LineSpotName, type SpotPalette } from '../../shared/art/spot'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import styles from './PracticeCatalog.module.css'
 import { PracticeDifficultyPicker } from './PracticeDifficultyPicker'
-import type { ExerciseInfoDto } from './api/practiceApi'
+import { isUnauthorized, type ExerciseInfoDto } from './api/practiceApi'
 import { practiceDifficultyLevels, usePracticeCatalog } from './usePracticeCatalog'
 
 const categoryIcons = {
@@ -58,21 +59,31 @@ const categoryIcons = {
   OSINT: Search,
   IR: Radar,
 }
-const categoryArt: Record<string, [SpotIconName, SpotPalette]> = {
-  Web: ['network', 'sage'],
-  Pwn: ['terminal', 'sand'],
-  Reverse: ['checklist', 'lavender'],
-  Crypto: ['padlock', 'peach'],
-  Misc: ['lightbulb', 'sand'],
-  Forensics: ['magnifier', 'sky'],
-  Mobile: ['chat', 'peach'],
-  Blockchain: ['network', 'lavender'],
-  Hardware: ['terminal', 'sage'],
-  PPC: ['checklist', 'sky'],
-  AI: ['lightbulb', 'lavender'],
-  Pentest: ['target', 'peach'],
-  OSINT: ['magnifier', 'sand'],
-  IR: ['shield', 'sage'],
+/** 每个分类一枚线描图块，色调沿用原分配；14 个分类的图形互不重复。 */
+const categoryArt: Record<string, [LineSpotName, SpotPalette]> = {
+  Web: ['web', 'sage'],
+  Pwn: ['pwn', 'sand'],
+  Reverse: ['reverse', 'lavender'],
+  Crypto: ['crypto', 'peach'],
+  Misc: ['misc', 'sand'],
+  Forensics: ['forensics', 'sky'],
+  Mobile: ['mobile', 'peach'],
+  Blockchain: ['blockchain', 'lavender'],
+  Hardware: ['hardware', 'sage'],
+  PPC: ['ppc', 'sky'],
+  AI: ['ai', 'lavender'],
+  Pentest: ['pentest', 'peach'],
+  OSINT: ['osint', 'sand'],
+  IR: ['ir', 'sage'],
+}
+
+const numberFormat = new Intl.NumberFormat('zh-CN')
+
+/** 题目题跋：解出人数与通过率，均来自列表接口；没有提交时不显示比例。 */
+function exerciseColophon({ acceptedCount, submissionCount }: ExerciseInfoDto) {
+  const solvers = acceptedCount > 0 ? `${numberFormat.format(acceptedCount)} 人解出` : '暂无人解出'
+  if (!(submissionCount > 0)) return solvers
+  return `${solvers} · 通过率 ${Math.round((acceptedCount / submissionCount) * 100)}%`
 }
 
 function PracticeEntry({ exercise, grid }: { exercise: ExerciseInfoDto; grid: boolean }) {
@@ -91,31 +102,58 @@ function PracticeEntry({ exercise, grid }: { exercise: ExerciseInfoDto; grid: bo
       )}
     </span>
   )
+  const colophon = <span className={styles.entryColophon}>{exerciseColophon(exercise)}</span>
 
-  if (!grid) return <HairlineItem to={to} title={exercise.title} meta={meta} />
+  if (!grid) return <HairlineItem to={to} title={exercise.title} summary={colophon} meta={meta} />
 
   return (
     <li>
       <Link className={styles.entryLink} to={to}>
         <div className={styles.entryArt}>
-          <SpotTile icon={icon} palette={palette} seed={exercise.id} />
+          <LineSpotTile icon={icon} palette={palette} />
         </div>
         {meta}
         <h2 className={styles.entryTitle}>{exercise.title}</h2>
         <ArrowUpRight aria-hidden="true" className={styles.entryArrow} size={18} />
+        {colophon}
       </Link>
     </li>
   )
 }
 
+/** 未登录时接口返回 401：说明题库需要登录，并给出带回跳地址的登录入口。 */
+function PracticeGuest({ returnUrl }: { returnUrl: string }) {
+  return (
+    <DataState
+      action={
+        <ActionLink shape="pill" to={`/account/login?returnUrl=${encodeURIComponent(returnUrl)}`} tone="primary">
+          登录
+        </ActionLink>
+      }
+      description="练习题库对已登录账户开放。登录后可以按分类和难度挑题，解题进度会计入个人练习统计。"
+      title="登录后查看题库"
+    />
+  )
+}
+
 export function PracticeBrowsePage() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const title = pathname.endsWith('/browse') ? '题库浏览' : '自主练习'
   useVNextPageTitle(title)
   const catalog = usePracticeCatalog()
+  const guest = isUnauthorized(catalog.error)
   const exercises = catalog.data?.items
   const page = catalog.data?.page ?? catalog.pagination.page
   const pageCount = Math.ceil((catalog.data?.total ?? 0) / catalog.pagination.pageSize)
+
+  if (guest) {
+    return (
+      <PageShell>
+        <h1 className={styles.srOnly}>{title}</h1>
+        <PracticeGuest returnUrl={pathname + search} />
+      </PageShell>
+    )
+  }
 
   return (
     <PageShell>

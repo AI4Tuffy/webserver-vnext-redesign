@@ -353,13 +353,18 @@ export function createDemoApi() {
       const q = (name) => url.searchParams.get(name) ?? url.searchParams.get(name.toLowerCase())
       const page = Math.max(1, Number(q('Page') ?? 1)),
         pageSize = Math.max(1, Number(q('PageSize') ?? 20))
-      const category = q('Category'),
-        difficulty = q('Difficulty'),
-        search = q('Search')?.trim()
+      // 前端发送复数参数（Categories / Difficulties，可重复）与 Solved；演示账户没有解题记录。
+      const all = (name) => [...url.searchParams.getAll(name + 's'), ...url.searchParams.getAll(name)]
+      const categories = all('Category'),
+        difficulties = all('Difficulty'),
+        search = q('Search')?.trim(),
+        solved = q('Solved')
       const rows = practice.filter(
         (e) =>
-          (!category || e.category === category) &&
-          (!difficulty || e.difficulty === difficulty) &&
+          (!categories.length || categories.includes(e.category)) &&
+          (!difficulties.length || difficulties.includes(e.difficulty)) &&
+          (solved !== 'true' || exerciseInfo(e).solved) &&
+          (solved !== 'false' || !exerciseInfo(e).solved) &&
           (!search || e.title.includes(search) || e.tags.some((t) => t.includes(search)))
       )
       return json({
