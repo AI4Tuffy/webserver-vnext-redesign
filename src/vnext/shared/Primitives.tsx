@@ -3,7 +3,8 @@ import { ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import styles from './Primitives.module.css'
 import stateStyles from './StatePrimitives.module.css'
-import { posterIcon, posterSeed, PosterTheme, SpotPalette, SpotTile } from './art/spot'
+import { LineSpot, LineSpotTile, linePosterIcon, posterSeed, type LineSpotName, type PosterTheme, type SpotPalette } from './art/spot'
+import { coursePoster } from './art/coursePoster'
 
 /** 统一页面刊头：支持叙事大图版与紧凑工程态，eyebrow 可选（禁止机械英文装饰标签）。 */
 export function PageHeader({
@@ -131,6 +132,7 @@ export function DataState<T>({
   title,
   description,
   loading = false,
+  spot,
   data,
   error,
   action,
@@ -139,6 +141,7 @@ export function DataState<T>({
   title?: string
   description?: string
   loading?: boolean
+  spot?: LineSpotName
   data?: T | null
   error?: unknown
   /** 空状态或受限状态下的下一步操作，例如登录。 */
@@ -157,7 +160,7 @@ export function DataState<T>({
           <i className={stateStyles.loadingDot} />
         </span>
       ) : (
-        <span aria-hidden="true" className={stateStyles.emptyMark} />
+        <LineSpot className={stateStyles.stateArt} icon={spot ?? (error ? 'empty-search' : 'quiet-inbox')} />
       )}
       <strong className={stateStyles.dataStateTitle}>{stateTitle}</strong>
       <p className={stateStyles.dataStateDescription}>{stateDescription}</p>
@@ -176,36 +179,38 @@ const posterTonePalettes: Record<PosterTone, SpotPalette> = {
 
 /**
  * 海报图片；没有上传或加载失败时显示手绘图标卡（小组件样式，不是大幅插图）。
- * seed 决定图标（缺省时由 alt 推出），theme 决定图标组，tone 决定色调。
+ * 课程优先匹配学科标签，其余按编号或标题选择稳定的教具与配色。
  */
 export function PosterImage({
   src,
   alt,
   seed,
   theme = 'course',
-  tone = 'green',
+  tone,
+  tags,
 }: {
   src?: string | null
   alt: string
   seed?: number | null
   theme?: PosterTheme
   tone?: PosterTone
+  tags?: readonly string[] | null
 }) {
-  const [failed, setFailed] = useState(false)
+  const [failedSrc, setFailedSrc] = useState<string>()
 
-  if (src && !failed) {
+  if (src && src !== failedSrc) {
     return (
-      <img alt={alt} className={stateStyles.posterImage} loading="lazy" onError={() => setFailed(true)} src={src} />
+      <img alt={alt} className={stateStyles.posterImage} loading="lazy" onError={() => setFailedSrc(src)} src={src} />
     )
   }
 
+  const id = seed ?? posterSeed(alt)
+  const art = theme === 'course'
+    ? coursePoster(tags, id)
+    : { icon: linePosterIcon('game', id), palette: posterTonePalettes[tone ?? 'orange'] }
   return (
     <span className={stateStyles.posterArt}>
-      <SpotTile
-        icon={posterIcon(theme, seed ?? posterSeed(alt))}
-        palette={posterTonePalettes[tone]}
-        seed={seed ?? posterSeed(alt)}
-      />
+      <LineSpotTile {...art} />
     </span>
   )
 }

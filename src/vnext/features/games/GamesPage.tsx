@@ -143,12 +143,12 @@ export function GamesPage() {
       {catalog.isLoading ? (
         <DataState loading title="赛事加载中" />
       ) : catalog.error ? (
-        <DataState description="请稍后刷新重试。" title="赛事加载失败" />
+        <DataState error={catalog.error} description="请稍后刷新重试。" title="赛事加载失败" />
       ) : visibleGames.length > 0 ? (
         <ul aria-label="赛事列表" className={styles.games}>
           {visibleGames.map((game) => (
             <li key={game.id}>
-              <Link className={styles.game} to={`/games/${game.id}`}>
+              <Link data-spot-host className={styles.game} to={`/games/${game.id}`}>
                 <span className={styles.poster}>
                   <GamePoster seed={game.id} src={game.poster} status={game.status} title={game.title} />
                 </span>
@@ -175,7 +175,7 @@ export function GamesPage() {
           ))}
         </ul>
       ) : (
-        <DataState description="调整关键词或状态筛选后重试。" title="没有符合条件的赛事" />
+        <DataState spot="empty-search" description="调整关键词或状态筛选后重试。" title="没有符合条件的赛事" />
       )}
 
       <PaginationBar onPageChange={setPage} page={safePage} pageCount={pageCount} />

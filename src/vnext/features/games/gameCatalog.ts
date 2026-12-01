@@ -11,7 +11,7 @@ export interface GameCatalogItem extends BasicGameInfoModel {
 
 const PAGE_SIZE = 50
 
-function statusOf(game: BasicGameInfoModel, now = Date.now()): GameListStatus {
+export function gameListStatus(game: Pick<BasicGameInfoModel, 'start' | 'end'>, now = Date.now()): GameListStatus {
   if (now < game.start) return 'upcoming'
   if (now >= game.end) return 'ended'
   return 'ongoing'
@@ -42,7 +42,7 @@ export async function fetchGameCatalog(signal?: AbortSignal) {
       ...game,
       startsAt: game.start,
       endsAt: game.end,
-      status: statusOf(game),
+      status: gameListStatus(game),
     }))
     .sort(sortGames)
 }

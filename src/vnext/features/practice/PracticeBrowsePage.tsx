@@ -108,7 +108,7 @@ function PracticeEntry({ exercise, grid }: { exercise: ExerciseInfoDto; grid: bo
 
   return (
     <li>
-      <Link className={styles.entryLink} to={to}>
+      <Link data-spot-host className={styles.entryLink} to={to}>
         <div className={styles.entryArt}>
           <LineSpotTile icon={icon} palette={palette} />
         </div>
@@ -131,6 +131,7 @@ function PracticeGuest({ returnUrl }: { returnUrl: string }) {
         </ActionLink>
       }
       description="练习题库对已登录账户开放。登录后可以按分类和难度挑题，解题进度会计入个人练习统计。"
+      spot="lock-key"
       title="登录后查看题库"
     />
   )
@@ -251,12 +252,12 @@ export function PracticeBrowsePage() {
           ) : null}
           <div aria-busy={catalog.isValidating}>
             {catalog.error ? (
-              <DataState description="练习题库暂时不可用，请稍后刷新。" title="题库加载失败" />
+              <DataState error={catalog.error} description="练习题库暂时不可用，请稍后刷新。" title="题库加载失败" />
             ) : !exercises ? (
               <DataState loading title="题库加载中" />
             ) : exercises.length === 0 ? (
               <div role="status">
-                <DataState title="没有符合条件的题目" description="调整关键词或筛选条件后重试。" />
+                <DataState spot="empty-search" title="没有符合条件的题目" description="调整关键词或筛选条件后重试。" />
               </div>
             ) : catalog.view === 'list' ? (
               <HairlineList aria-label="练习题目列表" data-view="list">

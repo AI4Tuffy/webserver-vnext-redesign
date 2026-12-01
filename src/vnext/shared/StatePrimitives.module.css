@@ -54,11 +54,10 @@
   margin-top: var(--yn-space-5);
 }
 
-.emptyMark {
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--yn-color-border-strong);
-  border-radius: 50%;
+.stateArt {
+  width: 50px;
+  height: 50px;
+  color: var(--yn-color-text-secondary);
 }
 
 .loadingMark {

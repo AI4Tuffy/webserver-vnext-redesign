@@ -2,22 +2,20 @@ import { X } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useRef } from 'react'
 import { IconButton } from '../../shared/Toolbar'
-import { SpotIconName, SpotPalette, SpotTile } from '../../shared/art/spot'
+import { LineSpotName, SpotPalette, LineSpotTile } from '../../shared/art/spot'
 import styles from './GameNoticePoster.module.css'
 
 export function GameNoticePoster({
   layoutId,
   level,
   onClose,
-  seed,
   text,
   time,
   timestamp,
 }: {
   layoutId: string
-  level: { label: string; icon: SpotIconName; palette: SpotPalette }
+  level: { label: string; icon: LineSpotName; palette: SpotPalette }
   onClose: () => void
-  seed: number
   text: string
   time: number
   timestamp: string
@@ -55,7 +53,7 @@ export function GameNoticePoster({
           <X aria-hidden="true" size={18} />
         </IconButton>
         <motion.div aria-hidden="true" className={styles.tile} layoutId={`${layoutId}-tile`}>
-          <SpotTile height={200} icon={level.icon} palette={level.palette} seed={seed} width={560} />
+          <LineSpotTile icon={level.icon} palette={level.palette} />
         </motion.div>
         <motion.div
           animate={{ opacity: 1, y: 0 }}

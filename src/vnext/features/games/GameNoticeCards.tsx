@@ -3,21 +3,21 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GameNotice, NoticeType } from '@Api'
 import { acquireBodyScrollLock } from '../../shared/Interaction'
-import { SpotIconName, SpotPalette, SpotTile } from '../../shared/art/spot'
+import { LineSpotName, SpotPalette, LineSpotTile } from '../../shared/art/spot'
 import styles from './GameNoticeCards.module.css'
 import { GameNoticePoster } from './GameNoticePoster'
 import posterStyles from './GameNoticePoster.module.css'
 
 /**
- * 公告分三级，各有一枚手绘图标与一种色调：通知（喇叭）、赛题更新（铃铛）、战况（奖章）。
+ * 公告分三级，各有一枚手绘图标与一种色调：通知（信件）、赛题更新（火漆信封）、战况（奖杯）。
  * 后端只有公告类型，没有等级字段，所以按类型归级：管理员发布的普通公告为「通知」，
  * 新题目与新提示为「赛题更新」，一二三血为「战况」。
  */
 const NOTICE_LEVELS = {
-  notice: { label: '通知', icon: 'megaphone', palette: 'sky' },
-  update: { label: '赛题更新', icon: 'bell', palette: 'peach' },
-  result: { label: '战况', icon: 'medal', palette: 'sage' },
-} satisfies Record<string, { label: string; icon: SpotIconName; palette: SpotPalette }>
+  notice: { label: '通知', icon: 'quiet-inbox', palette: 'sky' },
+  update: { label: '赛题更新', icon: 'sealed-envelope', palette: 'peach' },
+  result: { label: '战况', icon: 'trophy', palette: 'sage' },
+} satisfies Record<string, { label: string; icon: LineSpotName; palette: SpotPalette }>
 
 function noticeLevel(type: NoticeType) {
   if (type === NoticeType.NewChallenge || type === NoticeType.NewHint) return NOTICE_LEVELS.update
@@ -86,7 +86,7 @@ export function GameNoticeCards({ notices }: { notices: GameNotice[] }) {
     <MotionConfig reducedMotion="user" transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
       <LayoutGroup id={groupId}>
         <ul aria-label="比赛公告" className={styles.cards} ref={list} tabIndex={-1}>
-          {notices.map((notice, index) => {
+          {notices.map((notice) => {
             const key = noticeKey(notice)
             const kind = noticeLevel(notice.type)
             return (
@@ -95,6 +95,7 @@ export function GameNoticeCards({ notices }: { notices: GameNotice[] }) {
                   <div aria-hidden="true" className={styles.placeholder} />
                 ) : (
                   <motion.button
+                    data-spot-host
                     aria-haspopup="dialog"
                     className={styles.card}
                     layoutId={key}
@@ -106,7 +107,7 @@ export function GameNoticeCards({ notices }: { notices: GameNotice[] }) {
                     type="button"
                   >
                     <motion.span aria-hidden="true" className={styles.tile} layoutId={`${key}-tile`}>
-                      <SpotTile height={76} icon={kind.icon} palette={kind.palette} seed={index + 5} width={64} />
+                      <LineSpotTile icon={kind.icon} palette={kind.palette} />
                     </motion.span>
                     <span className={styles.copy}>
                       <span className={styles.title}>{noticeText(notice.type, notice.values)}</span>
@@ -140,7 +141,6 @@ export function GameNoticeCards({ notices }: { notices: GameNotice[] }) {
                   layoutId={noticeKey(active)}
                   level={noticeLevel(active.type)}
                   onClose={() => setOpenKey(null)}
-                  seed={activeIndex + 5}
                   text={noticeText(active.type, active.values)}
                   time={active.time}
                   timestamp={noticeTime(active.time, true)}
