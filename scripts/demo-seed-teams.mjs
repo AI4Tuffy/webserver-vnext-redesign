@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { createDossierSeed, dossierMembers } from './demo-seed-dossier.mjs'
+import { clockworkCaptain, createDossierSeed, dossierMembers } from './demo-seed-dossier.mjs'
 
 const demoMember = (userName, bio, captain = false) => ({ id: randomUUID(), userName, bio, captain })
 const userMember = (profile, captain = false) => ({
@@ -75,16 +75,15 @@ export function createTeamSeeds() {
         now - 86400000
       )
     )
-    if (!upstream.length)
-      add('钟摆实验室', '每周交流采样、计时与测量误差。', [
-        demoMember('陆游标', '整理测量笔记', true),
-        userMember(profile),
-      ])
+    const clockworkTeam = upstream.length ? null : add('钟摆实验室', '每周交流采样、计时与测量误差。', [
+      { ...clockworkCaptain },
+      userMember(profile),
+    ])
     const rival = add('回声读图小组', '公开招募对数字记录与可视化有兴趣的同学。', [
       demoMember('朝露', '维护公共题单', true),
       demoMember('夕照', '收集读图练习'),
     ])
-    dossier = createDossierSeed(main, rival)
+    dossier = createDossierSeed(main, rival, clockworkTeam)
   }
 
   return async (context) => {

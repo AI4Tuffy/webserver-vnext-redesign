@@ -65,7 +65,13 @@ test('演示管理员的首页、继续入口与四人战队档案可通过同�
   assert.match(resume.route, /^\/training\/courses\/\d+\/chapters\/\d+$/)
   assert.equal((await get('/api' + resume.route)).title, resume.subtitle)
 
-  const members = (await get('/api/team')).find((team) => team.name === '墨线工作台').members
+  const teams = await get('/api/team')
+  const clockwork = teams.find((team) => team.name === '钟摆实验室')
+  const captain = clockwork.members.find((member) => member.captain)
+  const captainPath = '/api/users/' + captain.id
+  assert.equal((await get(captainPath)).publicTeam.id, clockwork.id)
+  assert.equal((await get(captainPath + '/overview?window=365d')).dimensions.length, 8)
+  const members = teams.find((team) => team.name === '墨线工作台').members
   assert.equal(members.length, 4)
   assert(members.some((member) => member.id === profile.userId))
   for (const member of members) {

@@ -158,9 +158,23 @@ function exhibition(team, rival, gameId, now) {
   return { info, scoreboard }
 }
 
-export function createDossierSeed(team, rival) {
+export const clockworkCaptain = {
+  id: 'f2aa10fd-790c-4021-8a37-1a6f4f380004',
+  userName: '陆游标',
+  bio: '整理测量笔记',
+  captain: true,
+}
+
+export function createDossierSeed(team, rival, clockworkTeam) {
   const now = Date.now()
-  const profiles = specialties.map((counts, index) => memberOverview(counts, index, now))
+  const profiles = new Map(dossierMembers.map((member, index) => [
+    member.id, { member, roster: team, facts: memberOverview(specialties[index], index, now) },
+  ]))
+  if (clockworkTeam) profiles.set(clockworkCaptain.id, {
+    member: clockworkCaptain,
+    roster: clockworkTeam,
+    facts: memberOverview([8, 6, 12, 3, 7, 2, 16, 4], 4, now),
+  })
   let pendingGame
   // Reserve an unused numeric key before advertising it, even when the catalog is paginated.
   async function reserve(read) {
@@ -178,16 +192,15 @@ export function createDossierSeed(team, rival) {
     if (method !== 'GET') return null
     const memberRoute = /^\/api\/users\/([^/]+)(?:\/(overview|activity|history))?$/.exec(url.pathname)
     if (memberRoute) {
-      const index = dossierMembers.findIndex((member) => member.id === memberRoute[1])
-      if (index < 0) return null
-      const member = dossierMembers[index],
-        facts = profiles[index]
+      const record = profiles.get(memberRoute[1])
+      if (!record) return null
+      const { member, roster, facts } = record
       if (!memberRoute[2])
         return json({
           ...member,
           role: 'Student',
           registeredAt: now - 395 * day,
-          publicTeam: team.members.some((item) => item.id === member.id) ? { id: team.id, name: team.name } : null,
+          publicTeam: roster.members.some((item) => item.id === member.id) ? { id: roster.id, name: roster.name } : null,
           taughtCourses: [],
         })
       if (memberRoute[2] === 'overview') {
