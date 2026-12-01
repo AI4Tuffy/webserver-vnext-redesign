@@ -7,13 +7,14 @@ import {
   FilterBar,
   HairlineItem,
   HairlineList,
-  PageHeader,
   PageShell,
   PaginationBar,
   SearchInput,
+  ToolbarGroup,
 } from '../../shared'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { PinnedBadge, PostMeta } from './PostMeta'
+import accessibility from '../../shared/Accessibility.module.css'
 import styles from './PostsPage.module.css'
 import { usePosts } from './postsApi'
 
@@ -73,17 +74,7 @@ export function PostsPage() {
 
   return (
     <PageShell className={styles.archive}>
-      <PageHeader
-        placement="module"
-        title="平台公告"
-        actions={
-          posts && (
-            <span aria-live="polite" className={styles.count}>
-              {keyword || pinnedOnly ? `匹配 ${filtered.length} 条 · ` : ''}共 {posts.length} 条公告
-            </span>
-          )
-        }
-      />
+      <h1 className={accessibility.srOnly}>平台公告</h1>
       <FilterBar className={styles.filters}>
         <SearchInput
           className={styles.search}
@@ -92,16 +83,23 @@ export function PostsPage() {
           placeholder="搜索标题、摘要或标签"
           value={query}
         />
-        <ActionButton
-          aria-pressed={pinnedOnly}
-          icon={<Pin aria-hidden size={15} />}
-          onClick={() => changeFilter('pinned', pinnedOnly ? '' : '1')}
-          shape="pill"
-          tone={pinnedOnly ? 'primary' : 'secondary'}
-          type="button"
-        >
-          只看置顶
-        </ActionButton>
+        <ToolbarGroup align="end">
+          {posts && (
+            <span aria-live="polite" className={styles.count}>
+              {keyword || pinnedOnly ? `匹配 ${filtered.length} 条 · ` : ''}共 {posts.length} 条公告
+            </span>
+          )}
+          <ActionButton
+            aria-pressed={pinnedOnly}
+            icon={<Pin aria-hidden size={15} />}
+            onClick={() => changeFilter('pinned', pinnedOnly ? '' : '1')}
+            shape="pill"
+            tone={pinnedOnly ? 'primary' : 'secondary'}
+            type="button"
+          >
+            只看置顶
+          </ActionButton>
+        </ToolbarGroup>
       </FilterBar>
       {!posts && !error ? (
         <DataState description="正在读取公告目录。" loading title="公告加载中" />
@@ -126,8 +124,9 @@ export function PostsPage() {
         </HairlineList>
       ) : (
         <DataState
-          description={query || pinnedOnly ? '调整关键词或置顶筛选后重试。' : '平台发布的公告将显示在这里。'}
-          title={query || pinnedOnly ? '没有符合条件的公告' : '暂无公告'}
+          spot={keyword || pinnedOnly ? 'empty-search' : 'quiet-inbox'}
+          description={keyword || pinnedOnly ? '调整关键词或置顶筛选后重试。' : '平台发布的公告将显示在这里。'}
+          title={keyword || pinnedOnly ? '没有符合条件的公告' : '暂无公告'}
         />
       )}
       <PaginationBar label="公告分页" onPageChange={changePage} page={page} pageCount={pageCount} quiet />

@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router'
 import type { TrainingCourseModel } from '@Api'
-import { ActionLink, PosterImage, SurfaceCard } from '../../../shared'
+import { PosterImage, SurfaceCard } from '../../../shared'
 import { useTrainingCourseDetail } from '../api/trainingLearnerApi'
 import { chapterReadingChoice, courseProgress } from '../training'
 import styles from './TrainingResumeBanner.module.css'
@@ -17,10 +18,11 @@ export function TrainingResumeBanner({
   const { chapters, next: chapter, knowsChapterHistory } = chapterReadingChoice(record, lastChapterId)
   if ((!chapter && (detail || error)) || (detail && !detail.canLearn)) return null
   const { completed, total } = courseProgress(record)
-  return (
-    <SurfaceCard aria-label="继续上次学习" className={styles.banner} padding="none">
+  const actionLabel = knowsChapterHistory ? '继续学习' : '从首章读起'
+  const content = (
+    <>
       <div className={styles.cover}>
-        <PosterImage alt="" seed={course.id} src={record.coverUrl} />
+        <PosterImage alt="" seed={course.id} src={record.coverUrl} tags={record.tags ?? course.tags} />
       </div>
       <div className={styles.content}>
         <span className={styles.kicker}>继续上次学习</span>
@@ -32,9 +34,9 @@ export function TrainingResumeBanner({
             </h3>
             {chapter.summary && <p className={styles.summary}>{chapter.summary}</p>}
             <div className={styles.action}>
-              <ActionLink shape="pill" tone="primary" to={`/training/courses/${course.id}/chapters/${chapter.id}`}>
-                {knowsChapterHistory ? '继续学习' : '从首章读起'} <ArrowRight aria-hidden size={16} />
-              </ActionLink>
+              <span className={styles.cta} data-shape="pill">
+                {actionLabel} <ArrowRight aria-hidden size={16} />
+              </span>
               <span className={styles.progress}>
                 已完成 {completed} / {total} 章
               </span>
@@ -46,6 +48,22 @@ export function TrainingResumeBanner({
           </span>
         )}
       </div>
+    </>
+  )
+  return (
+    <SurfaceCard aria-label="继续上次学习" padding="none">
+      {chapter ? (
+        <Link
+          aria-label={actionLabel}
+          className={styles.banner}
+          data-spot-host
+          to={`/training/courses/${course.id}/chapters/${chapter.id}`}
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className={styles.banner}>{content}</div>
+      )}
     </SurfaceCard>
   )
 }

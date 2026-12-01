@@ -14,13 +14,13 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
     .map((tag) => `#${tag}`)
     .join('  ')
   return (
-    <Link className={styles.card} to={`/training/courses/${course.id}`}>
+    <Link data-spot-host className={styles.card} to={`/training/courses/${course.id}`}>
       <div className={styles.cover}>
-        <PosterImage alt="" seed={course.id} src={course.coverUrl} />
+        <PosterImage alt="" seed={course.id} src={course.coverUrl} tags={course.tags} />
       </div>
       <div className={styles.copy}>
         {tags && <span className={styles.tags}>{tags}</span>}
-        <h3 className={styles.title}>{course.title || `课程 ${course.id}`}</h3>
+        <h2 className={styles.title}>{course.title || `课程 ${course.id}`}</h2>
         {course.summary && <p className={styles.summary}>{course.summary}</p>}
         <div className={styles.footer}>
           <span>{[teacher, `${total} 章`].filter(Boolean).join(' · ')}</span>

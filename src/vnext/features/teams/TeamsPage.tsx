@@ -1,9 +1,10 @@
-import { ActionButton, DataState, InlineFeedback, PageHeader, PageShell, SurfaceCard } from '../../shared'
+import { ActionButton, DataState, InlineFeedback, PageShell, SurfaceCard } from '../../shared'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { TeamConfirmationDialog } from './TeamConfirmationDialog'
 import { TeamDetail } from './TeamDetail'
 import { TeamDialogs } from './TeamDialogs'
 import { TeamEntry } from './TeamEntry'
+import accessibility from '../../shared/Accessibility.module.css'
 import styles from './TeamsPage.module.css'
 import { useTeamWorkspaceController } from './useTeamWorkspaceController'
 
@@ -21,7 +22,7 @@ export function TeamsPage() {
         <TeamDetail controller={c} team={selectedTeam} />
       ) : (
         <>
-          <PageHeader title="战队协作" placement="module" />
+          <h1 className={accessibility.srOnly}>战队协作</h1>
           {welcome ? (
             <TeamEntry onAction={account.isAuthenticated ? c.setEntryAction : undefined} />
           ) : (

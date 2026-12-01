@@ -88,7 +88,7 @@ export function CourseFrontispiece({
               alt={`${title}封面`}
               src={course.coverUrl}
               seed={course.id}
-              tone="blue"
+              tags={course.tags}
             />
           </div>
         )}

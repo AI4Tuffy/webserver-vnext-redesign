@@ -72,7 +72,7 @@ export function TeamRequestsPanel({
           ))}
         </HairlineList>
       ) : (
-        <DataState title="暂无待处理申请" description="新的入队申请会显示在这里。" />
+        <DataState spot="quiet-inbox" title="暂无待处理申请" description="新的入队申请会显示在这里。" />
       )}
     </div>
   )

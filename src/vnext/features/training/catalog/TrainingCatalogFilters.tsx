@@ -1,5 +1,5 @@
 import { SlidersHorizontal } from 'lucide-react'
-import { useSyncExternalStore } from 'react'
+import { type ReactNode, useSyncExternalStore } from 'react'
 import { FilterBar, SearchInput, SegmentedControl, segmentedItemClassName, PopoverSelect } from '../../../shared'
 import { ToolbarDisclosure } from '../../../shared/ToolbarDisclosure'
 import type { TrainingScope } from '../training'
@@ -14,6 +14,7 @@ function subscribeCompact(onChange: () => void) {
 }
 
 export function TrainingCatalogFilters({
+  children,
   scope,
   scopes,
   tag,
@@ -21,6 +22,7 @@ export function TrainingCatalogFilters({
   query,
   onChange,
 }: {
+  children: ReactNode
   scope: TrainingScope
   scopes: Array<{ id: TrainingScope; label: string }>
   tag: string
@@ -76,6 +78,7 @@ export function TrainingCatalogFilters({
       ) : (
         filters
       )}
+      <div className={styles.actions}>{children}</div>
     </FilterBar>
   )
 }

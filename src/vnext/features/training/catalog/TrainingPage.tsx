@@ -6,11 +6,8 @@ import {
   ActionButton,
   ActionLink,
   DataState,
-  EditorialPlate,
   InlineFeedback,
-  PageHeader,
   PageShell,
-  SectionHeader,
 } from '../../../shared'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { useCurrentAccount } from '../../account/useCurrentAccount'
@@ -19,6 +16,7 @@ import { readPosition } from '../readingPosition'
 import { courseProgress, matchesScope, trainingScopes } from '../training'
 import { TrainingCatalogFilters } from './TrainingCatalogFilters'
 import { TrainingCourseCard } from './TrainingCourseCard'
+import accessibility from '../../../shared/Accessibility.module.css'
 import styles from './TrainingPage.module.css'
 import { TrainingResumeBanner } from './TrainingResumeBanner'
 
@@ -107,38 +105,8 @@ export function TrainingPage() {
   }
 
   return (
-    <PageShell className={styles.page}>
-      <PageHeader
-        placement="module"
-        title="培训"
-        description="循序渐进的实验课程、理论测验与靶场实操训练。"
-        illustration={data && !learning ? <EditorialPlate aspect="20/13" slot="module-training" /> : undefined}
-        actions={
-          (isTeacher || overview.data) && (
-            <>
-              {overview.data && (
-                <ActionButton
-                  shape="pill"
-                  icon={<CalendarCheck size={16} />}
-                  loadingLabel="签到中"
-                  disabled={overview.data.checkedInToday}
-                  onClick={checkIn}
-                >
-                  {overview.data.checkedInToday
-                    ? `今日已签 · 连续 ${overview.data.currentCheckInStreak ?? 0} 天`
-                    : '今日签到'}
-                </ActionButton>
-              )}
-              {isTeacher && (
-                <ActionLink icon={<Plus size={16} />} shape="pill" to="/training/courses/new">
-                  新建课程
-                </ActionLink>
-              )}
-            </>
-          )
-        }
-      />
-      {checkInFailed && <InlineFeedback tone="danger">签到失败，请稍后重试。</InlineFeedback>}
+    <PageShell>
+      <h1 className={accessibility.srOnly}>培训</h1>
       {learning && (
         <TrainingResumeBanner
           key={learning.course.id}
@@ -147,19 +115,35 @@ export function TrainingPage() {
         />
       )}
       <section aria-label="课程画册">
-        <SectionHeader
-          title="所有课程"
-          actions={
-            data && (
-              <span aria-live="polite" className={styles.count}>
-                {visible.length} 门课程
-              </span>
-            )
-          }
-        />
-        <TrainingCatalogFilters query={query} scope={scope} scopes={scopes} tag={tag} tags={tags} onChange={filter} />
+        <TrainingCatalogFilters query={query} scope={scope} scopes={scopes} tag={tag} tags={tags} onChange={filter}>
+          {data && (
+            <span aria-live="polite" className={styles.count}>
+              {visible.length} 门课程
+            </span>
+          )}
+          {isAuthenticated && overview.data && (
+            <ActionButton
+              shape="pill"
+              size="sm"
+              icon={<CalendarCheck aria-hidden size={16} />}
+              loadingLabel="签到中"
+              disabled={overview.data.checkedInToday}
+              onClick={checkIn}
+            >
+              {overview.data.checkedInToday
+                ? `今日已签 · 连续 ${overview.data.currentCheckInStreak ?? 0} 天`
+                : '今日签到'}
+            </ActionButton>
+          )}
+          {isTeacher && (
+            <ActionLink icon={<Plus aria-hidden size={16} />} shape="pill" size="sm" to="/training/courses/new">
+              新建课程
+            </ActionLink>
+          )}
+        </TrainingCatalogFilters>
+        {checkInFailed && <InlineFeedback tone="danger">签到失败，请稍后重试。</InlineFeedback>}
         {error ? (
-          <DataState description="请稍后刷新重试。" title="课程加载失败" />
+          <DataState description="请稍后刷新重试。" error={error} title="课程加载失败" />
         ) : !data ? (
           <DataState loading title="课程加载中" />
         ) : visible.length ? (
@@ -170,6 +154,7 @@ export function TrainingPage() {
           </div>
         ) : (
           <DataState
+            spot={courses.length ? 'empty-search' : 'quiet-inbox'}
             description={courses.length ? '调整搜索、范围或标签后重试。' : '课程发布后会显示在这里。'}
             title={courses.length ? '没有符合条件的课程' : '暂无课程'}
           />

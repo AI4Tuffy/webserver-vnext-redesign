@@ -1,18 +1,18 @@
-.page {
-  --yn-page-illustration-width: clamp(180px, 20vw, 260px);
-}
-
 .toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  justify-content: stretch;
   gap: var(--yn-space-3);
-  margin-block: var(--yn-space-4) var(--yn-space-6);
+  margin-bottom: var(--yn-space-6);
 }
 
-.search { width: 100%; max-width: 25rem; }
+.search { min-width: min(16rem, 100%); max-width: 25rem; }
 
-.filters { display: flex; align-items: center; gap: var(--yn-space-3); }
+.filters,
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--yn-space-2);
+}
+.actions { margin-left: auto; }
 
 .grid {
   display: grid;
@@ -20,7 +20,7 @@
   gap: clamp(32px, 4vw, 56px) clamp(20px, 2.5vw, 36px);
 }
 
-.count { color: var(--yn-color-muted); font-size: var(--yn-font-sm); }
+.count { color: var(--yn-color-muted); font-size: var(--yn-font-sm); white-space: nowrap; }
 
 @media (max-width: 1000px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -28,6 +28,7 @@
 
 @media (max-width: 740px) {
   .search { max-width: none; }
+  .actions { flex-basis: 100%; margin-left: 0; }
   .filters { flex-direction: column; align-items: flex-start; padding: var(--yn-space-2); }
 }
 

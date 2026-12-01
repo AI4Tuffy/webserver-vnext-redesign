@@ -28,10 +28,10 @@ export function TeamDetailHeader({
 
   return (
     <div className={styles.masthead}>
+      <TeamAvatar large team={team} />
       <PageHeader
-        title={team.name || `战队 ${team.id}`}
         border={false}
-        placement="module"
+        title={team.name || `战队 ${team.id}`}
         titleAccessory={
           choices.length > 1 && (
             <PopoverSelect
@@ -43,89 +43,86 @@ export function TeamDetailHeader({
             />
           )
         }
-        actions={
+        description={
           <>
-            {c.isCaptain && (
-              <>
-                <ActionButton
-                  icon={<UserPlus size={15} />}
-                  shape="pill"
-                  size="sm"
-                  tone="primary"
-                  onClick={() => c.setTab('invite')}
-                >
-                  邀请队员
-                </ActionButton>
-                <ActionButton
-                  icon={<ClipboardCheck size={15} />}
-                  shape="pill"
-                  size="sm"
-                  onClick={() => c.setTab('requests')}
-                >
-                  入队申请{c.pendingRequestCount != null && ` (${c.pendingRequestCount})`}
-                </ActionButton>
-                <ActionButton
-                  icon={<Settings2 size={15} />}
-                  shape="pill"
-                  size="sm"
-                  onClick={() => c.setTab('settings')}
-                >
-                  战队设置
-                </ActionButton>
-              </>
+            {team.bio?.trim() ? (
+              <span className={styles.manifesto}>{team.bio}</span>
+            ) : (
+              c.isCaptain && (
+                <button className={styles.write} onClick={() => c.setTab('settings')} type="button">
+                  写下战队宣言 →
+                </button>
+              )
             )}
-            <ActionMenu
-              label="创建 / 加入新队"
-              triggerContent={
-                <>
-                  <Plus size={15} />
-                  创建 / 加入新队
-                </>
-              }
-              items={[
-                { label: '创建战队', icon: <Plus size={15} />, onSelect: () => c.setEntryAction('create') },
-                { label: '搜索公开战队', icon: <Search size={15} />, onSelect: () => c.setEntryAction('search') },
-                { label: '邀请码加入', icon: <Ticket size={15} />, onSelect: () => c.setEntryAction('code') },
-              ]}
-            />
-            {c.isMember && !c.isCaptain && (
-              <ActionMenu
-                label="成员操作"
-                items={[
-                  {
-                    label: '退出战队',
-                    danger: true,
-                    icon: <LogOut size={15} />,
-                    onSelect: () => c.setConfirmation({ kind: 'leave' }),
-                  },
-                ]}
-              />
-            )}
+            <span className={styles.caption}>
+              {stats.join(' · ')}
+              {team.locked && (
+                <span className={styles.lock}>
+                  <LockKeyhole size={13} aria-hidden />
+                  已锁定
+                </span>
+              )}
+            </span>
           </>
         }
       />
-      <div className={styles.signature}>
-        <TeamAvatar large team={team} />
-        <div className={styles.statement}>
-          {team.bio?.trim() ? (
-            <blockquote className={styles.manifesto}>{team.bio}</blockquote>
-          ) : (
-            c.isCaptain && (
-              <button className={styles.write} onClick={() => c.setTab('settings')} type="button">
-                写下战队宣言 →
-              </button>
-            )
-          )}
-          <p className={styles.caption}>
-            {stats.join(' · ')}
-            {team.locked && (
-              <span className={styles.lock}>
-                <LockKeyhole size={13} aria-hidden />
-                已锁定
-              </span>
-            )}
-          </p>
-        </div>
+      <div className={styles.actions}>
+        {c.isCaptain && (
+          <>
+            <ActionButton
+              icon={<UserPlus size={15} />}
+              shape="pill"
+              size="sm"
+              tone="primary"
+              onClick={() => c.setTab('invite')}
+            >
+              邀请队员
+            </ActionButton>
+            <ActionButton
+              icon={<ClipboardCheck size={15} />}
+              shape="pill"
+              size="sm"
+              onClick={() => c.setTab('requests')}
+            >
+              入队申请{c.pendingRequestCount != null && ` (${c.pendingRequestCount})`}
+            </ActionButton>
+            <ActionButton
+              icon={<Settings2 size={15} />}
+              shape="pill"
+              size="sm"
+              onClick={() => c.setTab('settings')}
+            >
+              战队设置
+            </ActionButton>
+          </>
+        )}
+        <ActionMenu
+          label="创建 / 加入新队"
+          triggerContent={
+            <>
+              <Plus size={15} />
+              创建 / 加入新队
+            </>
+          }
+          items={[
+            { label: '创建战队', icon: <Plus size={15} />, onSelect: () => c.setEntryAction('create') },
+            { label: '搜索公开战队', icon: <Search size={15} />, onSelect: () => c.setEntryAction('search') },
+            { label: '邀请码加入', icon: <Ticket size={15} />, onSelect: () => c.setEntryAction('code') },
+          ]}
+        />
+        {c.isMember && !c.isCaptain && (
+          <ActionMenu
+            label="成员操作"
+            items={[
+              {
+                label: '退出战队',
+                danger: true,
+                icon: <LogOut size={15} />,
+                onSelect: () => c.setConfirmation({ kind: 'leave' }),
+              },
+            ]}
+          />
+        )}
       </div>
     </div>
   )

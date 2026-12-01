@@ -263,7 +263,7 @@ export function TrainingCourseEditorPage() {
         <EditorSection description="课程海报统一使用 16:9，建议上传 WebP、PNG 或 JPEG。" title="课程海报">
           <div className={styles.coverGrid}>
             <div className={styles.coverPreview}>
-              <PosterImage alt="课程海报预览" seed={course?.id} src={course?.coverUrl} tone="blue" />
+              <PosterImage alt="课程海报预览" seed={course?.id} src={course?.coverUrl} tags={course?.tags} />
             </div>
             <div className={styles.stack}>
               <FileField
