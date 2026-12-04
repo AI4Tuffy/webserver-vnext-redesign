@@ -5,28 +5,39 @@ import { SchematicPlate, type SchematicKind } from './art/SchematicPlate'
 import { coursePoster } from './art/coursePoster'
 
 describe('editorial placeholders', () => {
-  it('renders the units and reference marks of all eight original schematics on separate grids', () => {
+  it('prints eight full-bleed covers with subject-specific marks and instance-local textures', () => {
     const diagrams: Array<[SchematicKind, string[]]> = [
-      ['residues', ['mod 7', '0 → 3 → 6']],
-      ['requests', ['GET /index', '200 OK', '401']],
-      ['bytes', ['0x00', '89', 'PNG signature · 8 B']],
+      ['residues', ['mod 7', 'x ↦ x + 3', '30°']],
+      ['requests', ['GET', '200 OK', 'client ⇄ server']],
+      ['bytes', ['0x00', '89 50', 'PNG · 8 B']],
       ['timeline', ['UTC', 'UTC+8']],
       ['topology', ['subnet A', '3 hops']],
-      ['circuit', ['A', 'B', 'Q']],
+      ['circuit', ['A ∧ B', 'pin 01']],
       ['bracket', ['R1', 'R2', 'final']],
       ['scorecurve', ['pts', '200', '6 h']],
     ]
-    const { container } = render(<>{diagrams.map(([kind]) => <SchematicPlate kind={kind} key={kind} />)}</>)
-    const grids = new Set<string>()
-    for (const [kind, marks] of diagrams) {
-      const plate = container.querySelector(`[data-schematic-plate="${kind}"]`)
-      const grid = plate?.querySelector('pattern')
-      expect(grid).toHaveAttribute('width', '10')
-      expect(grid).toHaveAttribute('height', '10')
-      grids.add(grid!.id)
-      for (const mark of marks) expect(plate).toHaveTextContent(mark)
+    // A recent project and its catalogue card can show the same cover together.
+    const copies = [...diagrams, diagrams[0]]
+    const { container } = render(<>{copies.map(([kind], i) => <SchematicPlate key={i} kind={kind} />)}</>)
+    const plates = container.querySelectorAll('[data-schematic-plate]')
+    expect(plates).toHaveLength(copies.length)
+    const ids = new Set<string>()
+    for (const [i, plate] of plates.entries()) {
+      expect(plate).toHaveAttribute('preserveAspectRatio', 'xMidYMid slice')
+      expect(plate).toHaveAttribute('aria-hidden', 'true')
+      for (const mark of copies[i][1]) expect(plate).toHaveTextContent(mark)
+      for (const node of plate.querySelectorAll('[id]')) {
+        expect(ids.has(node.id)).toBe(false)
+        ids.add(node.id)
+      }
+      const textures = Array.from(plate.querySelectorAll('[fill]'), node => node.getAttribute('fill')!)
+        .filter(fill => fill.startsWith('url(#'))
+      expect(textures.length).toBeGreaterThan(0)
+      for (const fill of textures) {
+        const id = fill.slice(5, -1)
+        expect(plate.querySelector(`pattern[id="${id}"]`)).not.toBeNull()
+      }
     }
-    expect(grids.size).toBe(8)
   })
 
   it('uses the first recognised tag, then the course title, then a stable rotation', () => {

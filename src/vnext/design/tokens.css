@@ -50,7 +50,7 @@
   --yn-shadow-overlay: 0 24px 64px rgba(20, 20, 19, 0.16);
   --yn-shadow-focus: 0 0 0 3px rgba(63, 110, 158, 0.2);
   --yn-art-frame-bg: #f0eee6;
-  --yn-art-schematic-paper: color-mix(in srgb, var(--yn-spot-sand) 53%, var(--yn-color-canvas));
+  --yn-art-schematic-paper: #f2ede0;
   --yn-art-frame-border: #dedcd1;
   --yn-art-map-paper: color-mix(in srgb, var(--yn-art-paper) 70%, var(--yn-art-kraft));
   --yn-art-map-cover: color-mix(in srgb, var(--yn-art-kraft) 78%, #6e573e);
@@ -125,7 +125,7 @@
   --yn-shadow-overlay: 0 28px 72px rgba(0, 0, 0, 0.42);
   --yn-shadow-focus: 0 0 0 3px rgba(141, 182, 221, 0.24);
   --yn-art-frame-bg: #1f1e1d;
-  --yn-art-schematic-paper: color-mix(in srgb, var(--yn-spot-sky) 44%, var(--yn-color-surface));
+  --yn-art-schematic-paper: #e8e3d8;
   --yn-art-frame-border: #30302e;
   --yn-art-map-paper: #3d3529;
   --yn-art-map-cover: #29231d;
@@ -170,6 +170,17 @@
   --yn-art-red: #d3472c;
   --yn-art-term-green: #8fd6a6;
   --yn-art-term-red: #f2937a;
+  /* 课程和赛事图版的固定套印色，夜间仅轻压最亮纸色。 */
+  --yn-art-plate-amber: #f2d479;
+  --yn-art-plate-forest: #5b9a68;
+  --yn-art-plate-stone: #e5dfd7;
+  --yn-art-plate-kraft: #d6bfa3;
+  --yn-art-plate-blue: #6b9ac4;
+  --yn-art-plate-mint: #bfd3ce;
+  --yn-art-plate-slate: #354344;
+  --yn-art-plate-prussian: #213e51;
+  --yn-art-plate-clay: #bf765a;
+  --yn-art-plate-apricot: #efd6b3;
   /* Anthropic 矿物辅色板 */
   --yn-mineral-oat: #e3dacc;
   --yn-mineral-clay: #d97757;

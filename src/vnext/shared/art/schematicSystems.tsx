@@ -1,99 +1,79 @@
+import { press, texture } from './schematicPrint'
 import styles from './SchematicPlate.module.css'
 
-/** 子网内两条支路并列，中继后的实线给出四个节点、三跳的示例。 */
-export function Topology() {
-  const stops = [[48, 93], [98, 61], [164, 86], [229, 58]] as const
-  return (
-    <>
-      <path className={styles.construction} d="M31 42h95v102H31zM150 38h99v105h-99z" />
-      <path d="M48 93l48 31 68-38 64 33M98 61l-2 63" />
-      <path className={styles.accent} d="M48 93l50-32 66 25 65-28" />
-      <path className={styles.guide} d="m92 121 4 3 0-5m125-2 7 2-2-6" />
-      <text className={styles.micro} x="32" y="33">subnet A</text>
-      <text className={styles.micro} x="150" y="30">subnet B</text>
-      <text className={styles.label} x="31" y="164">A → B</text>
-      <text className={styles.micro} x="249" y="162" textAnchor="end">3 hops</text>
-      <circle className={styles.node} cx="96" cy="124" r="4" />
-      <circle className={styles.node} cx="228" cy="119" r="4" />
-      {stops.map(([x, y], i) => (
-        <g key={x}>
-          <circle className={i === 2 ? styles.wash : styles.node} cx={x} cy={y} r={i === 2 ? 7 : 4.5} />
-          <text className={styles.micro} x={x + 4} y={y - 10}>{i}</text>
-        </g>
-      ))}
-    </>
-  )
-}
+const firstRound = [21, 61, 101, 141, 181, 221, 261, 301]
+const secondRound = [41, 121, 201, 281]
+const thirdRound = [81, 241]
 
-/** AND 门的三个信号轨，输出高电平只在 A 与 B 同为高电平时出现。 */
-export function Circuit() {
+export function Bracket({ id, seed }: { id: string; seed: number }) {
+  const entrant = Math.abs(Math.trunc(seed)) % firstRound.length
+  const selected = `M-10 ${firstRound[entrant]}H75V${secondRound[Math.floor(entrant / 2)]}H171V${thirdRound[Math.floor(entrant / 4)]}H249V161H346`
   return (
     <>
-      <text className={styles.label} x="36" y="44">A</text>
-      <text className={styles.label} x="36" y="66">B</text>
-      <path d="M51 41h48v5h25m-73 17h48v-5h25m0-20h13a14 14 0 0 1 0 28h-13zM151 52h64" />
-      <circle className={styles.node} cx="218" cy="52" r="3" />
-      <text className={styles.label} x="230" y="55">Q</text>
-      <path className={styles.construction} d="M78 84v73m33-73v73m33-73v73m33-73v73m33-73v73" />
-      <text className={styles.micro} x="42" y="99">A</text>
-      <text className={styles.micro} x="42" y="124">B</text>
-      <text className={styles.micro} x="42" y="149">Q</text>
-      <path d="M59 98h19V87h66v11h95m-180 25h52v-11h66v11h62" />
-      <rect className={styles.wash} x="111" y="133" width="33" height="18" rx="1" />
-      <path className={styles.accent} d="M59 148h52v-11h33v11h95" />
-    </>
-  )
-}
-
-/** 同一对阵模板可从四名入围者中选出一条示意晋级路径。 */
-export function Bracket({ seed }: { seed: number }) {
-  const entrant = Math.abs(Math.trunc(seed)) % 4
-  const first = [39, 66, 111, 138][entrant]
-  const second = entrant < 2 ? 52 : 125
-  return (
-    <>
-      <text className={styles.micro} x="31" y="22">R1</text>
-      <text className={styles.micro} x="109" y="22">R2</text>
-      <text className={styles.micro} x="211" y="22">final</text>
-      <path className={styles.construction} d="M20 27h235M220 34v121" />
-      <path d="M40 39h49v27H40m49-14h65v73H89m-49-14h49v27H40m114-50h65" />
-      <g className={styles.accent}>
-        <path d={`M40 ${first}H89V${second}h65v${88 - second}h65`} />
-        <path className={styles.wash} d="M220 87V59l18 5-18 8" />
+      <rect width="400" height="320" fill={press.prussian} />
+      <rect x="308" width="92" height="320" fill={press.paper} />
+      <rect x="308" width="92" height="320" fill={texture(id, 'dots')} />
+      <g stroke={press.ink} fill="none">
+        <path d="M376 0V320" />
+        <path d={Array.from({ length: 64 }, (_, i) => `M376 ${i * 5}h${i % 4 === 0 ? 11 : 4}`).join('')} strokeWidth=".8" />
       </g>
-      {[39, 66, 111, 138].map((y, i) => (
-        <g key={y}>
-          <circle className={i === entrant ? styles.wash : styles.node} cx="40" cy={y} r="3.8" />
-          <text className={styles.micro} x="29" y={y + 2.5} textAnchor="end">{'ABCD'[i]}</text>
-        </g>
-      ))}
-      <circle className={styles.node} cx="89" cy={second} r="3.3" />
-      <circle className={styles.node} cx="154" cy="88" r="3.3" />
-      <circle className={styles.wash} cx="220" cy="88" r="4" />
-      <path className={styles.guide} d="M40 155h177m-177-2v4m49-4v4m65-4v4m66-4v4" />
+      <g stroke={press.paper} fill="none">
+        {[75, 171, 249].map(x => <path key={x} d={`M${x} 0V320`} opacity=".32" strokeWidth=".75" strokeDasharray="3 4" />)}
+        {[0, 1, 2, 3].map(pair => (
+          <path key={pair} d={`M-10 ${firstRound[pair * 2]}H75v40H-10M75 ${secondRound[pair]}H171`} strokeWidth="1.3" />
+        ))}
+        <path d="M171 41v80m0 80v80M171 81H249V241H171" strokeWidth="1.6" />
+        <path d="M249 161H346" strokeWidth="1.6" />
+      </g>
+      <path d={selected} fill="none" stroke={press.amber} strokeWidth="4" strokeLinejoin="round" />
+      <path d="M308 161H406" stroke={press.ink} strokeWidth="2" />
+      {secondRound.map(y => <circle key={y} cx="75" cy={y} r="3.1" stroke={press.paper} fill={press.prussian} />)}
+      {thirdRound.map(y => <circle key={y} cx="171" cy={y} r="4.2" stroke={press.paper} fill={press.prussian} />)}
+      <circle cx="249" cy="161" r="5.6" stroke={press.amber} strokeWidth="1.8" fill={press.prussian} />
+      <g transform="translate(345 161)" stroke={press.ink} fill={press.paper}>
+        <circle r="12" />
+        <circle r="8" fill={texture(id, 'hatch')} />
+        <circle r="3" fill={press.ink} />
+      </g>
+      <g color={press.paper}>
+        <text x="85" y="21" className={styles.finePrint}>R1</text>
+        <text x="180" y="61" className={styles.finePrint}>R2</text>
+      </g>
+      <text x="331" y="188" className={styles.legend}>final</text>
     </>
   )
 }
 
-export function Scorecurve() {
+const upperSteps = 'M-8 294H32V270H70V245H125V211H181V154H223V130H270V84H324V59H367V30H409'
+const middleSteps = 'M-8 299H55V285H99V252H160V215H204V184H262V150H307V123H358V103H413'
+
+export function Scorecurve({ id }: { id: string }) {
   return (
     <>
-      <path className={styles.construction} d="M48 50h192M48 92h192" />
-      <path d="M48 34v100h195" />
-      <text className={styles.micro} x="48" y="25">pts</text>
-      <text className={styles.micro} x="38" y="52" textAnchor="end">200</text>
-      <text className={styles.micro} x="38" y="94" textAnchor="end">100</text>
-      <text className={styles.micro} x="38" y="136" textAnchor="end">0</text>
-      <path className={styles.guide} d="M48 134h26v-13h50v-14h30v-13h66v-7h18" />
-      <path d="M48 134h43v-21h47V88h41V63h59" />
-      <path className={styles.accent} d="M48 134h36v-16h25V92h50V70h39V42h40" />
-      <circle className={styles.wash} cx="238" cy="42" r="3.8" />
-      {[48, 111, 174, 237].map((x, i) => (
-        <g key={x}>
-          <path className={styles.guide} d={`M${x} 134v4`} />
-          <text className={styles.micro} x={x} y="151" textAnchor="middle">{i * 2} h</text>
-        </g>
+      <rect width="400" height="320" fill={press.apricot} />
+      <rect width="145" height="320" fill={press.clay} />
+      <rect x="145" width="255" height="320" fill={texture(id, 'grid')} />
+      <g fill="none" stroke={press.ink} opacity=".57" strokeWidth=".8">
+        <path d="M0 64H400M0 140H400M0 216H400M0 291H400" strokeDasharray="7 4" />
+        <path d="M32 0V320M125 0V320M223 0V320M324 0V320" strokeDasharray="2 4" />
+      </g>
+      <path d={`${upperSteps}V320H-8Z`} fill={texture(id, 'hatch')} opacity=".25" />
+      <path d="M-8 303H77V289H171V264H238V218H337V194H407" fill="none" stroke={press.ink} strokeWidth="1.15" />
+      <path d={middleSteps} fill="none" stroke={press.paper} strokeWidth="5" />
+      <path d={middleSteps} fill="none" stroke={press.ink} strokeWidth="1.2" />
+      <path d={upperSteps} fill="none" stroke={press.prussian} strokeWidth="4" />
+      {[[32, 270], [70, 245], [125, 211], [181, 154], [223, 130], [270, 84], [324, 59], [367, 30]].map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r="3" stroke={press.prussian} strokeWidth="1.25" fill={press.paper} />
       ))}
+      <g transform="translate(15 21)">
+        <text className={styles.legend}>pts</text>
+        <path d="M0 7H37" stroke={press.ink} />
+        <text y="38" className={styles.finePrint}>300</text>
+        <text y="114" className={styles.finePrint}>200</text>
+        <text y="190" className={styles.finePrint}>100</text>
+      </g>
+      <text x="185" y="145" className={styles.finePrint}>Δ 75</text>
+      <text x="363" y="306" className={styles.legend}>6 h</text>
     </>
   )
 }
