@@ -1,127 +1,26 @@
 .workspaceLayout {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2.6fr) minmax(220px, 0.9fr);
+  grid-template-columns: 272px minmax(0, 1fr);
   align-items: start;
-  gap: clamp(24px, 3vw, 48px);
-}
-
-.catalogRail,
-.contextRail {
-  position: sticky;
-  top: calc(var(--yn-context-height) + var(--yn-game-bar-height) + var(--yn-space-4));
-  min-width: 0;
+  gap: clamp(20px, 2.4vw, 32px);
 }
 
 .catalogRail {
-  max-height: calc(100dvh - var(--yn-context-height) - var(--yn-game-bar-height) - var(--yn-space-8));
-}
-
-.challengeMain,
-.challengeArticle,
-.articleBody,
-.contextStack {
+  position: sticky;
+  top: calc(var(--yn-context-height) + var(--yn-space-4));
   min-width: 0;
+  max-height: calc(100dvh - var(--yn-context-height) - var(--yn-space-8));
 }
 
-.challengeArticle,
-.articleBody,
-.contextStack {
-  display: grid;
-  gap: var(--yn-space-6);
-}
+.mobileToolbar { display: none; }
 
-.challengeArticle {
-  --yn-page-illustration-width: 36%;
-  --yn-page-title-size: clamp(30px, 3.4vw, 54px);
-}
-
-.challengeMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--yn-space-2);
-}
-
-.teamMetrics {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--yn-space-2);
-}
-
-.attachment {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--yn-space-3);
-  color: var(--yn-color-text);
-}
-
-.attachmentName {
-  display: grid;
-  gap: var(--yn-space-1);
-  overflow-wrap: anywhere;
-}
-
-.attachment:hover,
-.attachment:focus-visible {
-  color: var(--yn-color-signal-hover);
-}
-
-.note,
-.mobileToolbar {
-  color: var(--yn-color-muted);
-  font-size: var(--yn-font-sm);
-}
-
-.mobileToolbar {
-  display: none;
-}
-
-@media (max-width: 1190px) {
-  .workspaceLayout {
-    grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
-  }
-
-  .contextRail {
-    position: static;
-    grid-column: 2;
-  }
-
-  .contextStack {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1023px) {
+@media (max-width: 960px) {
   .mobileToolbar {
-    position: sticky;
-    z-index: 18;
-    top: calc(var(--yn-context-height) + var(--yn-game-bar-height));
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--yn-space-2);
-    padding-block: var(--yn-space-2);
-    margin-bottom: var(--yn-space-4);
-    border-bottom: 1px solid var(--yn-color-border);
-    background: var(--yn-color-header);
+    margin-bottom: var(--yn-space-3);
   }
 
-  .workspaceLayout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .catalogRail {
-    display: none;
-  }
-
-  .contextRail {
-    grid-column: 1;
-  }
-}
-
-@media (max-width: 720px) {
-  .contextStack {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .workspaceLayout { grid-template-columns: minmax(0, 1fr); }
+  .catalogRail { display: none; }
 }

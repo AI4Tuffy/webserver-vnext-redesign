@@ -1,9 +1,9 @@
-import { ChevronDown, ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { ChallengeInfo, SubmissionType } from '@Api'
-import { SearchInput, ToggleField } from '../../../shared'
+import { Check, ChevronDown, Circle } from 'lucide-react'
+import { useState } from 'react'
+import type { ChallengeInfo } from '@Api'
+import { SearchInput, SurfaceCard, ToggleField } from '../../../shared'
 import styles from './ChallengeCatalog.module.css'
-import { categoryMeta } from './challengeCategories'
+import { categoryLabel } from './challengeCategories'
 
 export interface ChallengeGroup {
   category: string
@@ -13,7 +13,7 @@ export interface ChallengeGroup {
 export function ChallengeCatalog({
   groups,
   selectedId,
-  solvedTypes,
+  completedIds,
   query,
   hideSolved,
   onQueryChange,
@@ -22,7 +22,7 @@ export function ChallengeCatalog({
 }: {
   groups: ChallengeGroup[]
   selectedId: number | null
-  solvedTypes: Map<number, SubmissionType>
+  completedIds: Set<number>
   query: string
   hideSolved: boolean
   onQueryChange: (value: string) => void
@@ -30,27 +30,19 @@ export function ChallengeCatalog({
   onSelect: (challenge: ChallengeInfo) => void
 }) {
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set())
-  const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN')
-  const visibleGroups = useMemo(
-    () =>
-      groups
-        .map((group) => ({
-          ...group,
-          challenges: group.challenges.filter((challenge) => {
-            const solvedType = solvedTypes.get(challenge.id)
-            const solved = solvedType !== undefined && solvedType !== SubmissionType.Unaccepted
-            if (hideSolved && solved) return false
-            if (!normalizedQuery) return true
-            return challenge.title.toLocaleLowerCase('zh-CN').includes(normalizedQuery)
-          }),
-        }))
-        .filter((group) => group.challenges.length > 0),
-    [groups, hideSolved, normalizedQuery, solvedTypes]
-  )
+  const keyword = query.trim().toLocaleLowerCase('zh-CN')
+  const visible = groups
+    .map(({ category, challenges }) => ({
+      category,
+      total: challenges.length,
+      solved: challenges.filter(({ id }) => completedIds.has(id)).length,
+      items: challenges.filter(
+        ({ id, title }) => !(hideSolved && completedIds.has(id)) && title.toLocaleLowerCase('zh-CN').includes(keyword)
+      ),
+    }))
+    .filter(({ items }) => items.length > 0)
 
-  const isOpen = (category: string) => Boolean(normalizedQuery) || !collapsed.has(category)
-
-  const toggleCategory = (category: string) => {
+  const toggle = (category: string) => {
     setCollapsed((current) => {
       const next = new Set(current)
       if (next.has(category)) next.delete(category)
@@ -60,54 +52,55 @@ export function ChallengeCatalog({
   }
 
   return (
-    <div className={styles.catalog}>
-      <div className={styles.catalogControls}>
+    <SurfaceCard as="div" padding="none" className={styles.catalog}>
+      <div className={styles.controls}>
         <SearchInput label="搜索题目" onValueChange={onQueryChange} size="sm" value={query} />
         <ToggleField checked={hideSolved} label="隐藏已解题目" onChange={onHideSolvedChange} />
       </div>
       <div className={styles.groupList}>
-        {visibleGroups.map((group) => {
-          const meta = categoryMeta(group.category)
-          const open = isOpen(group.category)
+        {visible.map((group) => {
+          const open = Boolean(keyword) || !collapsed.has(group.category)
           return (
             <section key={group.category}>
               <button
                 aria-expanded={open}
                 className={styles.categoryRow}
-                onClick={() => toggleCategory(group.category)}
+                onClick={() => toggle(group.category)}
                 type="button"
               >
-                {open ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} />}
-                <span className={styles.categoryCode}>{group.category}</span>
-                <span className={styles.categoryLabel}>{meta.label}</span>
+                <ChevronDown aria-hidden size={14} className={styles.chevron} />
+                <span>{categoryLabel(group.category)}</span>
+                <span className={styles.progress} aria-label={`已解 ${group.solved}，共 ${group.total} 题`}>
+                  {group.solved}/{group.total}
+                </span>
               </button>
-              {open ? (
-                <div>
-                  {group.challenges.map((challenge) => {
-                    const solvedType = solvedTypes.get(challenge.id)
-                    const solved = solvedType !== undefined && solvedType !== SubmissionType.Unaccepted
-                    return (
-                      <button
-                        aria-current={challenge.id === selectedId ? 'true' : undefined}
-                        className={styles.challengeRow}
-                        aria-label={`${challenge.title}，${challenge.score} 分${solved ? '，已解' : ''}`}
-                        key={challenge.id}
-                        onClick={() => onSelect(challenge)}
-                        type="button"
-                      >
-                        <span aria-hidden="true" className={styles.mark} data-solved={solved || undefined} />
-                        <span className={styles.challengeName}>{challenge.title}</span>
-                        <span className={styles.challengeScore}>{challenge.score}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : null}
+              {open &&
+                group.items.map((challenge) => {
+                  const solved = completedIds.has(challenge.id)
+                  return (
+                    <button
+                      aria-current={challenge.id === selectedId ? 'true' : undefined}
+                      className={styles.challengeRow}
+                      aria-label={`${challenge.title}，${challenge.score} 分${solved ? '，已解' : ''}`}
+                      key={challenge.id}
+                      onClick={() => onSelect(challenge)}
+                      type="button"
+                    >
+                      {solved ? (
+                        <Check className={styles.check} aria-hidden size={14} />
+                      ) : (
+                        <Circle className={styles.circle} aria-hidden size={10} />
+                      )}
+                      <span className={styles.challengeName}>{challenge.title}</span>
+                      <span className={styles.challengeScore}>{challenge.score}</span>
+                    </button>
+                  )
+                })}
             </section>
           )
         })}
-        {!visibleGroups.length ? <div className={styles.emptyCatalog}>没有符合条件的题目。</div> : null}
+        {!visible.length && <p className={styles.empty}>没有符合条件的题目。</p>}
       </div>
-    </div>
+    </SurfaceCard>
   )
 }
