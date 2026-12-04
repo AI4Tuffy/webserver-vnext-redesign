@@ -151,7 +151,7 @@
   --segment-gap: 4px;
   width: auto;
   overflow: visible;
-  border-radius: var(--yn-radius-lg);
+  border-radius: var(--segment-vertical-radius, var(--yn-radius-lg));
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] .rail {
@@ -161,13 +161,13 @@
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] .rail::before {
-  border-radius: var(--yn-radius-md);
+  border-radius: var(--segment-vertical-radius, var(--yn-radius-md));
   transform: translateY(calc(var(--segment-index) * (100% + var(--segment-gap))));
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] .item {
   justify-content: flex-start;
-  border-radius: var(--yn-radius-md);
+  border-radius: var(--segment-vertical-radius, var(--yn-radius-md));
   gap: 10px;
   padding: 0 16px;
 }
@@ -178,7 +178,7 @@
     --segment-gap: 4px;
     width: auto;
     overflow: visible;
-    border-radius: var(--yn-radius-lg);
+    border-radius: var(--segment-vertical-radius, var(--yn-radius-lg));
   }
 
   .frame[data-orientation='vertical'] .rail {
@@ -188,13 +188,13 @@
   }
 
   .frame[data-orientation='vertical'] .rail::before {
-    border-radius: var(--yn-radius-md);
+    border-radius: var(--segment-vertical-radius, var(--yn-radius-md));
     transform: translateY(calc(var(--segment-index) * (100% + var(--segment-gap))));
   }
 
   .frame[data-orientation='vertical'] .item {
     justify-content: flex-start;
-    border-radius: var(--yn-radius-md);
+    border-radius: var(--segment-vertical-radius, var(--yn-radius-md));
     gap: 10px;
     padding: 0 16px;
   }

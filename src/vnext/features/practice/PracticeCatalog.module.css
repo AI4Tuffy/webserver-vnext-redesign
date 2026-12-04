@@ -1,8 +1,18 @@
+.workspace,
 .filters,
 .catalog {
   display: grid;
   min-width: 0;
   gap: var(--yn-space-4);
+}
+
+.searchGroup {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 340px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yn-space-3);
 }
 
 .search { max-width: 420px; }
@@ -15,6 +25,13 @@
 }
 
 .categoryDisclosure { display: none; }
+
+.catalogHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yn-space-4);
+}
 
 .desktopCategoryTitle,
 .categoryTitle {
@@ -36,6 +53,7 @@
 
 .filters .categoryControl {
   --segment-font: 15px;
+  --segment-vertical-radius: 24px;
   --segment-height: 40px;
 }
 
@@ -50,6 +68,7 @@
 
 @media (max-width: 960px) {
   .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalogHeading:not([data-extra-filter]),
   .desktopCategoryTitle { display: none; }
   .categoryDisclosure { display: block; border-bottom: 1px solid var(--yn-color-border); }
   .categoryDisclosure:not([open]) ~ .categoryControl { display: none; }

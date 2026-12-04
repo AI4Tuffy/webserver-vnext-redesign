@@ -8,5 +8,6 @@
 - [色彩、图块与练习访客态对齐](records/2026-12-01-anthropic-alignment.md)
 - [线描封面、目录入口与演示数据验收](records/2026-12-02-line-spot-experience.md)
 - [目录钢笔印记与引导速写验收](records/2026-12-04-crafted-spots.md)
+- [练习题库与插画首次播放验收](records/2026-12-04-practice-stamps.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)
