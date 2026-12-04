@@ -124,7 +124,7 @@ export function PostsPage() {
         </HairlineList>
       ) : (
         <DataState
-          spot={keyword || pinnedOnly ? 'empty-search' : 'quiet-inbox'}
+          spot={keyword || pinnedOnly ? 'scan-sheet' : 'node-cursor'}
           description={keyword || pinnedOnly ? '调整关键词或置顶筛选后重试。' : '平台发布的公告将显示在这里。'}
           title={keyword || pinnedOnly ? '没有符合条件的公告' : '暂无公告'}
         />

@@ -154,7 +154,7 @@ export function TrainingPage() {
           </div>
         ) : (
           <DataState
-            spot={courses.length ? 'empty-search' : 'quiet-inbox'}
+            spot={courses.length ? 'scan-sheet' : 'node-cursor'}
             description={courses.length ? '调整搜索、范围或标签后重试。' : '课程发布后会显示在这里。'}
             title={courses.length ? '没有符合条件的课程' : '暂无课程'}
           />

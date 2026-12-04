@@ -13,6 +13,7 @@ import {
   KeyRound,
   Layers,
   List,
+  type LucideIcon,
   Radar,
   Search,
   Shield,
@@ -36,46 +37,29 @@ import {
   StatusBadge,
   ToolbarGroup,
 } from '../../shared'
-import { LineSpotTile, type LineSpotName, type SpotPalette } from '../../shared/art/spot'
+import { LineSpot, type LineSpotName } from '../../shared/art/spot'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import styles from './PracticeCatalog.module.css'
 import { PracticeDifficultyPicker } from './PracticeDifficultyPicker'
 import { isUnauthorized, type ExerciseInfoDto } from './api/practiceApi'
 import { practiceDifficultyLevels, usePracticeCatalog } from './usePracticeCatalog'
 
-const categoryIcons = {
-  Web: Globe2,
-  Pwn: Terminal,
-  Reverse: Binary,
-  Crypto: KeyRound,
-  Misc: Blocks,
-  Forensics: FileSearch,
-  Mobile: Smartphone,
-  Blockchain: Layers,
-  Hardware: CircuitBoard,
-  PPC: Braces,
-  AI: Cpu,
-  Pentest: Shield,
-  OSINT: Search,
-  IR: Radar,
-}
-/** 每个分类一枚线描图块，色调沿用原分配；14 个分类的图形互不重复。 */
-const categoryArt: Record<string, [LineSpotName, SpotPalette]> = {
-  Web: ['web', 'sage'],
-  Pwn: ['pwn', 'sand'],
-  Reverse: ['reverse', 'lavender'],
-  Crypto: ['crypto', 'peach'],
-  Misc: ['misc', 'sand'],
-  Forensics: ['forensics', 'sky'],
-  Mobile: ['mobile', 'peach'],
-  Blockchain: ['blockchain', 'lavender'],
-  Hardware: ['hardware', 'sage'],
-  PPC: ['ppc', 'sky'],
-  AI: ['ai', 'lavender'],
-  Pentest: ['pentest', 'peach'],
-  OSINT: ['osint', 'sand'],
-  IR: ['ir', 'sage'],
-}
+const categories: { name: string; Icon: LucideIcon; mark: LineSpotName }[] = [
+  { name: 'Web', Icon: Globe2, mark: 'web' },
+  { name: 'Pwn', Icon: Terminal, mark: 'pwn' },
+  { name: 'Reverse', Icon: Binary, mark: 'reverse' },
+  { name: 'Crypto', Icon: KeyRound, mark: 'crypto' },
+  { name: 'Misc', Icon: Blocks, mark: 'misc' },
+  { name: 'Forensics', Icon: FileSearch, mark: 'forensics' },
+  { name: 'Mobile', Icon: Smartphone, mark: 'mobile' },
+  { name: 'Blockchain', Icon: Layers, mark: 'blockchain' },
+  { name: 'Hardware', Icon: CircuitBoard, mark: 'hardware' },
+  { name: 'PPC', Icon: Braces, mark: 'ppc' },
+  { name: 'AI', Icon: Cpu, mark: 'ai' },
+  { name: 'Pentest', Icon: Shield, mark: 'pentest' },
+  { name: 'OSINT', Icon: Search, mark: 'osint' },
+  { name: 'IR', Icon: Radar, mark: 'ir' },
+]
 
 const numberFormat = new Intl.NumberFormat('zh-CN')
 
@@ -87,35 +71,37 @@ function exerciseColophon({ acceptedCount, submissionCount }: ExerciseInfoDto) {
 }
 
 function PracticeEntry({ exercise, grid }: { exercise: ExerciseInfoDto; grid: boolean }) {
-  const [icon, palette] = categoryArt[exercise.category ?? ''] ?? categoryArt.Misc
+  const icon = categories.find(({ name }) => name === exercise.category)?.mark ?? 'misc'
   const level = practiceDifficultyLevels.find(({ values }) => values.includes(exercise.difficulty ?? ''))
-
+  const meta = [exercise.category, level?.label ?? exercise.difficulty].filter(Boolean).join(' · ')
   const to = `/practice/challenge/${exercise.id}`
-  const meta = (
-    <span className={styles.entryMeta}>
-      {exercise.category && <span>{exercise.category}</span>}
-      {exercise.difficulty && <span>{level?.label ?? exercise.difficulty}</span>}
-      {exercise.solved && (
-        <StatusBadge tone="success" icon={<Check size={13} />}>
-          已完成
-        </StatusBadge>
-      )}
-    </span>
-  )
-  const colophon = <span className={styles.entryColophon}>{exerciseColophon(exercise)}</span>
+  const badge = exercise.solved ? (
+    <StatusBadge tone="success" icon={<Check aria-hidden="true" size={12} />}>已完成</StatusBadge>
+  ) : undefined
+  const colophon = <span className={styles.colophonText}>{exerciseColophon(exercise)}</span>
 
-  if (!grid) return <HairlineItem to={to} title={exercise.title} summary={colophon} meta={meta} />
+  if (!grid) {
+    return (
+      <HairlineItem
+        to={to}
+        title={<span className={styles.listTitle}><LineSpot className={styles.listMark} icon={icon} />{exercise.title}</span>}
+        summary={colophon}
+        meta={meta}
+        trailing={badge}
+      />
+    )
+  }
 
   return (
     <li>
-      <Link data-spot-host className={styles.entryLink} to={to}>
-        <div className={styles.entryArt}>
-          <LineSpotTile icon={icon} palette={palette} />
+      <Link className={styles.entryLink} to={to}>
+        <div className={styles.entryHeader}>
+          <LineSpot className={styles.entryMark} icon={icon} />
+          <span className={styles.entryMeta}>{meta}</span>
+          {badge ?? <ArrowUpRight aria-hidden="true" className={styles.entryArrow} size={16} />}
         </div>
-        {meta}
         <h2 className={styles.entryTitle}>{exercise.title}</h2>
-        <ArrowUpRight aria-hidden="true" className={styles.entryArrow} size={18} />
-        {colophon}
+        <div className={styles.entryColophon}>{colophon}</div>
       </Link>
     </li>
   )
@@ -131,7 +117,7 @@ function PracticeGuest({ returnUrl }: { returnUrl: string }) {
         </ActionLink>
       }
       description="练习题库对已登录账户开放。登录后可以按分类和难度挑题，解题进度会计入个人练习统计。"
-      spot="lock-key"
+      spot="unlock-key"
       title="登录后查看题库"
     />
   )
@@ -226,7 +212,7 @@ export function PracticeBrowsePage() {
                 <Grid2X2 aria-hidden="true" size={17} />
                 全部分类
               </button>
-              {Object.entries(categoryIcons).map(([category, Icon]) => (
+              {categories.map(({ name: category, Icon }) => (
                 <button
                   aria-pressed={catalog.category === category}
                   className={segmentedItemClassName}
@@ -257,10 +243,10 @@ export function PracticeBrowsePage() {
               <DataState loading title="题库加载中" />
             ) : exercises.length === 0 ? (
               <div role="status">
-                <DataState spot="empty-search" title="没有符合条件的题目" description="调整关键词或筛选条件后重试。" />
+                <DataState spot="scan-sheet" title="没有符合条件的题目" description="调整关键词或筛选条件后重试。" />
               </div>
             ) : catalog.view === 'list' ? (
-              <HairlineList aria-label="练习题目列表" data-view="list">
+              <HairlineList aria-label="练习题目列表" data-view="list" dimSiblings={false}>
                 {exercises.map((exercise) => (
                   <PracticeEntry exercise={exercise} grid={false} key={exercise.id} />
                 ))}

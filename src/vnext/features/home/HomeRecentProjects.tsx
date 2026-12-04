@@ -139,7 +139,7 @@ export function HomeRecentProjects({ userId }: { userId?: string }) {
         <ul aria-label="最近参加的项目" className={styles.projects}>
           {items.map((item) => (
             <li key={item.id}>
-              <Link data-spot-host className={styles.project} to={item.route}>
+              <Link className={styles.project} to={item.route}>
                 <span aria-hidden="true" className={styles.tile}>
                   {item.art.status ? (
                     <GamePoster seed={item.art.seed} src={item.art.src} status={item.art.status} title={item.title} />

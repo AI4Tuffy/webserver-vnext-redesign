@@ -1,12 +1,13 @@
 import styles from './Art.module.css'
 
 /*
- * 小组件手绘图标：64 单位方框，墨线 2、圆头圆角，坐标故意留一点不平整；
+ * 小组件手绘图标：64 单位方框，非缩放墨线、圆头圆角，坐标故意留一点不平整；
  * 每枚只有一处 accent 填充（徽章所在色系的深色），常见做法是线稿物体上压一枚实心圆或实心面。
  * 外层 SpotBadge 会再加一层轻微位移滤镜，让线条像笔画出来的。
  */
 
 const INK = styles.spotInk
+const FINE = `${INK} ${styles.spotFine}`
 const ACCENT = styles.spotAccent
 const INK_FILL = styles.spotInkFill
 const PAPER = styles.spotPaperFill
@@ -85,9 +86,9 @@ function Lightbulb() {
 function Magnifier() {
   return (
     <g>
-      <path className={INK} d="M38.4 38.2L50.4 50.6" strokeWidth="5" />
+      <path className={INK} d="M38.4 38.2L50.4 50.6" />
       <circle className={ACCENT} cx="28" cy="28" r="13.6" />
-      <path className={styles.spotGlare} d="M20.6 24.4A8.4 8.4 0 0 1 25.6 19.6" strokeWidth="2" />
+      <path className={styles.spotGlare} d="M20.6 24.4A8.4 8.4 0 0 1 25.6 19.6" />
     </g>
   )
 }
@@ -116,9 +117,9 @@ function Chat() {
   return (
     <g>
       <path className={PAPER} d="M24 31C15.5 31.2 10.6 37 11.4 43.4C12 47.8 15.4 51 19.6 51.6L16.6 56.6L24.6 52C33 51.8 37.6 46.4 36.8 40.2C36.2 34.6 31 30.8 24 31Z" />
-      <path className={INK} d="M17.4 42.6C19 40 20 44.4 22 41.6C23.6 39.4 24.6 44.6 27.4 41.4" strokeWidth="1.6" />
+      <path className={FINE} d="M17.4 42.6C19 40 20 44.4 22 41.6C23.6 39.4 24.6 44.6 27.4 41.4" />
       <path className={ACCENT} d="M40 9.8C32.4 9.8 27.6 15 28 21.2C28.4 27.2 33.6 31.4 40 31.4C41.6 31.4 43 31.2 44.4 30.8L50.6 34.4L48.8 28.4C51.4 26.4 52.8 23.6 52.6 20.4C52.2 14.2 47 9.8 40 9.8Z" />
-      <path className={INK} d="M36.6 23.6V18.4M39.2 24.2H45C46.2 24.2 46.8 23.4 46.8 22.4L47.4 18.8C47.6 17.6 46.8 16.8 45.6 16.8H42.4L43 13.8C43.2 12.6 41.4 12 40.8 13.2L38.8 17.4" strokeWidth="1.6" />
+      <path className={FINE} d="M36.6 23.6V18.4M39.2 24.2H45C46.2 24.2 46.8 23.4 46.8 22.4L47.4 18.8C47.6 17.6 46.8 16.8 45.6 16.8H42.4L43 13.8C43.2 12.6 41.4 12 40.8 13.2L38.8 17.4" />
     </g>
   )
 }
@@ -129,7 +130,7 @@ function Podium() {
       <rect className={PAPER} height="18" width="14" x="12" y="34.6" />
       <rect className={ACCENT} height="28" width="14" x="26" y="24.6" />
       <rect className={PAPER} height="12" width="14" x="40" y="40.6" />
-      <path className={INK} d="M8 52.6C24 52.2 41 52.8 57 52.4M33 15.2L34.4 18.6L38 18.8L35.2 21L36.2 24.4L33 22.4L29.8 24.4L30.8 21L28 18.8L31.6 18.6Z" strokeWidth="1.4" />
+      <path className={FINE} d="M8 52.6C24 52.2 41 52.8 57 52.4M33 15.2L34.4 18.6L38 18.8L35.2 21L36.2 24.4L33 22.4L29.8 24.4L30.8 21L28 18.8L31.6 18.6Z" />
     </g>
   )
 }
@@ -138,7 +139,7 @@ function Shield() {
   return (
     <g>
       <path className={ACCENT} d="M32 10.6C37 14.2 43 15.8 49 15.6C49.6 32 43.6 46 32 53.4C20.4 46 14.4 32 15 15.6C21 15.8 27 14.2 32 10.6Z" />
-      <path className={INK} d="M24.4 32.2L30 37.8L40.4 26.2" strokeWidth="2.4" />
+      <path className={INK} d="M24.4 32.2L30 37.8L40.4 26.2" />
     </g>
   )
 }
@@ -163,7 +164,7 @@ function Megaphone() {
     <g>
       <path className={ACCENT} d="M15.2 27.2L40.6 15.4C41 26.4 41 37.6 40.6 48.8L15.4 37.2Z" />
       <path className={INK} d="M15.2 26.6C11.4 27 11.2 37.2 15.4 37.6M21.4 39.6L24.6 50.6C25.4 52.8 29 52.2 28.8 49.8L27.4 42" />
-      <path className={INK} d="M47 24.6C49.6 22.8 51.6 21.6 54.2 20.8M47.6 32.2C50.4 32 52.6 32.2 55.2 32.6M46.8 39.8C49.6 41.4 51.6 42.8 54 44.4" strokeWidth="1.6" />
+      <path className={FINE} d="M47 24.6C49.6 22.8 51.6 21.6 54.2 20.8M47.6 32.2C50.4 32 52.6 32.2 55.2 32.6M46.8 39.8C49.6 41.4 51.6 42.8 54 44.4" />
     </g>
   )
 }
@@ -174,7 +175,7 @@ function Bell() {
       <path className={ACCENT} d="M20.4 42.6C22.6 37.4 21.4 30.6 22.6 25.4C24 18.6 28 15.8 32 15.8C36 15.8 40 18.6 41.4 25.4C42.6 30.6 41.4 37.4 43.6 42.6Z" />
       <path className={INK} d="M16.4 43C26.6 42.4 37.4 42.6 47.6 43.2M32 15.6V11.8" />
       <circle className={INK_FILL} cx="32" cy="48.6" r="3.4" />
-      <path className={INK} d="M13.4 23.2C14.4 19 16.4 15.8 19.6 13.4M50.6 23.2C49.6 19 47.6 15.8 44.4 13.4" strokeWidth="1.6" />
+      <path className={FINE} d="M13.4 23.2C14.4 19 16.4 15.8 19.6 13.4M50.6 23.2C49.6 19 47.6 15.8 44.4 13.4" />
     </g>
   )
 }
@@ -186,7 +187,7 @@ function Medal() {
       <path className={PAPER} d="M43.4 10.8H34.6L29 28.6L35.8 30.6Z" />
       <path className={INK} d="M20.6 10.8H29.4L35 28.6M43.4 10.8H34.6L29 28.6M20.6 10.8L27.4 30.2M43.4 10.8L36.6 30.2" />
       <circle className={ACCENT} cx="32" cy="41.4" r="12.4" />
-      <path className={INK} d="M32 34.8L34 39L38.6 39.6L35.2 42.6L36.2 47.2L32 44.8L27.8 47.2L28.8 42.6L25.4 39.6L30 39Z" strokeWidth="1.4" />
+      <path className={FINE} d="M32 34.8L34 39L38.6 39.6L35.2 42.6L36.2 47.2L32 44.8L27.8 47.2L28.8 42.6L25.4 39.6L30 39Z" />
     </g>
   )
 }

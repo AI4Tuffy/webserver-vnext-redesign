@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PracticeBrowsePage } from './PracticeBrowsePage'
@@ -77,16 +77,30 @@ describe('practice catalog pagination', () => {
     expect(screen.getByText('题库加载失败')).toBeVisible()
   })
 
-  it('shows the solver count and pass rate under each title', () => {
+  it('pairs each unframed discipline mark with the title, level and real solver statistics in both views', () => {
     mocks.page.mockImplementation((_filter: string, page: number, pageSize: number) => ({ data: {
       items: [
-        { id: 1, title: 'one', category: 'Crypto', difficulty: 'Easy', tags: [], solved: false, acceptedCount: 3, submissionCount: 12 },
+        { id: 1, title: 'one', category: 'Crypto', difficulty: 'Easy', tags: [], solved: true, acceptedCount: 3, submissionCount: 12 },
         { id: 2, title: 'two', category: 'Misc', difficulty: 'Easy', tags: [], solved: false, acceptedCount: 0, submissionCount: 0 },
       ],
       total: 2, page, pageSize, tags: [],
     }, isValidating: false }))
     render(<MemoryRouter><PracticeBrowsePage /></MemoryRouter>)
-    expect(screen.getByText('3 人解出 · 通过率 25%')).toBeVisible()
-    expect(screen.getByText('暂无人解出')).toBeVisible()
+    function checkEntries() {
+      const solved = screen.getByRole('link', { name: /one/ })
+      const open = screen.getByRole('link', { name: /two/ })
+      expect(solved).toHaveAttribute('href', '/practice/challenge/1')
+      expect(within(solved).getByText('Crypto · 进阶')).toBeVisible()
+      expect(within(solved).getByText('已完成')).toBeVisible()
+      expect(within(solved).getByText('3 人解出 · 通过率 25%')).toBeVisible()
+      expect(solved.querySelector('[data-line-spot="crypto"]')).toHaveAttribute('aria-hidden', 'true')
+      expect(open.querySelector('[data-line-spot="misc"]')).toBeInTheDocument()
+      expect(open.querySelector('[data-palette]')).not.toBeInTheDocument()
+      expect(within(open).queryByText('已完成')).not.toBeInTheDocument()
+      expect(within(open).getByText('暂无人解出')).toBeVisible()
+    }
+    checkEntries()
+    fireEvent.click(screen.getByRole('button', { name: '列表' }))
+    checkEntries()
   })
 })

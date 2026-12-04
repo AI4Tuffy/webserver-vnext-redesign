@@ -8,7 +8,7 @@
   border: 1px solid var(--yn-color-border);
   border-radius: var(--yn-radius-lg);
   background: var(--yn-color-surface);
-  transition: transform var(--yn-motion-fast) ease, border-color var(--yn-motion-fast) ease, box-shadow var(--yn-motion-fast) ease;
+  transition: border-color var(--yn-motion-fast) ease, box-shadow var(--yn-motion-fast) ease;
   color: var(--yn-color-text);
   text-decoration: none;
 }
@@ -79,12 +79,13 @@
 
 @media (hover: hover) {
   .card:hover {
-    transform: translateY(-2px);
     border-color: var(--yn-color-border-strong);
     box-shadow: 0 4px 12px color-mix(in srgb, var(--yn-color-text) 8%, transparent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card, .card:hover { transition: none; transform: none; }
+  .card {
+    transition: none;
+  }
 }

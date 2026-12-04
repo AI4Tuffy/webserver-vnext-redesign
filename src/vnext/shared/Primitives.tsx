@@ -3,7 +3,8 @@ import { ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import styles from './Primitives.module.css'
 import stateStyles from './StatePrimitives.module.css'
-import { LineSpot, LineSpotTile, linePosterIcon, posterSeed, type LineSpotName, type PosterTheme, type SpotPalette } from './art/spot'
+import { LineSpotTile, linePosterIcon, posterSeed, type PosterTheme, type SpotPalette } from './art/spot'
+import { CraftedSpot, type CraftedSpotKind } from './art/CraftedSpot'
 import { coursePoster } from './art/coursePoster'
 
 /** 统一页面刊头：支持叙事大图版与紧凑工程态，eyebrow 可选（禁止机械英文装饰标签）。 */
@@ -141,7 +142,7 @@ export function DataState<T>({
   title?: string
   description?: string
   loading?: boolean
-  spot?: LineSpotName
+  spot?: Extract<CraftedSpotKind, 'unlock-key' | 'scan-sheet' | 'node-cursor'>
   data?: T | null
   error?: unknown
   /** 空状态或受限状态下的下一步操作，例如登录。 */
@@ -152,7 +153,13 @@ export function DataState<T>({
   const stateTitle = title ?? (error ? '加载失败' : loading ? '正在加载' : '暂无数据')
   const stateDescription = description ?? (error ? '数据暂时无法读取，请稍后重试。' : '当前没有可显示的内容。')
   return (
-    <div className={stateStyles.dataState} role={loading ? 'status' : undefined}>
+    <div
+      aria-label={loading ? undefined : stateTitle}
+      className={stateStyles.dataState}
+      data-crafted-host=""
+      role={loading ? 'status' : 'group'}
+      tabIndex={loading || action ? undefined : 0}
+    >
       {loading ? (
         <span aria-hidden="true" className={stateStyles.loadingMark}>
           <i className={stateStyles.loadingDot} />
@@ -160,7 +167,7 @@ export function DataState<T>({
           <i className={stateStyles.loadingDot} />
         </span>
       ) : (
-        <LineSpot className={stateStyles.stateArt} icon={spot ?? (error ? 'empty-search' : 'quiet-inbox')} />
+        <CraftedSpot className={stateStyles.stateArt} kind={spot ?? 'node-cursor'} />
       )}
       <strong className={stateStyles.dataStateTitle}>{stateTitle}</strong>
       <p className={stateStyles.dataStateDescription}>{stateDescription}</p>

@@ -70,7 +70,6 @@
   --spot-accent: var(--yn-spot-sky-accent);
 }
 
-/* 只给颜色；线宽与端点由 SVG 属性控制，元素上的 strokeWidth 才能生效。 */
 .spotField {
   fill: var(--spot-field);
 }
@@ -86,6 +85,17 @@
 
 :global(:root[data-yinyu-theme='dark']) .spotChip {
   fill: var(--spot-badge);
+}
+
+.spotInk,
+.spotAccent,
+.spotPaperFill {
+  stroke-width: 1.5px;
+}
+
+.spotFine,
+.spotGlare {
+  stroke-width: 1.1px;
 }
 
 .spotInk {
@@ -120,16 +130,19 @@
   color: inherit;
 }
 
-.lineSpot[data-spot-enter='1'] { --spot-delay: 30ms; }
-.lineSpot[data-spot-enter='2'] { --spot-delay: 60ms; }
-.lineSpot[data-spot-enter='3'] { --spot-delay: 90ms; }
-.lineSpot[data-spot-enter='4'] { --spot-delay: 120ms; }
-.lineSpot[data-spot-enter='5'] { --spot-delay: 150ms; }
-.lineSpot[data-spot-enter='6'] { --spot-delay: 180ms; }
-.lineSpot[data-spot-enter='7'] { --spot-delay: 210ms; }
-.lineSpot[data-spot-enter='8'] { --spot-delay: 240ms; }
+/* 非缩放笔画必须设在绘制线段的元素上，不能从外层图组继承。 */
+.lineInk,
+.lineFine,
+.lineHatch,
+.spotInk,
+.spotAccent,
+.spotPaperFill,
+.spotGlare {
+  vector-effect: non-scaling-stroke;
+}
 
 .lineInk {
+  stroke-width: 1.5px;
   fill: none;
   stroke: currentColor;
 }
@@ -137,19 +150,19 @@
 .lineFine {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.35;
+  stroke-width: 1.1px;
 }
 
 .lineHatch {
   fill: none;
   stroke: currentColor;
   stroke-opacity: 0.72;
-  stroke-width: 1.1;
+  stroke-width: 1px;
 }
 
 .lineTone {
   fill: currentColor;
-  fill-opacity: 0.26;
+  fill-opacity: 0.14;
   stroke: none;
 }
 
@@ -162,6 +175,7 @@
   display: grid;
   width: 100%;
   height: 100%;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   background: var(--spot-field);
   color: var(--yn-color-text);
@@ -169,6 +183,6 @@
 
 .lineTileIcon {
   width: auto;
-  height: 58%;
-  max-width: 44%;
+  height: 40%;
+  max-width: 100%;
 }

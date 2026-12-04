@@ -104,7 +104,7 @@ describe('战队档案', () => {
     api.useCurrentTeams.mockReturnValue({ data: teams.slice(0, 1) })
     const { container } = open()
     expect(screen.queryByRole('combobox', { name: '切换战队' })).toBeNull()
-    expect(container.querySelector('[data-slot="module-teams"]')).toBeNull()
+    expect(container.querySelector('[data-crafted-spot="paper-plane"]')).toBeNull()
     const fern = within(screen.getByRole('article', { name: '青蕨' }))
     expect(fern.getByRole('link', { name: '青蕨' })).toHaveAttribute('href', '/users/fern')
     expect(fern.getByText('主攻：Web · Crypto')).toBeVisible()
@@ -179,7 +179,7 @@ describe('战队档案', () => {
   it('未登录时三种引导都保留登录后的目标，空战队的引导可以立即使用', () => {
     api.account.mockReturnValue({ isAuthenticated: false, isLoading: false })
     const guest = open()
-    expect(guest.container.querySelector('[data-slot="module-teams"]')).toBeInTheDocument()
+    expect(guest.container.querySelector('[data-crafted-spot="paper-plane"]')).toBeInTheDocument()
     for (const [label, intent] of [
       ['搜索公开战队', 'search'],
       ['邀请码加入', 'code'],
@@ -192,7 +192,7 @@ describe('战队档案', () => {
     api.account.mockReturnValue({ isAuthenticated: true, user: { userId: 'self' } })
     api.useCurrentTeams.mockReturnValue({ data: [] })
     const empty = open('/teams?action=search')
-    expect(empty.container.querySelector('[data-slot="module-teams"]')).toBeInTheDocument()
+    expect(empty.container.querySelector('[data-crafted-spot="paper-plane"]')).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: '战队名称或 ID' })).toBeVisible()
     expect(screen.getByLabelText('当前地址')).toHaveTextContent(/^\/teams$/)
     fireEvent.click(screen.getByRole('button', { name: '取消' }))

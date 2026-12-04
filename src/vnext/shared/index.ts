@@ -65,3 +65,4 @@ export {
   type SpotIconName,
   type SpotPalette,
 } from './art/spot'
+export { GuidanceBanner } from './GuidanceBanner'

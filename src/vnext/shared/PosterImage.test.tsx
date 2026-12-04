@@ -21,10 +21,10 @@ describe('editorial placeholders', () => {
   })
 
   it('keeps state art decorative and shows loading separately', () => {
-    const { container, rerender } = render(<DataState spot="lock-key" title="登录后查看" />)
-    expect(container.querySelector('[data-line-spot="lock-key"]')).toHaveAttribute('aria-hidden', 'true')
+    const { container, rerender } = render(<DataState spot="unlock-key" title="登录后查看" />)
+    expect(container.querySelector('[data-crafted-spot="unlock-key"]')).toHaveAttribute('aria-hidden', 'true')
     rerender(<DataState loading />)
-    expect(container.querySelector('[data-line-spot]')).toBeNull()
+    expect(container.querySelector('[data-crafted-spot]')).toBeNull()
     expect(screen.getByRole('status')).toBeInTheDocument()
   })
 })

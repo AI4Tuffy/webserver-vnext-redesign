@@ -34,65 +34,97 @@
 
 .entries {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 2vw, 28px);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
+  gap: var(--yn-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .entryLink {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  padding-bottom: var(--yn-space-2);
+  display: flex;
+  height: 100%;
+  min-height: 148px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--yn-color-border);
+  border-radius: var(--yn-radius-lg);
+  background: var(--yn-color-surface);
+  transition: border-color var(--yn-motion-fast), box-shadow var(--yn-motion-fast);
 }
 
-.entryArt {
-  grid-column: 1 / -1;
-  overflow: hidden;
-  aspect-ratio: 1.85;
-  margin-bottom: 4px;
-  border-radius: var(--yn-radius-lg);
+.entryLink:is(:hover, :focus-visible) {
+  border-color: var(--yn-color-border-strong);
+  box-shadow: 0 3px 12px -6px color-mix(in srgb, var(--yn-color-text) 15%, transparent);
+}
+
+.entryHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--yn-space-2);
+}
+
+.entryMark {
+  width: 30px;
+  height: 30px;
 }
 
 .entryMeta {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
   color: var(--yn-color-muted);
   font-size: var(--yn-font-sm);
-}
-
-.entryTitle {
-  margin: 0;
-  font: 400 clamp(18px, 1.6vw, 25px) / 1.3 var(--yn-font-serif);
   overflow-wrap: anywhere;
 }
 
-/* 题跋：解出人数与通过率，等宽数字，弱于标题一级。 */
-.entryColophon {
-  grid-column: 1 / -1;
+.entryArrow {
   color: var(--yn-color-muted);
-  font-family: var(--yn-font-mono);
-  font-size: var(--yn-font-xs);
+  transition: transform var(--yn-motion-fast) var(--yn-ease-standard);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entryLink:is(:hover, :focus-visible) .entryArrow { transform: translate(2px, -2px); }
+}
+
+.entryTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font: 400 clamp(18px, 1.35vw, 21px) / 1.35 var(--yn-font-serif);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.entryColophon {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--yn-color-border) 65%, transparent);
+}
+
+.colophonText {
+  color: var(--yn-color-muted);
+  font: var(--yn-font-xs) / 1.5 var(--yn-font-mono);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-.entryArrow { color: var(--yn-color-muted); }
-.entryLink:hover .entryTitle { text-decoration: underline; text-underline-offset: 4px; }
+.listTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--yn-space-2);
+  overflow-wrap: anywhere;
+}
+
+.listMark {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
 
 @media (max-width: 960px) {
   .desktopCategoryTitle { display: none; }
   .categoryDisclosure { display: block; border-bottom: 1px solid var(--yn-color-border); }
   .categoryDisclosure:not([open]) ~ .categoryControl { display: none; }
-}
-
-@media (max-width: 760px) {
-  .entries { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yn-space-3); }
 }
 
 .srOnly {

@@ -14,7 +14,7 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
     .map((tag) => `#${tag}`)
     .join('  ')
   return (
-    <Link data-spot-host className={styles.card} to={`/training/courses/${course.id}`}>
+    <Link className={styles.card} to={`/training/courses/${course.id}`}>
       <div className={styles.cover}>
         <PosterImage alt="" seed={course.id} src={course.coverUrl} tags={course.tags} />
       </div>

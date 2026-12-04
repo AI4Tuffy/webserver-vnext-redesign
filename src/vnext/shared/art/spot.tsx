@@ -1,5 +1,4 @@
 import styles from './Art.module.css'
-import { useSpotEntry } from './SpotEntry'
 import { useArtId } from './artIds'
 import { LINE_SPOT_ICONS, type LineSpotName } from './lineSpotIcons'
 import { SPOT_ICONS, SpotIconName } from './spotIcons'
@@ -56,7 +55,7 @@ function Badge({ id, cx, cy, r, icon, seed, chip = false }: { id: string; cx: nu
     <g>
       <path className={chip ? styles.spotChip : styles.spotBadge} d={badgePath(cx, cy, r, seed)} />
       <g filter={`url(#${id}-hand)`} transform={`translate(${round(cx - 32 * scale)} ${round(cy - 32 * scale)}) scale(${scale})`}>
-        <g strokeLinecap="round" strokeLinejoin="round" strokeWidth="2">
+        <g strokeLinecap="round" strokeLinejoin="round">
           <Icon />
         </g>
       </g>
@@ -111,7 +110,6 @@ export function SpotIcon({ palette, icon, seed = 0, size = 48 }: { palette: Spot
  * 笔意画在路径里，不跑滤镜，适合密集网格。尺寸由外层 CSS 控制。
  */
 export function LineSpot({ icon, className }: { icon: LineSpotName; className?: string }) {
-  const register = useSpotEntry()
   const Icon = LINE_SPOT_ICONS[icon]
   return (
     <svg
@@ -119,10 +117,9 @@ export function LineSpot({ icon, className }: { icon: LineSpotName; className?: 
       className={className ? `${styles.lineSpot} ${className}` : styles.lineSpot}
       data-line-spot={icon}
       focusable="false"
-      ref={register}
       viewBox="0 0 64 64"
     >
-      <g strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.1">
+      <g strokeLinecap="round" strokeLinejoin="round">
         <Icon />
       </g>
     </svg>

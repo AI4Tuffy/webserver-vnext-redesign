@@ -218,7 +218,7 @@ export function ScoreboardPage() {
             />
           </>
         ) : (
-          <DataState description="调整战队关键词或赛区筛选后重试。" title="没有符合条件的战队" />
+          <DataState spot="scan-sheet" description="调整战队关键词或赛区筛选后重试。" title="没有符合条件的战队" />
         )}
       </section>
 

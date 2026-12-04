@@ -95,7 +95,6 @@ export function GameNoticeCards({ notices }: { notices: GameNotice[] }) {
                   <div aria-hidden="true" className={styles.placeholder} />
                 ) : (
                   <motion.button
-                    data-spot-host
                     aria-haspopup="dialog"
                     className={styles.card}
                     layoutId={key}

@@ -27,26 +27,26 @@
   background: var(--yn-color-surface);
   color: var(--yn-color-text);
   transition:
-    transform var(--yn-motion-fast) var(--yn-ease-standard),
     box-shadow var(--yn-motion-fast) var(--yn-ease-standard),
     border-color var(--yn-motion-fast) var(--yn-ease-standard);
 }
 
 .project:focus-visible {
   border-color: var(--yn-color-border-strong);
-  transform: translateY(-2px);
 }
 
 @media (hover: hover) {
   .project:hover {
     border-color: var(--yn-color-border-strong);
     box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--yn-color-ink) 38%, transparent);
-    transform: translateY(-2px);
   }
 }
 
 .tile {
   display: block;
+  align-self: stretch;
+  height: 100%;
+  overflow: hidden;
   min-height: 0;
 }
 
@@ -105,10 +105,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .project,
-  .project:hover,
-  .project:focus-visible {
-    transform: none;
+  .project {
     transition: none;
   }
 }
