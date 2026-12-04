@@ -93,6 +93,23 @@ describe('培训目录', () => {
     expect(screen.queryByRole('progressbar')).toBeNull()
     expect(screen.queryByRole('heading', { name: /所有课程|学习足迹|授课与管理|最近学习/ })).toBeNull()
   })
+  it('画册用首个有效分类标记上传封面，课程名作为整卡入口并保留学习回执', () => {
+    hooks.courses.mockReturnValue({ data: [
+      { ...learning, tags: [' ', '#信号', '无线电'], coverUrl: '/files/signal.jpg', completedChapterCount: 4 },
+      { ...other, tags: [] },
+    ] })
+    catalog()
+    const link = screen.getByRole('link', { name: '数字信号' })
+    const card = within(link)
+    const category = card.getByText('信号')
+    const cover = card.getByAltText('')
+    expect(category.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(cover).toHaveAttribute('src', '/files/signal.jpg')
+    expect(card.queryByText(/#|无线电/)).toBeNull()
+    expect(link).toHaveAttribute('href', '/training/courses/1')
+    expect(link).toHaveAccessibleDescription(/林讲师 · 4 章.*已完成/)
+    expect(screen.getByRole('link', { name: '历史手稿' })).toHaveTextContent('历史手稿')
+  })
   it('按账号比较本机与服务端最近阅读时间，同课多个进行中章节续回刚读的位置', () => {
     hooks.account.mockReturnValue({ isAuthenticated: true, user: { userId: 'reader-a' } })
     hooks.courses.mockReturnValue({ data: [learning, { ...learning, id: 2, lastStudiedAt: 500 }] })
