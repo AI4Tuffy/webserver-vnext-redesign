@@ -5,6 +5,7 @@
   --dialog-heading-padding: var(--dossier-inset) var(--dossier-inset) 0;
   --dialog-heading-border: 0;
   --dialog-body-padding: 0;
+  max-width: var(--dialog-width);
 }
 
 .imprint {
