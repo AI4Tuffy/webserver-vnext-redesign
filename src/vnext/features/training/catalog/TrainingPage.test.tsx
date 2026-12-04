@@ -89,13 +89,16 @@ describe('培训目录', () => {
     const grid = within(screen.getByRole('region', { name: '课程画册' }))
     expect(grid.getAllByRole('heading', { level: 2 })).toHaveLength(2)
     expect(grid.getByText('林讲师 · 4 章')).toBeVisible()
-    expect(grid.getAllByText(/进度 \d+%/)).toHaveLength(1)
-    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(grid.getByText('25%')).toBeVisible()
+    const meter = grid.getByRole('progressbar', { name: '课程进度' })
+    expect(meter).toHaveAttribute('value', '1')
+    expect(meter).toHaveAttribute('max', '4')
+    expect(grid.getAllByRole('progressbar')).toHaveLength(1)
     expect(screen.queryByRole('heading', { name: /所有课程|学习足迹|授课与管理|最近学习/ })).toBeNull()
   })
-  it('画册用首个有效分类标记上传封面，课程名作为整卡入口并保留学习回执', () => {
+  it('讲义卡在上传图下显示两个有效标签，课程完成后以回执取代进度条', () => {
     hooks.courses.mockReturnValue({ data: [
-      { ...learning, tags: [' ', '#信号', '无线电'], coverUrl: '/files/signal.jpg', completedChapterCount: 4 },
+      { ...learning, tags: [' ', '#信号', '信号', '无线电', '第三种'], coverUrl: '/files/signal.jpg', completedChapterCount: 4 },
       { ...other, tags: [] },
     ] })
     catalog()
@@ -103,9 +106,11 @@ describe('培训目录', () => {
     const card = within(link)
     const category = card.getByText('信号')
     const cover = card.getByAltText('')
-    expect(category.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(cover.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(cover).toHaveAttribute('src', '/files/signal.jpg')
-    expect(card.queryByText(/#|无线电/)).toBeNull()
+    expect(card.getByText('无线电')).toBeVisible()
+    expect(card.queryByText(/#|第三种/)).toBeNull()
+    expect(card.queryByRole('progressbar')).toBeNull()
     expect(link).toHaveAttribute('href', '/training/courses/1')
     expect(link).toHaveAccessibleDescription(/林讲师 · 4 章.*已完成/)
     expect(screen.getByRole('link', { name: '历史手稿' })).toHaveTextContent('历史手稿')

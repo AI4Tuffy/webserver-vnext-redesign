@@ -20,3 +20,12 @@
   font-size: 7px;
   letter-spacing: 0.035em;
 }
+
+.inkLabel,
+.display {
+  fill: currentColor;
+  stroke: none;
+  font-size: 13px;
+}
+
+.display { font-size: 38px; }

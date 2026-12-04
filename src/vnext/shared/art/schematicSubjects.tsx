@@ -1,66 +1,13 @@
-import { arc, polar, press, texture } from './schematicPrint'
+import { press, texture } from './schematicPrint'
 import styles from './SchematicPlate.module.css'
 
-const dialTicks = Array.from({ length: 180 }, (_, i) => {
-  const radius = i % 15 === 0 ? 160 : i % 5 === 0 ? 168 : 173
-  return `M${polar(178, i * 2)}L${polar(radius, i * 2)}`
-}).join('')
-const residues = Array.from({ length: 7 }, (_, i) => polar(140, i * 360 / 7))
-const heptagram = [0, 3, 6, 2, 5, 1, 4].map(i => residues[i]).join(' ')
-
-export function Residues({ id }: { id: string }) {
+function WindowFrame({ x, y, paper }: { x: number; y: number; paper: string }) {
   return (
-    <>
-      <rect width="400" height="320" fill={press.amber} />
-      <rect width="200" height="320" fill={press.paper} />
-      <rect width="200" height="320" fill={texture(id, 'dots')} />
-      <g transform="translate(224 246)" stroke={press.ink} fill="none">
-        <circle r="196" strokeWidth="2" />
-        <circle r="191" strokeWidth=".8" />
-        <circle r="181" strokeWidth="1.25" />
-        <circle r="149" strokeWidth="1" />
-        <path d={arc(186, -96, 42)} strokeWidth="6" />
-        <path d={dialTicks} strokeWidth="1.2" />
-        {Array.from({ length: 12 }, (_, i) => (
-          <text key={i} transform={`rotate(${i * 30})`} y="-155" textAnchor="middle" className={styles.legend}>{i * 30}°</text>
-        ))}
-        <circle r="140" strokeWidth=".8" />
-        <circle r="96" strokeWidth=".65" strokeDasharray="2 3" />
-        <path d="M-204 0H206M0 -206V99" opacity=".46" strokeWidth=".7" strokeDasharray="8 3 1 3" />
-        <polygon points={heptagram} fill={texture(id, 'hatch')} fillOpacity=".22" strokeWidth="1.8" />
-        {residues.map((p, i) => (
-          <g key={i} transform={`translate(${p})`}>
-            <circle r="3.6" fill={press.ink} />
-            <circle r="6.6" strokeWidth=".7" />
-          </g>
-        ))}
-        <g transform="rotate(51.43)">
-          <path d="M-3 21L0 -138L4 21Z" fill={press.clay} strokeWidth="1" />
-        </g>
-        <circle r="5" fill={press.paper} />
-        <circle r="1.7" fill={press.ink} />
-      </g>
-      <g transform="translate(17 21)">
-        <text className={styles.legend}>mod 7</text>
-        <path d="M0 8H38" stroke={press.ink} />
-        <text className={styles.finePrint} y="21">x ↦ x + 3</text>
-      </g>
-    </>
-  )
-}
-
-/** 柱身的凹槽在两端回转，帽石与基座排线形成工程剖面的明暗。 */
-function Column({ x, id }: { x: number; id: string }) {
-  return (
-    <g transform={`translate(${x} 0)`} stroke={press.ink} fill={press.stone} strokeLinejoin="round">
-      <path d="M-32 -12H32V32H-32ZM-29 33H29V39H-29ZM-27 40H27Q26 48 20 51H-20Q-26 48 -27 40Z" />
-      <path d="M-32 -12H-19V32H-32ZM-27 40H27Q26 48 20 51H-20Q-26 48 -27 40Z" fill={texture(id, 'hatch')} />
-      <path d="M-20 51H20V58H-20ZM-19 58H19L23 275H-23ZM-23 276H23L29 281H-29ZM-29 282H29V289H-29ZM-34 290H34V302H-34ZM-39 303H39V328H-39Z" />
-      <path d="M-35 303H39V310H-35ZM-28 282H29V286H-28Z" fill={texture(id, 'hatch')} />
-      {[-15, -9, -3, 3, 9, 15].map(u => (
-        <path key={u} d={`M${u - 1.5} 66q1.5 -7 3 0l${u * .19} 201q-1.8 7 -3.6 0Z`} strokeWidth=".75" />
-      ))}
-      <path d="M-25 35H25M-18 54H18M-32 294H32M-38 314H38" strokeWidth=".55" />
+    <g transform={`translate(${x} ${y})`}>
+      <rect x="3" y="5" width="168" height="93" rx="4" fill={press.ink} opacity=".12" />
+      <rect width="168" height="93" rx="4" fill={paper} strokeWidth="1.5" />
+      <path d="M0 17h168" />
+      {[8, 15, 22].map(cx => <circle key={cx} cx={cx} cy="8" r="1.6" fill={press.ink} stroke="none" />)}
     </g>
   )
 }
@@ -68,30 +15,89 @@ function Column({ x, id }: { x: number; id: string }) {
 export function Requests({ id }: { id: string }) {
   return (
     <>
-      <rect width="400" height="320" fill={press.stone} />
-      <rect x="296" width="104" height="320" fill={press.kraft} />
-      <rect x="296" width="104" height="320" fill={texture(id, 'grid')} />
-      <g fill="none" stroke={press.ink} opacity=".52">
-        <path d="M0 33H300M0 57H288M0 279H300M0 303H300" strokeWidth=".65" />
-        <path d="M36 0V320M176 0V320M296 0V320" strokeWidth=".7" strokeDasharray="7 3 1 3" />
+      <rect width="400" height="250" fill={press.mint} />
+      <rect width="400" height="250" fill={texture(id, 'dots')} opacity=".55" />
+      <g transform="rotate(-4 181 121)" stroke={press.ink} fill="none">
+        <WindowFrame x={91} y={31} paper={press.stone} />
+        <text className={styles.legend} x="214" y="43">HTTP/1.1</text>
+        <WindowFrame x={68} y={59} paper={press.paper} />
+        <text className={styles.legend} x="175" y="72">200 OK</text>
+        <WindowFrame x={45} y={88} paper={press.paper} />
+        <text className={styles.finePrint} x="87" y="100">REQUEST</text>
+        <text className={styles.inkLabel} x="59" y="127">GET /notes</text>
+        <text className={styles.legend} x="59" y="145">Cookie: sid</text>
+        <path d="M59 157h86m-86 6h57" opacity=".45" />
+        <path d="M45 187H211" strokeWidth=".6" />
       </g>
-      <Column id={id} x={63} />
-      <Column id={id} x={209} />
-      <g fill="none" stroke={press.ink}>
-        <path d="M-30 2H248V9H-30ZM-30 14H248V23H-30Z" fill={texture(id, 'hatch')} />
-        <path d="M-34 170C60 170 39 95 135 95H266C339 95 331 33 423 33" strokeWidth="11" stroke={press.stone} />
-        {[0, 3.4, 6.8, 10.2, 13.6].map((v, i) => (
-          <path key={v} d="M-34 170C60 170 39 95 135 95H266C339 95 331 33 423 33" transform={`translate(0 ${v})`} strokeWidth={i === 0 || i === 4 ? 1.6 : .62} />
-        ))}
-        <path d="M-14 213C63 213 69 164 137 164H257C335 164 339 101 424 101" strokeWidth="1.25" strokeDasharray="7 4" />
-        <path d="M149 99l8 3-8 3m13 56-8 3 8 3" strokeWidth="1.2" />
-        <path d="M255 105v43h13M276 164v34h31" strokeWidth=".72" />
-        <circle cx="255" cy="105" r="2" fill={press.ink} />
-        <circle cx="276" cy="164" r="2" fill={press.ink} />
+      <g stroke={press.prussian} fill="none" strokeWidth="1.6">
+        <path d="M198 134h41q10 0 10-10v-9q0-9 9-9h27m-7-5 8 5-8 5" />
+        <path d="M328 142v28q0 12-12 12h-83m6-5-8 5 8 5" strokeDasharray="3 2" />
       </g>
-      <text x="271" y="150" className={styles.legend}>GET</text>
-      <text x="310" y="201" className={styles.legend}>200 OK</text>
-      <text x="104" y="258" className={styles.finePrint}>client ⇄ server</text>
+      <g transform="translate(313 92) rotate(23)" stroke={press.ink} fill={press.paper}>
+        <path d="M8 6h15v43l-6 7-8-6v-9l5-3-5-5 5-4-6-4z" fill={press.kraft} strokeWidth="1.8" />
+        <ellipse cx="14" cy="1" rx="17" ry="14" strokeWidth="2" />
+        <circle cx="10" cy="-1" r="4" fill={press.mint} />
+        <ellipse cx="-2" cy="-12" rx="14" ry="6" transform="rotate(34 -2 -12)" fill="none" strokeWidth="2" />
+      </g>
+      <path d="M334 108l17 6v12h20" fill="none" stroke={press.ink} strokeWidth=".8" />
+      <text x="341" y="142" className={styles.legend}>session</text>
+      <path d="M42 212h315" stroke={press.prussian} strokeWidth=".75" />
+      <text x="44" y="229" className={styles.legend}>client</text>
+      <text x="359" y="229" textAnchor="end" className={styles.legend}>server</text>
+    </>
+  )
+}
+
+const pbox = [2, 3, 1, 0]
+const substituted = [1, 0, 1, 0]
+const wireY = (index: number) => 74 + index * 31
+
+function BitBlock({ x, bits, paper }: { x: number; bits: number[]; paper: string }) {
+  return (
+    <g>
+      {bits.map((bit, i) => (
+        <g key={i} transform={`translate(${x} ${wireY(i)})`}>
+          <rect x="-12" y="-10" width="24" height="20" rx="1" fill={paper} stroke={press.ink} strokeWidth=".9" />
+          <text y="4" textAnchor="middle" className={styles.inkLabel}>{bit}</text>
+        </g>
+      ))}
+    </g>
+  )
+}
+
+export function Residues({ id }: { id: string }) {
+  return (
+    <>
+      <rect width="400" height="250" fill={press.apricot} />
+      <rect x="21" y="11" width="369" height="227" fill={texture(id, 'dots')} opacity=".5" />
+      <g stroke={press.ink} fill="none">
+        <path d="M37 47h329M37 193h329" opacity=".36" strokeWidth=".8" />
+        <path d="M93 55h76v126H93z" fill={texture(id, 'hatch')} opacity=".66" />
+        <path d="M88 50h76v126H88z" fill={press.amber} strokeWidth="1.4" />
+        <path d="M96 58h60v110H96z" strokeWidth=".65" />
+        {[0, 1, 2, 3].map(i => <path key={i} d={`M61 ${wireY(i)}H88m76 0h32`} />)}
+      </g>
+      <BitBlock x={48} bits={[0, 1, 1, 0]} paper={press.paper} />
+      <text x="126" y="111" textAnchor="middle" className={styles.display}>S</text>
+      <text x="126" y="131" textAnchor="middle" className={styles.legend}>S-BOX</text>
+      {pbox.map((source, dest) => {
+        const y = wireY(source), target = wireY(dest)
+        const wire = `M197 ${y}H212C246 ${y} 278 ${target} 308 ${target}H323`
+        return (
+          <g key={source} fill="none">
+            <path d={wire} stroke={press.apricot} strokeWidth="6.5" />
+            <path d={wire} stroke={substituted[source] ? press.prussian : press.ink} strokeWidth={substituted[source] ? 2.8 : 1.1} />
+            <circle cx="197" cy={y} r="3" fill={press.paper} stroke={press.ink} />
+          </g>
+        )
+      })}
+      <BitBlock x={337} bits={pbox.map(i => substituted[i])} paper={press.paper} />
+      <g className={styles.legend}>
+        <text x="37" y="35">in · 0x6</text><text x="209" y="35">P-BOX</text><text x="365" y="35" textAnchor="end">out · 0x9</text>
+      </g>
+      <path d="M45 212h33m11 0h72m11 0h155m-4-3 5 3-5 3" stroke={press.ink} fill="none" strokeWidth=".8" />
+      <text x="89" y="229" className={styles.finePrint}>S(6) = A</text>
+      <text x="208" y="229" className={styles.finePrint}>P(1010) = 1001</text>
     </>
   )
 }

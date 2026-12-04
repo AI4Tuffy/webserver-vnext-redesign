@@ -35,12 +35,15 @@ export function texture(id: string, kind: 'dots' | 'grid' | 'hatch') {
   return `url(#${id}-${kind})`
 }
 
-/** 从正上方顺时针量角，圆盘和磁道共用同一方位。 */
-export function polar(radius: number, degrees: number) {
-  const angle = (degrees - 90) * Math.PI / 180
-  return [Number((radius * Math.cos(angle)).toFixed(2)), Number((radius * Math.sin(angle)).toFixed(2))].join(',')
-}
-
-export function arc(radius: number, start: number, end: number) {
-  return `M${polar(radius, start)}A${radius},${radius} 0 ${end - start > 180 ? 1 : 0} 1 ${polar(radius, end)}`
+/** 外层 SVG 使用 CSS 像素，横卡与目录中的布纹书脊都保持 18px。 */
+export function BookSpine({ id, color }: { id: string; color: string }) {
+  return (
+    <g data-book-spine="" aria-hidden="true">
+      <rect width="18" height="100%" fill={color} />
+      <rect width="18" height="100%" fill={texture(id, 'hatch')} opacity=".26" />
+      <rect x="3" width="1" height="100%" fill={press.paper} opacity=".34" />
+      <rect x="14" width="1" height="100%" fill={press.ink} opacity=".45" />
+      <rect x="17" width="1" height="100%" fill={press.ink} opacity=".3" />
+    </g>
+  )
 }

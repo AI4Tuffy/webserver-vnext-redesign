@@ -5,14 +5,15 @@ import { SchematicPlate, type SchematicKind } from './art/SchematicPlate'
 import { coursePoster } from './art/coursePoster'
 
 describe('editorial placeholders', () => {
-  it('prints eight full-bleed covers with subject-specific marks and instance-local textures', () => {
+  it('binds textbook diagrams in a fixed-width spine and preserves separate full-bleed game posters', () => {
     const diagrams: Array<[SchematicKind, string[]]> = [
-      ['residues', ['mod 7', 'x ↦ x + 3', '30°']],
-      ['requests', ['GET', '200 OK', 'client ⇄ server']],
-      ['bytes', ['0x00', '89 50', 'PNG · 8 B']],
-      ['timeline', ['UTC', 'UTC+8']],
-      ['topology', ['subnet A', '3 hops']],
-      ['circuit', ['A ∧ B', 'pin 01']],
+      ['residues', ['S-BOX', 'P-BOX', 'P(1010) = 1001']],
+      ['requests', ['GET /notes', 'Cookie: sid', '200 OK', 'session']],
+      ['bytes', ['offset', 'PNG · 8 B', 'SP']],
+      ['timeline', ['Ethernet', 'IPv4', 'UDP', 'Δt']],
+      ['topology', ['subnet A', 'subnet B', '192.0.2.0/24']],
+      ['circuit', ['fit(x)', 'y / count', 't / min']],
+      ['sampling', ['sample / clk', '0xB2']],
       ['bracket', ['R1', 'R2', 'final']],
       ['scorecurve', ['pts', '200', '6 h']],
     ]
@@ -23,7 +24,15 @@ describe('editorial placeholders', () => {
     expect(plates).toHaveLength(copies.length)
     const ids = new Set<string>()
     for (const [i, plate] of plates.entries()) {
-      expect(plate).toHaveAttribute('preserveAspectRatio', 'xMidYMid slice')
+      const spine = plate.querySelector('[data-book-spine]')
+      if (['bracket', 'scorecurve'].includes(copies[i][0])) {
+        expect(spine).toBeNull()
+        expect(plate).toHaveAttribute('viewBox', '0 0 400 320')
+      } else {
+        expect(spine?.firstElementChild).toHaveAttribute('width', '18')
+        expect(plate.querySelector('svg')).toHaveAttribute('viewBox', '0 0 400 250')
+        expect(plate.querySelector('svg')).toHaveAttribute('preserveAspectRatio', 'xMidYMid slice')
+      }
       expect(plate).toHaveAttribute('aria-hidden', 'true')
       for (const mark of copies[i][1]) expect(plate).toHaveTextContent(mark)
       for (const node of plate.querySelectorAll('[id]')) {
@@ -47,7 +56,8 @@ describe('editorial placeholders', () => {
     expect(coursePoster(null, '日志取证', 11)).toBe('timeline')
     expect(coursePoster([], 'OSINT 入门', 0)).toBe('topology')
     expect(coursePoster([], 'AI 初步', 1)).toBe('circuit')
-    expect(coursePoster(['数据素养', '图表阅读'], '数据图表的阅读方法', 2)).toBe('scorecurve')
+    expect(coursePoster(['数据素养', '图表阅读'], '数据图表的阅读方法', 2)).toBe('circuit')
+    expect(coursePoster(['数字信号'], '信号与编码实验手记', 1)).toBe('sampling')
     const variants = Array.from({ length: 6 }, (_, seed) => coursePoster(null, '', seed))
     expect(new Set(variants).size).toBe(6)
     expect(coursePoster([], '选修课', 7)).toBe(variants[1])
