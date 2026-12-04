@@ -37,7 +37,7 @@ export function PracticeEntry({ exercise, grid }: { exercise: ExerciseInfoDto; g
   const solvers = exercise.acceptedCount > 0 ? `${exercise.acceptedCount.toLocaleString('zh-CN')} 人解出` : '暂无人解出'
   const rate = exercise.submissionCount > 0 ? `通过率 ${Math.round(exercise.acceptedCount / exercise.submissionCount * 100)}%` : null
   const solved = exercise.solved && (
-    <StatusBadge tone="success" icon={<Check aria-hidden size={12} />}>已完成</StatusBadge>
+    <StatusBadge className={styles.completed} tone="success" icon={<Check aria-hidden size={12} />}>已完成</StatusBadge>
   )
 
   if (!grid) {
@@ -54,14 +54,14 @@ export function PracticeEntry({ exercise, grid }: { exercise: ExerciseInfoDto; g
 
   const tags = knowledgeTags(exercise)
   return (
-    <li>
+    <li className={styles.entry}>
       <Link className={styles.entryLink} to={to}>
         <div className={styles.entryHeader}>
           <span className={styles.stamp}>
             <LineSpotTile icon={mark} palette={subject?.palette ?? 'sand'} />
           </span>
           <div className={styles.entryMeta}>
-            {exercise.category && <span>{exercise.category}</span>}
+            {exercise.category && <span className={styles.subjectName}>{exercise.category}</span>}
             {difficulty && <span className={styles.difficulty} data-tone={level?.tone}>{difficulty}</span>}
           </div>
           {solved || <ArrowUpRight aria-hidden className={styles.entryArrow} size={16} />}
