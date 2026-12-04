@@ -1,6 +1,7 @@
 import { Check, Download, ExternalLink } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChallengeType, EnvironmentType, TrainingCourseChallengeDetailModel, TrainingCourseChallengeModel } from '@Api'
+import { LineStamp } from '../../../shared/art/LineStamp'
 import { InlineFeedback } from '../../../shared/Interaction'
 import { MarkdownContent } from '../../../shared/MarkdownContent'
 import { DataState } from '../../../shared/Primitives'
@@ -89,6 +90,7 @@ export function TrainingLabCard({ courseId, chapterId, challenge, refreshProgres
   return (
     <article className={styles.labItem}>
       <header className={styles.labHeader}>
+        <LineStamp category={challenge.category ?? detail?.category} />
         <div>
           <h3 className={styles.title}>{challenge.displayTitle || challenge.title || `实验 ${challengeId}`}</h3>
           <p className={styles.facts}>{facts}</p>

@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { LINE_SPOT_ICONS, type LineSpotName } from './lineSpotIcons'
-import { LineSpot, LineSpotTile, linePosterIcon } from './spot'
+import { LineSpot, LineSpotTile } from './spot'
 
 describe('LineSpot', () => {
   it('renders each printed mark as static decorative ink with one area of shading or hatching', () => {
@@ -17,13 +17,10 @@ describe('LineSpot', () => {
     }
   })
 
-  it('keeps the same game and course marks when the surrounding gallery is filtered', () => {
-    expect(new Set(Array.from({ length: 5 }, (_, i) => linePosterIcon('game', i))).size).toBe(5)
-    expect(new Set(Array.from({ length: 4 }, (_, i) => linePosterIcon('course', i))).size).toBe(4)
-    const tile = (seed: number) => <LineSpotTile key={seed} icon={linePosterIcon('game', seed)} palette="sand" />
-    const { container, rerender } = render(<>{[1, 2, 3].map(tile)}</>)
-    const retained = container.querySelector('[data-line-spot="stopwatch"]')
-    rerender(<>{[2, 4].map(tile)}</>)
-    expect(container.querySelector('[data-line-spot="stopwatch"]')).toBe(retained)
+  it('preserves static ink when a small tile changes its mineral palette', () => {
+    const { container, rerender } = render(<LineSpotTile icon="web" palette="sage" />)
+    const mark = container.querySelector('[data-line-spot="web"]')
+    rerender(<LineSpotTile icon="web" palette="sand" />)
+    expect(container.querySelector('[data-palette="sand"] [data-line-spot="web"]')).toBe(mark)
   })
 })

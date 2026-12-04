@@ -13,7 +13,7 @@
 }
 
 .plate:is([data-schematic-plate='bytes'], [data-schematic-plate='circuit']) {
-  --plate-accent: var(--yn-color-brand);
+  --plate-accent: color-mix(in srgb, var(--yn-spot-sage-accent) 70%, var(--yn-color-text));
 }
 
 .ink {

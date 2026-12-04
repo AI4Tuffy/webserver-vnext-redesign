@@ -18,7 +18,8 @@ import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import styles from './PracticeCatalog.module.css'
 import { PracticeDifficultyPicker } from './PracticeDifficultyPicker'
 import { isUnauthorized } from './api/practiceApi'
-import { PracticeEntry, practiceCategories } from './PracticeEntry'
+import { stampSubjects } from '../../shared/art/LineStamp'
+import { PracticeEntry } from './PracticeEntry'
 import { usePracticeCatalog } from './usePracticeCatalog'
 
 /** 未登录时接口返回 401：说明题库需要登录，并给出带回跳地址的登录入口。 */
@@ -138,7 +139,7 @@ export function PracticeBrowsePage() {
                 >
                   全部分类
                 </button>
-                {practiceCategories.map(({ name: category }) => (
+                {stampSubjects.map(({ name: category }) => (
                   <button
                     aria-pressed={catalog.category === category}
                     className={segmentedItemClassName}

@@ -11,7 +11,7 @@ import {
   segmentedItemClassName,
   SurfaceCard,
 } from '../../../shared'
-import { useGameChallengeCatalog, useGameScoreboard } from '../gamePlayerApi'
+import { useGameScoreboard } from '../gamePlayerApi'
 import { useGameWorkspace } from '../workspace/GameWorkspaceShell'
 import styles from './ScoreboardPage.module.css'
 import { ScoreTrends } from './ScoreboardViews'
@@ -19,10 +19,9 @@ import { MatrixLegend, StandingsMatrix } from './StandingsMatrix'
 import { acceptedFlags, formatClock, scoreSeries } from './scoreboardData'
 
 export function ScoreboardPage() {
-  const { gameId, game, revision } = useGameWorkspace()
+  const { gameId, game, revision, myTeamId } = useGameWorkspace()
   const ongoing = Date.now() >= (game.start ?? 0) && Date.now() < (game.end ?? 0)
   const { data: board, error, mutate } = useGameScoreboard(gameId, ongoing ? 30_000 : 0)
-  const { data: teamInfo } = useGameChallengeCatalog(gameId, ongoing ? 30_000 : 0)
   useEffect(() => {
     if (revision > 0) void mutate()
   }, [mutate, revision])
@@ -35,7 +34,7 @@ export function ScoreboardPage() {
       ) : !board ? (
         <DataState loading title="积分榜加载中" />
       ) : (
-        <ScoreboardReport board={board} start={game.start} myTeamId={teamInfo?.rank?.id} ongoing={ongoing} />
+        <ScoreboardReport board={board} start={game.start} myTeamId={myTeamId} ongoing={ongoing} />
       )}
     </PageShell>
   )

@@ -6,10 +6,12 @@ import { GameWorkspaceBar, type ConnectionState } from './GameWorkspaceBar'
 
 const game = { title: '冬季公开赛', gameType: GameType.Mixed, start: Date.now() - 10000, end: Date.now() + 60_000 }
 
-function bar(connection: ConnectionState) {
+const team = { name: '墨线工作台', standing: { rank: 4, score: 274 } }
+
+function bar(connection: ConnectionState, joined = true) {
   return (
     <MemoryRouter initialEntries={['/games/1/scoreboard']}>
-      <GameWorkspaceBar game={game} id={1} connection={connection} />
+      <GameWorkspaceBar game={game} id={1} connection={connection} team={joined ? team : undefined} />
     </MemoryRouter>
   )
 }
@@ -22,17 +24,20 @@ describe('比赛上下文条', () => {
     expect(header.getByRole('navigation', { name: '比赛模块' })).toContainElement(
       header.getByRole('link', { name: '积分榜', current: 'page' })
     )
+    expect(header.getByText('墨线工作台')).toBeVisible()
+    expect(header.getByText(/#4 · 274 分/)).toBeVisible()
     expect(header.getByRole('timer')).toHaveAccessibleName(/距离结束/)
     expect(header.queryByRole('status')).toBeNull()
   })
 
-  it('在连接、重连和离线期间给出提示，恢复连接时移除', () => {
-    const view = render(bar('connecting'))
-    expect(screen.getByRole('status')).toHaveTextContent('连接中')
+  it('仅在重连期间提示，未参赛访客不展示本队胶囊', () => {
+    const view = render(bar('connecting', false))
+    expect(screen.queryByText('墨线工作台')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
     view.rerender(bar('reconnecting'))
     expect(screen.getByRole('status')).toHaveTextContent('重连中')
     view.rerender(bar('offline'))
-    expect(screen.getByRole('status')).toHaveTextContent('离线')
+    expect(screen.queryByRole('status')).toBeNull()
     view.rerender(bar('connected'))
     expect(screen.queryByRole('status')).toBeNull()
   })

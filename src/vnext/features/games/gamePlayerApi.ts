@@ -17,8 +17,8 @@ export function usePlayerTeams(enabled: boolean) {
   return api.team.useTeamGetTeamsInfo(swrOptions, enabled)
 }
 
-export function useGameNotices(gameId: number, count: number, enabled: boolean) {
-  return api.game.useGameNotices(gameId, { count, skip: 0 }, swrOptions, enabled)
+export function useGameNotices(gameId: number, count: number, enabled: boolean, refreshInterval = 0) {
+  return api.game.useGameNotices(gameId, { count, skip: 0 }, { ...swrOptions, refreshInterval }, enabled)
 }
 
 export function useGameJoinCheck(gameId: number, enabled: boolean) {

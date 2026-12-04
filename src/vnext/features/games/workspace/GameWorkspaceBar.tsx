@@ -1,14 +1,13 @@
 import { ArrowLeft, Clock3 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
-import type { DetailedGameInfoModel } from '@Api'
+import { NavLink, useLocation } from 'react-router'
+import type { DetailedGameInfoModel, ScoreboardItem } from '@Api'
+import { ActionLink } from '../../../shared/Interaction'
 import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
 import { gameModulesFor } from '../gameModules'
 import styles from './GameWorkspaceShell.module.css'
 
 export type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'offline'
-
-const connectionMessages = { connecting: '连接中', reconnecting: '重连中', offline: '离线' }
 
 function GameCountdown({ start, end }: Pick<DetailedGameInfoModel, 'start' | 'end'>) {
   const [now, setNow] = useState(Date.now)
@@ -38,7 +37,7 @@ function GameCountdown({ start, end }: Pick<DetailedGameInfoModel, 'start' | 'en
     <span aria-label={`${label} ${value}`} className={styles.countdown} role="timer" title={label}>
       <Clock3 aria-hidden="true" className={styles.clockIcon} size={14} />
       <span className={styles.countdownLabel}>{label}</span>
-      {value}
+      <span className={styles.countdownValue}>{value}</span>
     </span>
   )
 }
@@ -47,47 +46,45 @@ export function GameWorkspaceBar({
   game,
   id,
   connection,
+  team,
 }: {
   game: Pick<DetailedGameInfoModel, 'title' | 'gameType' | 'start' | 'end'>
   id: number
   connection: ConnectionState
+  team?: { name: string; standing?: Pick<ScoreboardItem, 'rank' | 'score'> | null }
 }) {
   const { pathname } = useLocation()
   const title = game.title || `比赛 ${id}`
   return (
     <header aria-label="比赛工作区" className={styles.workspaceBar}>
-      <Link aria-label={`返回赛事详情，${title}`} className={styles.gameLink} title={title} to={`/games/${id}`}>
-        <ArrowLeft aria-hidden="true" size={16} />
-        <span className={styles.gameName}>{title}</span>
-      </Link>
+      <ActionLink aria-label={`返回赛事详情，${title}`} className={styles.gameLink}
+        icon={<ArrowLeft aria-hidden="true" size={16} />} shape="pill" size="sm" to={`/games/${id}`}>
+        <span><span className={styles.returnPrefix}>返回</span>赛事详情</span>
+      </ActionLink>
+      {team && (
+        <span className={styles.team} title={`本队 · ${team.name}`}>
+          <span className={styles.teamName}>{team.name}</span>
+          {team.standing && (
+            <span className={styles.teamRank}>
+              <span className={styles.teamSeparator}>· </span>
+              {team.standing.rank > 0 && `#${team.standing.rank} · `}{team.standing.score} 分
+            </span>
+          )}
+        </span>
+      )}
       <SegmentedControl activeKey={pathname} aria-label="比赛模块" as="nav" className={styles.moduleNav} size="sm">
-        {gameModulesFor(game.gameType).map((module) => {
+        {gameModulesFor(game.gameType).filter((module) => module.implemented).map((module) => {
           const Icon = module.icon
-          const content = (
-            <>
+          return (
+            <NavLink className={segmentedItemClassName} key={module.id} to={`/games/${id}/${module.id}`}>
               <Icon aria-hidden="true" className={styles.moduleIcon} size={15} />
               {module.shortLabel}
-            </>
-          )
-          return module.implemented ? (
-            <NavLink className={segmentedItemClassName} key={module.id} to={`/games/${id}/${module.id}`}>
-              {content}
             </NavLink>
-          ) : (
-            <span aria-disabled="true" className={`${segmentedItemClassName} ${styles.modulePending}`} key={module.id}>
-              {content}
-            </span>
           )
         })}
       </SegmentedControl>
-      <div className={styles.status}>
-        <GameCountdown start={game.start} end={game.end} />
-        {connection !== 'connected' && (
-          <span className={styles.connection} role="status">
-            {connectionMessages[connection]}
-          </span>
-        )}
-      </div>
+      <GameCountdown start={game.start} end={game.end} />
+      {connection === 'reconnecting' && <span className={styles.connection} role="status">重连中</span>}
     </header>
   )
 }

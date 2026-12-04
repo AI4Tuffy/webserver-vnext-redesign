@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { ChallengeDetailModel, ChallengeInfo, GameNotice } from '@Api'
 import { EditorSection, MarkdownContent, StatusBadge, SurfaceCard } from '../../../shared'
 import { LineStamp } from '../../../shared/art/LineStamp'
+import { safeResourceHref } from '../../../shared/urls'
 import styles from './ChallengeDesk.module.css'
 import { ChallengeTime, ChallengeUpdates } from './ChallengeUpdates'
 import { categoryLabel } from './challengeCategories'
@@ -70,6 +71,7 @@ export function ChallengeDesk({
   const category = challenge.category ?? summary?.category
   const points = summary?.score ?? challenge.score
   const attachment = challenge.context
+  const downloadUrl = safeResourceHref(attachment?.url)
   return (
     <SurfaceCard as="article" padding="none" className={styles.desk}>
       <header className={styles.header}>
@@ -104,13 +106,13 @@ export function ChallengeDesk({
             ))}
           </EditorSection>
         ) : null}
-        {attachment?.url && (
+        {downloadUrl && (
           <EditorSection title="题目附件">
-            <a className={styles.attachment} href={attachment.url} download rel="noreferrer noopener" target="_blank">
+            <a className={styles.attachment} href={downloadUrl} download rel="noreferrer noopener" target="_blank">
               <FileArchive aria-hidden size={21} />
               <span className={styles.attachmentName}>
-                {attachmentName(attachment.url)}
-                {attachment.fileSize != null && <small className={styles.note}>{fileSize(attachment.fileSize)}</small>}
+                {attachmentName(downloadUrl)}
+                {attachment?.fileSize != null && <small className={styles.note}>{fileSize(attachment.fileSize)}</small>}
               </span>
               <span className={styles.download}>
                 <Download aria-hidden size={15} />

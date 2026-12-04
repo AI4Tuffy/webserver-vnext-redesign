@@ -66,3 +66,6 @@ export {
   type SpotPalette,
 } from './art/spot'
 export { GuidanceBanner } from './GuidanceBanner'
+export { LineStamp } from './art/LineStamp'
+export { SchematicPlate, type SchematicKind } from './art/SchematicPlate'
+export { CraftedSpot, type CraftedSpotKind } from './art/CraftedSpot'

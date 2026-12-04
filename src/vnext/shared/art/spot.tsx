@@ -140,30 +140,9 @@ export function LineSpotTile({ palette, icon }: { palette: SpotPalette; icon: Li
 
 export type PosterTheme = 'game' | 'course'
 
-const POSTER_ICONS: Record<PosterTheme, SpotIconName[]> = {
-  game: ['flag', 'trophy', 'padlock', 'terminal', 'target'],
-  course: ['book', 'lightbulb', 'magnifier', 'checklist', 'chat'],
-}
-
-/** 卡片占位图的图标：按主题与编号轮换，相邻编号一定不同。 */
-export function posterIcon(theme: PosterTheme, seed: number): SpotIconName {
-  const icons = POSTER_ICONS[theme]
-  return icons[Math.abs(Math.trunc(seed)) % icons.length]
-}
-
 /** 由任意文字得到稳定的非负整数，用于没有编号时挑选图标。 */
 export function posterSeed(text: string) {
   let hash = 0
   for (const char of text) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) | 0
   return Math.abs(hash)
-}
-
-const LINE_POSTERS = {
-  game: ['trophy', 'flag', 'stopwatch', 'sealed-envelope', 'scoreboard'],
-  course: ['notebook', 'fountain-pen', 'set-square', 'flask'],
-} as const satisfies Record<PosterTheme, readonly LineSpotName[]>
-
-export function linePosterIcon(theme: PosterTheme, seed: number): LineSpotName {
-  const icons = LINE_POSTERS[theme]
-  return icons[Math.abs(Math.trunc(seed)) % icons.length]
 }

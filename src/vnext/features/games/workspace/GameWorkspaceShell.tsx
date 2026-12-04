@@ -1,11 +1,11 @@
 import * as signalR from '@microsoft/signalr'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useParams } from 'react-router'
-import { DetailedGameInfoModel, GameNotice, NoticeType } from '@Api'
+import { DetailedGameInfoModel, GameNotice, NoticeType, ParticipationStatus } from '@Api'
 import { DataState } from '../../../shared/Primitives'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { gameModulesFor } from '../gameModules'
-import { useGameNotices, usePlayerGame } from '../gamePlayerApi'
+import { useGameChallengeCatalog, useGameNotices, usePlayerGame } from '../gamePlayerApi'
 import { GameWorkspaceBar, type ConnectionState } from './GameWorkspaceBar'
 import styles from './GameWorkspaceShell.module.css'
 
@@ -15,6 +15,7 @@ interface GameWorkspaceContextValue {
   notices: GameNotice[]
   connectionState: ConnectionState
   revision: number
+  myTeamId?: number
 }
 
 const GameWorkspaceContext = createContext<GameWorkspaceContextValue | null>(null)
@@ -59,13 +60,26 @@ export function GameWorkspaceShell() {
   const validId = Number.isInteger(id) && id > 0
   const location = useLocation()
   const { data: game, error } = usePlayerGame(id, validId)
-  const { data: initialNotices, mutate: mutateNotices } = useGameNotices(id, 100, validId)
   const [notices, setNotices] = useState<GameNotice[]>([])
   const [connectionState, setConnectionState] = useState<ConnectionState>('connecting')
   const [revision, setRevision] = useState(0)
 
   const modules = gameModulesFor(game?.gameType)
   const activeModule = modules.find((module) => location.pathname.endsWith(`/${module.id}`))
+
+  const joined = game?.status === ParticipationStatus.Accepted
+  const ongoing = Boolean(game?.end && Date.now() < game.end && Date.now() >= (game.start ?? 0))
+  const { data: teamInfo } = useGameChallengeCatalog(
+    id,
+    ongoing && activeModule?.id !== 'challenges' ? 30_000 : 0,
+    validId && joined && modules.some((module) => module.id === 'challenges')
+  )
+  const standing = joined ? teamInfo?.rank : undefined
+  const teamName = standing?.name || game?.teamName
+  const team = joined && teamName ? { name: teamName, standing } : undefined
+  const { data: initialNotices, mutate: mutateNotices } = useGameNotices(
+    id, 100, validId, ongoing && connectionState === 'offline' ? 30_000 : 0
+  )
 
   useVNextPageTitle(`${game?.title || '比赛'} · ${activeModule?.label || '工作区'}`)
 
@@ -115,8 +129,8 @@ export function GameWorkspaceShell() {
   }, [id, mutateNotices, validId])
 
   const contextValue = useMemo<GameWorkspaceContextValue | null>(
-    () => (game ? { gameId: id, game, notices, connectionState, revision } : null),
-    [connectionState, game, id, notices, revision]
+    () => (game ? { gameId: id, game, notices, connectionState, revision, myTeamId: standing?.id } : null),
+    [connectionState, game, id, notices, revision, standing?.id]
   )
 
   if (!validId) {
@@ -144,7 +158,7 @@ export function GameWorkspaceShell() {
   return (
     <GameWorkspaceContext.Provider value={contextValue}>
       <div className={styles.workspace}>
-        <GameWorkspaceBar connection={connectionState} game={game} id={id} />
+        <GameWorkspaceBar connection={connectionState} game={game} id={id} team={team} />
         <Outlet />
       </div>
     </GameWorkspaceContext.Provider>
