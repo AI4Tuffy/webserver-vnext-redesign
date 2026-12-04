@@ -10,7 +10,7 @@ export function Residues() {
   const star = [0, 3, 6, 2, 5, 1, 4].map((i) => `${99 + 52 * dial[i].x},${91 + 52 * dial[i].y}`).join(' ')
   return (
     <>
-      <path className={styles.construction} d="M27 91h145M99 19v143" />
+      <path className={styles.construction} d="M40 91h118M99 34v115" />
       <circle cx="99" cy="91" r="52" />
       <circle className={styles.construction} cx="99" cy="91" r="43" />
       <polygon points={star} />
@@ -20,10 +20,10 @@ export function Residues() {
           <text className={styles.label} x={99 + 65 * x} y={94 + 65 * y} textAnchor="middle">{i}</text>
         </Fragment>
       ))}
-      <path className={styles.guide} d="M165 60h78M165 124h78" />
-      <text className={styles.micro} x="165" y="52">mod 7</text>
-      <text className={styles.label} x="165" y="85">x ↦ x + 3</text>
-      <text className={styles.micro} x="165" y="105">0 → 3 → 6</text>
+      <path className={styles.guide} d="M179 60h65M179 124h65" />
+      <text className={styles.micro} x="179" y="52">mod 7</text>
+      <text className={styles.label} x="179" y="85">x ↦ x + 3</text>
+      <text className={styles.micro} x="179" y="105">0 → 3 → 6</text>
     </>
   )
 }
