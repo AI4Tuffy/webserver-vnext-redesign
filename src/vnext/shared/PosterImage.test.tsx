@@ -36,6 +36,7 @@ describe('editorial placeholders', () => {
     expect(coursePoster(null, '日志取证', 11)).toBe('timeline')
     expect(coursePoster([], 'OSINT 入门', 0)).toBe('topology')
     expect(coursePoster([], 'AI 初步', 1)).toBe('circuit')
+    expect(coursePoster(['数据素养', '图表阅读'], '数据图表的阅读方法', 2)).toBe('scorecurve')
     const variants = Array.from({ length: 6 }, (_, seed) => coursePoster(null, '', seed))
     expect(new Set(variants).size).toBe(6)
     expect(coursePoster([], '选修课', 7)).toBe(variants[1])

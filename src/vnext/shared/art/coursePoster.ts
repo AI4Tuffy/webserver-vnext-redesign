@@ -11,6 +11,7 @@ const subjects = [
 
 export function coursePoster(tags: readonly string[] | null | undefined, title: string, seed: number): SchematicKind {
   for (const keyword of [...(tags ?? []), title]) {
+    if (/数据素养|数据图表|图表阅读|数据可视化|data visuali[sz]ation/i.test(keyword)) return 'scorecurve'
     const subject = subjects.find(({ names }) => names.test(keyword))
     if (subject) return subject.kind
   }
