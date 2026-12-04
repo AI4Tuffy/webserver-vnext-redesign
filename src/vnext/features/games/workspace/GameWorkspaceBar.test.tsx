@@ -30,7 +30,7 @@ describe('比赛上下文条', () => {
     expect(header.queryByRole('status')).toBeNull()
   })
 
-  it('仅在重连期间提示，未参赛访客不展示本队胶囊', () => {
+  it('仅在重连期间提示，未参赛访客不展示本队信息', () => {
     const view = render(bar('connecting', false))
     expect(screen.queryByText('墨线工作台')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
@@ -40,5 +40,20 @@ describe('比赛上下文条', () => {
     expect(screen.queryByRole('status')).toBeNull()
     view.rerender(bar('connected'))
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('比赛结束且本队尚未排名时，只显示已有的得分和导航', () => {
+    render(
+      <MemoryRouter initialEntries={['/games/1/challenges']}>
+        <GameWorkspaceBar connection="connected" game={{ ...game, end: Date.now() - 1000 }} id={1}
+          team={{ name: '纸面研究社', standing: { rank: 0, score: 0 } }} />
+      </MemoryRouter>
+    )
+    const header = within(screen.getByRole('banner', { name: '比赛工作区' }))
+    expect(header.getByText('纸面研究社')).toBeVisible()
+    expect(header.getByText(/0 分/)).toBeVisible()
+    expect(header.queryByText(/#0/)).toBeNull()
+    expect(header.queryByRole('timer')).toBeNull()
+    expect(header.getByRole('link', { name: '题目', current: 'page' })).toBeVisible()
   })
 })

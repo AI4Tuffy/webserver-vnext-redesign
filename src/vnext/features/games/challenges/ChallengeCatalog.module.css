@@ -67,7 +67,8 @@
 }
 
 .challengeRow[aria-current='true'] {
-  background: var(--yn-color-canvas-raised);
+  --catalog-score-color: var(--yn-color-text);
+  background: var(--yn-color-surface-stone);
   font-weight: 600;
 }
 
@@ -86,11 +87,8 @@
 .challengeName { overflow-wrap: anywhere; }
 
 .challengeScore {
-  padding: 1px 7px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-pill);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text-secondary);
+  justify-self: end;
+  color: var(--catalog-score-color, var(--yn-color-muted));
 }
 
 .empty {

@@ -15,57 +15,49 @@
 .workspaceBar {
   display: flex;
   align-items: center;
-  gap: var(--yn-space-3);
+  gap: clamp(12px, 1.6vw, 24px);
   padding-top: clamp(16px, 2vw, 28px);
 }
 
 .gameLink { flex: none; }
 
-.team,
-.countdown {
-  display: inline-flex;
+.metadata {
+  display: flex;
   min-width: 0;
-  min-height: 32px;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-pill);
-  color: var(--yn-color-text-secondary);
-  font-size: var(--yn-font-sm);
-  line-height: 1.4;
+  gap: 2px 0.6em;
+  color: var(--yn-color-muted);
+  font: 400 var(--yn-font-xs) / 1.6 var(--yn-font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
+.metadata:empty { display: none; }
+
 .team {
-  max-width: min(30%, 340px);
-  background: var(--yn-color-surface-muted);
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.5em;
 }
 
 .teamName {
+  max-width: 17em;
   overflow: hidden;
+  color: var(--yn-color-text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .teamRank,
-.countdownValue {
-  font-family: var(--yn-font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
+.countdown { white-space: nowrap; }
 
-.teamRank { font-size: var(--yn-font-xs); }
+.countdown:not(:first-child)::before {
+  margin-inline-end: 0.6em;
+  content: '·' / '';
+}
 
 .moduleNav { margin-inline-start: auto; }
-
-.countdown { flex: none; }
-.countdownLabel { font-size: var(--yn-font-xs); }
-
-.connection {
-  color: var(--yn-color-muted);
-  font-size: var(--yn-font-xs);
-  white-space: nowrap;
-}
 
 @media (max-width: 1000px) {
   .workspaceBar { gap: var(--yn-space-2); }
@@ -73,25 +65,17 @@
 }
 
 @media (max-width: 700px) {
-  .workspaceBar { gap: 4px; }
-  .gameLink[data-size='sm'] { min-height: 36px; gap: 3px; padding-inline: 6px; font-size: 12px; }
-  .returnPrefix, .moduleIcon, .clockIcon, .countdownLabel, .teamSeparator { display: none; }
-  .moduleNav[data-size='sm'] {
-    --segment-padding: 3px;
-    --segment-height: 28px;
-    flex-shrink: 1;
-    max-width: min(34%, 180px);
-  }
-  .team {
+  .workspaceBar {
     display: grid;
-    flex: 0 1 auto;
-    max-width: 21%;
-    justify-items: center;
-    gap: 0;
-    padding: 2px 5px;
-    font-size: var(--yn-font-xs);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--yn-space-2) var(--yn-space-3);
   }
-  .teamName { max-width: 100%; }
-  .teamRank { font-size: 10px; }
-  .countdown { min-height: 30px; padding-inline: 5px; font-size: 11px; }
+  .gameLink { grid-area: 1 / 1; }
+  .moduleIcon { display: none; }
+  .moduleNav[data-size='sm'] {
+    --segment-padding: 9px;
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .metadata { grid-column: 1 / -1; }
 }
