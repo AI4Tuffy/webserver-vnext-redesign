@@ -36,7 +36,13 @@ function RemainingTime({ target, ticking }: { target: number | null; ticking: bo
   )
 }
 
-export function InstanceControl({ controller }: { controller: RuntimeInstanceController }) {
+export function InstanceControl({
+  controller,
+  presentation = 'default',
+}: {
+  controller: RuntimeInstanceController
+  presentation?: 'default' | 'workbench'
+}) {
   const titleId = useId()
   const { kind, phase, busy, vmStatus } = controller
   if (kind === 'none') return null
@@ -49,7 +55,7 @@ export function InstanceControl({ controller }: { controller: RuntimeInstanceCon
   const failedEntry = controller.entryStatus === ContainerEntryStatus.Error && controller.closeTime !== null
 
   return (
-    <section aria-labelledby={titleId} className={styles.section}>
+    <section aria-labelledby={titleId} className={styles.section} data-presentation={presentation}>
       <SectionHeader
         title={<span id={titleId}>{kind === 'windows' ? 'Windows 靶机' : 'Docker 实例'}</span>}
         actions={
@@ -104,7 +110,7 @@ export function InstanceControl({ controller }: { controller: RuntimeInstanceCon
                 icon={<Play size={15} />}
                 onClick={() => controller.create()}
                 shape="pill"
-                tone="primary"
+                tone={presentation === 'workbench' ? 'secondary' : 'primary'}
                 type="button"
               >
                 {phase === 'failed' ? '重新创建' : '创建实例'}

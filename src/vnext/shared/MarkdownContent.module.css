@@ -47,6 +47,12 @@
   font-weight: 600;
 }
 
+.markdown[data-compact-headings] :is(h1, h2, h3) {
+  padding-bottom: 0;
+  border: 0;
+  font: 600 clamp(17px, 1.25vw, 18px) / 1.45 var(--yn-font-sans);
+}
+
 .markdown p,
 .markdown ul,
 .markdown ol,

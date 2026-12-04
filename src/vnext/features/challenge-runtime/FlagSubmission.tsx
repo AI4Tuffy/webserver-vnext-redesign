@@ -11,6 +11,7 @@ function flagLabel(flag: FlagStep, index: number) {
 
 export function FlagSubmission({
   challenge,
+  presentation = 'default',
   value,
   activeFlagId,
   solvedFlagIds,
@@ -23,6 +24,7 @@ export function FlagSubmission({
   onSubmit,
 }: {
   challenge: FlagChallengeState
+  presentation?: 'default' | 'workbench'
   value: string
   activeFlagId: number | null
   solvedFlagIds: Set<number>
@@ -49,7 +51,7 @@ export function FlagSubmission({
   }
 
   return (
-    <section aria-labelledby={titleId} className={styles.flagSection}>
+    <section aria-labelledby={titleId} className={styles.flagSection} data-presentation={presentation}>
       <SectionHeader
         title={<span id={titleId}>提交 Flag</span>}
         actions={remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>}
@@ -106,6 +108,7 @@ export function FlagSubmission({
           />
         </label>
         <ActionButton
+          className={presentation === 'workbench' ? styles.workbenchSubmit : undefined}
           disabled={!canSubmit}
           shape="pill"
           icon={<Send size={16} />}

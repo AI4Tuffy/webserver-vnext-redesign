@@ -1,5 +1,4 @@
 .section {
-  --yn-color-focus: var(--yn-color-text-secondary);
   display: grid;
   min-width: 0;
   gap: var(--yn-space-4);
@@ -8,12 +7,21 @@
   border-block-start: 1px solid var(--yn-color-border);
 }
 
+.section[data-presentation='default'] { --yn-color-focus: var(--yn-color-text-secondary); }
+
 .stagePanel {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--yn-space-4);
+}
+
+.section[data-presentation='workbench'] {
+  margin: 0;
+  padding: clamp(14px, 1.6vw, 22px);
+  border: 1px solid var(--yn-color-border);
+  border-radius: var(--yn-radius-md);
 }
 
 .stageSummary {

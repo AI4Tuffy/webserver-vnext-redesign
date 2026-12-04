@@ -36,6 +36,7 @@ export function ChallengeUpdates({
   return (
     <>
       <ActionButton
+        className={styles.notificationButton}
         aria-haspopup="dialog"
         size="sm"
         shape="pill"

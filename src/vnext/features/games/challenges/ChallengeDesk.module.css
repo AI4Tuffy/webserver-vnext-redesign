@@ -1,15 +1,15 @@
 .desk {
+  --desk-inset: clamp(16px, 2.4vw, 36px);
   min-width: 0;
-  --desk-inset: clamp(16px, 2vw, 32px);
 }
 
 .header {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--yn-space-4);
-  padding: clamp(16px, 2.1vw, 28px) var(--desk-inset);
+  margin-inline: var(--desk-inset);
+  padding-block: clamp(20px, 2.1vw, 30px) var(--yn-space-4);
   border-bottom: 1px solid var(--yn-color-border);
 }
 
@@ -24,77 +24,78 @@
 .title {
   margin: 0;
   color: var(--yn-color-text);
-  font: 400 clamp(22px, 2.2vw, 34px) / 1.22 var(--yn-font-serif);
+  font: 400 clamp(23px, 2.2vw, 34px) / 1.22 var(--yn-font-serif);
   overflow-wrap: anywhere;
 }
 
-.meta,
-.signals {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--yn-space-2);
-  font-size: var(--yn-font-sm);
-  color: var(--yn-color-muted);
-}
+.meta { font-size: var(--yn-font-sm); color: var(--yn-color-muted); }
 
-.points,
-.solvers {
-  padding: 3px 9px;
-  border-radius: var(--yn-radius-pill);
-  font: 500 var(--yn-font-xs) / 1.5 var(--yn-font-mono);
+.signals {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  color: var(--yn-color-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .points {
-  background: var(--yn-color-canvas-raised);
   color: var(--yn-color-text);
+  font: 600 clamp(20px, 1.6vw, 22px) / 1.2 var(--yn-font-mono);
 }
 
-.solvers { border: 1px solid var(--yn-color-border); }
+.solvers { font-size: var(--yn-font-xs); }
 
-.bloodStrip {
+.colophon {
   display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: var(--yn-space-4);
-  height: 36px;
-  overflow: auto hidden;
-  overscroll-behavior-inline: contain;
-  margin: 0;
-  padding-inline: var(--desk-inset);
-  border-bottom: 1px solid var(--yn-color-border);
-  background: var(--yn-color-surface-muted);
-  font-size: var(--yn-font-xs);
-  list-style: none;
-  scrollbar-width: thin;
+  gap: var(--yn-space-3);
 }
 
-.blood {
+.colophon:empty { display: none; }
+.notificationButton { flex: none; margin-inline-start: auto; }
+
+.firstSolvers,
+.solveList,
+.solve {
   display: flex;
   align-items: baseline;
-  flex: none;
   gap: 6px;
-  color: var(--yn-color-text-secondary);
 }
 
-.place { font-weight: 600; color: var(--yn-color-muted); }
-.blood:first-child .place { color: var(--yn-color-warning); }
-
-.time,
-.otherTeams {
-  color: var(--yn-color-muted);
-  font: 400 var(--yn-font-xs) / 1.5 var(--yn-font-mono);
+.firstSolvers {
+  min-width: 0;
+  padding-block: 2px;
+  overflow: auto hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
   white-space: nowrap;
+  color: var(--yn-color-muted);
+  font-size: var(--yn-font-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
 }
 
+.firstLabel { margin-inline-end: 2px; color: var(--yn-color-warning); font-weight: 600; }
+.solveList { margin: 0; padding: 0; list-style: none; }
+.solve { color: var(--yn-color-text-secondary); }
 .body,
-.updates {
+.updates,
+.material {
   display: grid;
   min-width: 0;
-  gap: var(--yn-space-5);
 }
 
-.body { padding: var(--yn-space-5) var(--desk-inset) var(--desk-inset); }
+.updates { gap: var(--yn-space-5); }
+.body {
+  gap: clamp(20px, 2.4vw, 32px);
+  padding: clamp(24px, 2.7vw, 40px) var(--desk-inset) var(--desk-inset);
+}
+
 .prose { max-width: 74ch; }
+.material { gap: var(--yn-space-2); }
+.materialTitle { margin: 0; font: 600 16px / 1.4 var(--yn-font-sans); }
 
 .attachment {
   display: grid;
@@ -105,7 +106,6 @@
   padding: var(--yn-space-3) var(--yn-space-4);
   border: 1px solid var(--yn-color-border);
   border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface-muted);
   color: var(--yn-color-text);
 }
 
@@ -121,7 +121,7 @@
   align-items: center;
   gap: var(--yn-space-2);
   margin: 0;
-  padding: var(--yn-space-3) var(--yn-space-4);
+  padding: var(--yn-space-4) var(--yn-space-5);
   border-radius: var(--yn-radius-md);
   background: var(--yn-color-brand-soft);
   color: var(--yn-color-brand-strong);

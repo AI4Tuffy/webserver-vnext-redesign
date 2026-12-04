@@ -247,11 +247,10 @@ export function ChallengesPage() {
           <ChallengeDesk
             challenge={displayedChallenge}
             summary={selectedSummary}
-            solved={solved}
             notices={notices}
             submissions={flagSubmission.submissions}
           >
-            <InstanceControl controller={instance} />
+            <InstanceControl controller={instance} presentation="workbench" />
             {solved ? (
               <p className={deskStyles.completed} role="status">
                 <Check aria-hidden size={16} />
@@ -259,6 +258,7 @@ export function ChallengesPage() {
               </p>
             ) : (
               <FlagSubmission
+                presentation="workbench"
                 activeFlagId={activeFlagId}
                 challenge={displayedChallenge}
                 disabledReason={submitDisabledReason}

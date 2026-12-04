@@ -1,7 +1,7 @@
-import { Check, Download, FileArchive } from 'lucide-react'
+import { Download, FileArchive } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ChallengeDetailModel, ChallengeInfo, GameNotice } from '@Api'
-import { EditorSection, MarkdownContent, StatusBadge, SurfaceCard } from '../../../shared'
+import { MarkdownContent, SurfaceCard } from '../../../shared'
 import { LineStamp } from '../../../shared/art/LineStamp'
 import { safeResourceHref } from '../../../shared/urls'
 import styles from './ChallengeDesk.module.css'
@@ -9,26 +9,23 @@ import { ChallengeTime, ChallengeUpdates } from './ChallengeUpdates'
 import { categoryLabel } from './challengeCategories'
 import type { SessionSubmission } from './useFlagSubmission'
 
-const places = ['一血', '二血', '三血']
-
-function BloodStrip({ summary }: { summary: ChallengeInfo }) {
-  const bloods = summary.bloods?.slice(0, places.length) ?? []
-  if (!bloods.length) return null
+function FirstSolvers({ summary }: { summary: ChallengeInfo }) {
+  const teams = summary.bloods?.slice(0, 3) ?? []
+  if (!teams.length) return null
   return (
-    <ul aria-label="率先解题的队伍" className={styles.bloodStrip}>
-      {bloods.map((blood, i) => (
-        <li className={styles.blood} key={blood.id}>
-          <span className={styles.place}>{places[i]}</span>
-          <span>{blood.name}</span>
-          {blood.submitTimeUtc != null && (
-            <small className={styles.time}>
-              <ChallengeTime value={blood.submitTimeUtc} />
-            </small>
-          )}
-        </li>
-      ))}
-      {summary.solved > bloods.length && <li className={styles.otherTeams}>+{summary.solved - bloods.length} 队</li>}
-    </ul>
+    <div className={styles.firstSolvers}>
+      <span className={styles.firstLabel}>首解</span>
+      <ol aria-label="率先解题的队伍" className={styles.solveList}>
+        {teams.map((team, index) => (
+          <li className={styles.solve} key={team.id}>
+            {index > 0 && <span aria-hidden="true">·</span>}
+            {team.name}
+            {team.submitTimeUtc != null && <ChallengeTime value={team.submitTimeUtc} />}
+          </li>
+        ))}
+      </ol>
+      {summary.solved > teams.length && <span>(+{summary.solved - teams.length} 队)</span>}
+    </div>
   )
 }
 
@@ -56,14 +53,12 @@ function fileSize(bytes: number) {
 export function ChallengeDesk({
   challenge,
   summary,
-  solved,
   notices,
   submissions,
   children,
 }: {
   challenge: ChallengeDetailModel
   summary?: ChallengeInfo
-  solved: boolean
   notices: GameNotice[]
   submissions: SessionSubmission[]
   children: ReactNode
@@ -79,35 +74,32 @@ export function ChallengeDesk({
           <LineStamp category={category} />
           <div className={styles.titles}>
             <h1 className={styles.title}>{challenge.title || summary?.title || `题目 ${challenge.id}`}</h1>
-            <div className={styles.meta}>
-              {category && <span>{categoryLabel(category)}</span>}
-              {solved && (
-                <StatusBadge tone="success" icon={<Check size={12} />}>
-                  已完成
-                </StatusBadge>
-              )}
-            </div>
+            {category && <span className={styles.meta}>{categoryLabel(category)}</span>}
           </div>
         </div>
         <div className={styles.signals}>
           {points != null && <span className={styles.points}>{points} 分</span>}
           {summary && <span className={styles.solvers}>{summary.solved} 队解出</span>}
+        </div>
+        <div className={styles.colophon}>
+          {summary && <FirstSolvers summary={summary} />}
           <ChallengeUpdates notices={notices} submissions={submissions} />
         </div>
       </header>
-      {summary && <BloodStrip summary={summary} />}
       <div className={styles.body}>
-        <MarkdownContent className={styles.prose} source={challenge.content || '暂无题目说明。'} />
+        <MarkdownContent compactHeadings className={styles.prose} source={challenge.content || '暂无题目说明。'} />
         {summary?.disableBloodBonus && <small className={styles.note}>本题不计一血加分。</small>}
         {challenge.hints?.length ? (
-          <EditorSection title="题目提示">
+          <section className={styles.material}>
+            <h2 className={styles.materialTitle}>题目提示</h2>
             {challenge.hints.map((hint, i) => (
-              <MarkdownContent key={`${i}:${hint}`} source={hint} />
+              <MarkdownContent key={`${i}:${hint}`} compactHeadings className={styles.prose} source={hint} />
             ))}
-          </EditorSection>
+          </section>
         ) : null}
         {downloadUrl && (
-          <EditorSection title="题目附件">
+          <section className={styles.material}>
+            <h2 className={styles.materialTitle}>题目附件</h2>
             <a className={styles.attachment} href={downloadUrl} download rel="noreferrer noopener" target="_blank">
               <FileArchive aria-hidden size={21} />
               <span className={styles.attachmentName}>
@@ -119,7 +111,7 @@ export function ChallengeDesk({
                 下载
               </span>
             </a>
-          </EditorSection>
+          </section>
         )}
         {children}
       </div>
