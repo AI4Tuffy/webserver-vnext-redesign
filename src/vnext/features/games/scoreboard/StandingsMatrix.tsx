@@ -122,7 +122,6 @@ export function StandingsMatrix({
     ...challenges.map(
       (challenge, i): DataColumn<(typeof rows)[number]> => ({
         id: 'challenge-' + challenge.id,
-        width: 'compact',
         header: (
           <span
             className={styles.challenge}

@@ -169,7 +169,17 @@ function TrendPlot({ series, myTeamId, start }: { series: ScoreSeries[]; myTeamI
               return (
                 <g key={team.id} data-tone={tone} className={styles.series}>
                   <path className={styles.curve} d={path} />
-                  {(cursor !== null || team.id === myTeamId) && (
+                  {team.id === myTeamId &&
+                    (points.length <= 24 ? points : points.slice(-1)).map((point) => (
+                      <circle
+                        className={styles.point}
+                        key={point.time}
+                        cx={x(point.time)}
+                        cy={y(point.score)}
+                        r={3.5}
+                      />
+                    ))}
+                  {cursor !== null && (
                     <circle
                       className={styles.point}
                       cx={x(at)}
