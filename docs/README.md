@@ -10,5 +10,6 @@
 - [目录钢笔印记与引导速写验收](records/2026-12-04-crafted-spots.md)
 - [练习题库与插画首次播放验收](records/2026-12-04-practice-stamps.md)
 - [课程封面与赛中工作区验收](records/2026-12-04-schematic-game-workspace.md)
+- [拼贴课程画册与赛题作答台验收](records/2026-12-05-course-album-and-challenge-desk.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)
