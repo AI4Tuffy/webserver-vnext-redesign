@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
+import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { createDemoApi, demoAccount } from './demo-api.mjs'
@@ -26,13 +27,33 @@ async function preview(t) {
   })
   assert.equal(login.status, 200)
   const cookie = login.headers.getSetCookie()[0].split(';')[0]
+  const member = (path) => fetch(origin + path, { headers: { cookie } })
   const get = async (path) => {
-    const response = await fetch(origin + path, { headers: { cookie } })
+    const response = await member(path)
     assert.equal(response.status, 200, path)
     return response.json()
   }
-  return { get, guest }
+  return { get, guest, member }
 }
+
+test('赛题卷宗的明信片目录可由参赛队员下载，题目字节数与真实文件一致', async (t) => {
+  const { get, guest, member } = await preview(t)
+  const route = '/api/game/1/challenges/3'
+  const { context, hints } = await get(route)
+  assert.equal(hints.length, 1)
+  assert.match(hints[0], /查询串/)
+  assert.equal((await guest(context.url)).status, 403)
+  assert.equal((await member(route + '/attachments/unrelated.csv')).status, 404)
+  assert.equal((await member(context.url.replace('/challenges/3/', '/challenges/4/'))).status, 404)
+  const download = await member(context.url)
+  assert.equal(download.status, 200)
+  assert.match(download.headers.get('content-type'), /^text\/csv/)
+  assert.equal(download.headers.get('content-disposition'), 'attachment; filename="route-postcards.csv"')
+  const expected = await readFile(new URL('./demo-data/route-postcards.csv', import.meta.url))
+  assert.equal(context.fileSize, expected.length)
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), expected)
+  assert.match(expected.toString(), /^03,https:\/\/example\.invalid\/notebook\?/m)
+})
 
 test('练习按真实分类与多值难度参数筛选，分页只统计筛后题目', async (t) => {
   const { get, guest } = await preview(t)

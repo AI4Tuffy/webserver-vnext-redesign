@@ -30,7 +30,9 @@ function gameFixture(source) {
       .slice(0, 3)
       .map(({ team, s }) => ({ id: team.id, name: team.name, avatar: null, submitTimeUtc: s.time }))
   const challenges = {}
+  const attachments = new Map()
   for (const c of source.challenges) {
+    if (c.attachment) attachments.set(c.id, readFileSync(join(dataDir, c.attachment)))
     ;(challenges[c.category] ??= []).push({
       id: c.id,
       title: c.title,
@@ -107,7 +109,7 @@ function gameFixture(source) {
   }
   // 演示账户归属排名表中的「墨线工作台」（编号 1）。
   const ownTeam = items.find((team) => team.id === 1) ?? null
-  return { info, scoreboard, ownTeam, source }
+  return { info, scoreboard, ownTeam, source, attachments }
 }
 
 function courseFixtures(rows, exercises) {
@@ -401,22 +403,37 @@ export function createDemoApi() {
           writeupDeadline: game.info.end,
         })
       }
-      const challenge = /^challenges\/(\d+)$/.exec(sub)
+      const challenge = /^challenges\/(\d+)(?:\/attachments\/([^/]+))?$/.exec(sub)
       if (challenge) {
         if (!joined) return fail(403, '仅参赛队员可查看。')
         const c = game.source.challenges.find((row) => row.id === Number(challenge[1]))
         if (!c) return fail(404, '题目不存在。')
+        const bytes = game.attachments.get(c.id)
+        if (challenge[2]) {
+          if (!bytes || challenge[2] !== c.attachment) return fail(404, '附件不存在。')
+          return new Response(bytes, {
+            headers: {
+              'cache-control': 'private, no-store',
+              'content-type': 'text/csv; charset=utf-8',
+              'content-disposition': 'attachment; filename="' + c.attachment + '"',
+            },
+          })
+        }
         const solved = game.ownTeam.solvedChallenges.some((s) => s.id === c.id)
         return json({
           id: c.id,
           title: c.title,
           content: c.content,
           category: c.category,
-          hints: [],
+          hints: c.hints ?? [],
           score: c.score,
           type: c.type,
           environment: 'None',
-          context: flagContext,
+          context: bytes ? {
+            ...flagContext,
+            url: path + '/attachments/' + encodeURIComponent(c.attachment),
+            fileSize: bytes.length,
+          } : flagContext,
           limit: 0,
           attempts: 0,
           deadline: null,
