@@ -1,25 +1,37 @@
 import { act, fireEvent, render } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CraftedSpot, type CraftedSpotKind } from './CraftedSpot'
 
+const initialUrl = window.location.href
+
 afterEach(() => {
+  window.history.replaceState(null, '', initialUrl)
   vi.restoreAllMocks()
-  vi.useRealTimers()
+  vi.unstubAllGlobals()
   Reflect.deleteProperty(SVGElement.prototype, 'animate')
 })
 
-function browserMotion() {
-  vi.useFakeTimers()
-  vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 56, 56))
-  const animate = vi.fn((_frames: Keyframe[], { duration }: KeyframeAnimationOptions) => ({
-    cancel: vi.fn(),
-    finished: new Promise<void>((resolve) => window.setTimeout(resolve, Number(duration))),
-  }))
+function browserMotion(path: string) {
+  window.history.replaceState(null, '', path)
+  const callbacks = new Map<Element, (visible: boolean) => void>()
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(private readonly notify: (entries: Partial<IntersectionObserverEntry>[]) => void) {}
+    private target?: Element
+    observe(target: Element) {
+      this.target = target
+      callbacks.set(target, (visible) => this.notify([{
+        isIntersecting: visible,
+        intersectionRect: new DOMRect(0, 0, visible ? 56 : 0, visible ? 56 : 0),
+      }]))
+    }
+    disconnect() { if (this.target) callbacks.delete(this.target) }
+  })
+  const animate = vi.fn(() => ({ cancel: vi.fn() }))
   Object.defineProperty(SVGElement.prototype, 'animate', { configurable: true, value: animate })
-  return animate
+  const intersect = (svg: Element, visible = true) => act(() => callbacks.get(svg)?.(visible))
+  return { animate, intersect }
 }
-
-const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 
 describe('CraftedSpot', () => {
   it('renders five completed, non-scaling sketches with a single wash and normalized drawing paths', () => {
@@ -40,54 +52,74 @@ describe('CraftedSpot', () => {
     }
   })
 
-  it('plays once, ignores re-entry while busy, and replays forward on fresh pointer or keyboard entry', async () => {
-    const animate = browserMotion()
-    const { container } = render(
-      <div data-crafted-host="">
-        <CraftedSpot kind="paper-plane" /><button>加入</button><button>创建</button>
-      </div>
+  it('plays once per pathname and kind across hover, focus, duplicate panels, filters and return visits', () => {
+    const { animate, intersect } = browserMotion('/practice')
+    const panel = (
+      <StrictMode>
+        <CraftedSpot kind="scan-sheet" /><CraftedSpot kind="scan-sheet" /><button>筛选</button>
+      </StrictMode>
     )
-    const host = container.firstElementChild!
-    const [join, create] = container.querySelectorAll('button')
-    await advance(25)
+    const first = render(panel)
+    const [hidden, shown] = first.container.querySelectorAll('svg')
+    intersect(hidden, false)
+    expect(animate).not.toHaveBeenCalled()
+    intersect(shown)
+    intersect(hidden)
+    fireEvent.pointerLeave(shown)
+    fireEvent.pointerEnter(shown)
+    fireEvent.focusIn(first.getByRole('button'))
     expect(animate).toHaveBeenCalledTimes(2)
-    fireEvent.pointerLeave(host)
-    fireEvent.pointerEnter(host)
-    fireEvent.focusIn(join)
+    first.unmount()
+
+    window.history.replaceState(null, '', '/practice?q=tag#grid')
+    const filtered = render(<CraftedSpot kind="scan-sheet" />)
+    intersect(filtered.container.querySelector('svg')!)
     expect(animate).toHaveBeenCalledTimes(2)
-    await advance(710)
-    fireEvent.pointerEnter(host)
+
+    filtered.rerender(<CraftedSpot kind="unlock-key" />)
+    intersect(filtered.container.querySelector('svg')!)
     expect(animate).toHaveBeenCalledTimes(4)
-    expect(animate.mock.calls[2]).toEqual(animate.mock.calls[0])
-    fireEvent.pointerLeave(host)
-    expect(animate.mock.results[2].value.cancel).not.toHaveBeenCalled()
-    await advance(710)
-    fireEvent.focusIn(create, { relatedTarget: join })
-    expect(animate).toHaveBeenCalledTimes(4)
-    fireEvent.focusIn(join, { relatedTarget: document.body })
+    window.history.replaceState(null, '', '/posts')
+    filtered.rerender(<CraftedSpot kind="scan-sheet" />)
+    intersect(filtered.container.querySelector('svg')!)
+    expect(animate).toHaveBeenCalledTimes(6)
+    window.history.replaceState(null, '', '/practice')
+    filtered.rerender(<CraftedSpot kind="scan-sheet" />)
+    intersect(filtered.container.querySelector('svg')!)
     expect(animate).toHaveBeenCalledTimes(6)
   })
 
-  it('reserves motion for one visible focus and cancels immediately when reduced motion is enabled', async () => {
-    const animate = browserMotion()
-    const listeners = new EventTarget()
-    const media = Object.assign(listeners, { matches: false })
-    vi.spyOn(window, 'matchMedia').mockReturnValue(media as unknown as MediaQueryList)
-    const { container } = render(
-      <>
-        <div data-crafted-host=""><CraftedSpot kind="paper-plane" /></div>
-        <div data-crafted-host=""><CraftedSpot kind="scan-sheet" /></div>
-      </>
-    )
-    const second = container.children[1]
-    await advance(25)
-    fireEvent.pointerEnter(second)
+  it('waits for viewport and tab visibility without consuming an unseen key', () => {
+    const { animate, intersect } = browserMotion('/teams')
+    const tab = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    const hidden = render(<CraftedSpot kind="paper-plane" />)
+    intersect(hidden.container.querySelector('svg')!, false)
+    hidden.unmount()
+    const page = render(<CraftedSpot kind="paper-plane" />)
+    const svg = page.container.querySelector('svg')!
+    intersect(svg)
+    expect(animate).not.toHaveBeenCalled()
+    tab.mockReturnValue(false)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(animate).toHaveBeenCalledTimes(2)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(animate).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the resting pose with reduced motion and cancels if the preference changes mid-scene', () => {
+    const { animate, intersect } = browserMotion('/reduce')
+    const media = Object.assign(new EventTarget(), { matches: true })
+    vi.spyOn(window, 'matchMedia').mockReturnValue(media as MediaQueryList & EventTarget)
+    const reduced = render(<CraftedSpot kind="paper-plane" />)
+    intersect(reduced.container.querySelector('svg')!)
+    expect(animate).not.toHaveBeenCalled()
+    reduced.unmount()
+    media.matches = false
+    const normal = render(<CraftedSpot kind="paper-plane" />)
+    intersect(normal.container.querySelector('svg')!)
     expect(animate).toHaveBeenCalledTimes(2)
     media.matches = true
     media.dispatchEvent(new Event('change'))
-    expect(animate.mock.results[0].value.cancel).toHaveBeenCalledOnce()
-    fireEvent.pointerEnter(container.children[0])
-    await advance(800)
-    expect(animate).toHaveBeenCalledTimes(2)
+    expect(animate.mock.results.every(result => result.value.cancel.mock.calls.length === 1)).toBe(true)
   })
 })

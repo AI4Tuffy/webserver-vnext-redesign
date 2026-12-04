@@ -2,61 +2,47 @@ import { useEffect, type RefObject } from 'react'
 import type { CraftedSpotKind } from './CraftedSpot'
 import { animateCraftedScene } from './craftedMotion'
 
-const mounted = new Set<SVGSVGElement>()
-
-// A wide banner and a filtered empty state can share a page. Reserve motion for the first
-// visible sketch; at mobile widths the banner artwork may be hidden and relinquishes its place.
-function focalSketch(svg: SVGSVGElement) {
-  for (const candidate of mounted) {
-    if (candidate.ownerDocument === svg.ownerDocument && candidate.getBoundingClientRect().width > 0) {
-      return candidate === svg
-    }
-  }
-  return false
-}
+const played = new Set<string>()
 
 export function useCraftedPlayback(ref: RefObject<SVGSVGElement | null>, kind: CraftedSpotKind) {
+  const key = `${window.location.pathname}:${kind}`
   useEffect(() => {
     const svg = ref.current
-    const host = svg?.closest<HTMLElement>('[data-crafted-host]')
-    if (!svg || !host || typeof svg.animate !== 'function') return
+    if (!svg || played.has(key) || typeof svg.animate !== 'function' || !window.IntersectionObserver) return
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let playing: Animation[] = []
-    mounted.add(svg)
+    if (motion.matches) return
 
+    let visible = false
+    let waiting = true
+    let animations: Animation[] = []
+    const startIfVisible = () => {
+      if (!waiting || !visible || document.hidden) return
+      stopObserving()
+      // Multiple empty panels may share a key. Claim it only when a visible one starts.
+      if (motion.matches || played.has(key)) return
+      played.add(key)
+      animations = animateCraftedScene(svg, kind)
+    }
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1]
+      visible = entry.isIntersecting && entry.intersectionRect.width > 0 && entry.intersectionRect.height > 0
+      startIfVisible()
+    }, { threshold: 0.01 })
+
+    function stopObserving() {
+      waiting = false
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', startIfVisible)
+    }
     function stop() {
-      for (const animation of playing) animation.cancel()
-      playing = []
-    }
-    function start() {
-      if (motion.matches || playing.length || !svg || !focalSketch(svg)) return
-      const sequence = animateCraftedScene(svg, kind)
-      playing = sequence
-      void Promise.allSettled(sequence.map((animation) => animation.finished)).then(() => {
-        if (playing === sequence) playing = []
-      })
-    }
-    function pointerEnter(event: PointerEvent) {
-      if (event.pointerType !== 'touch') start()
-    }
-    function focusIn(event: FocusEvent) {
-      if (!(event.relatedTarget instanceof Node) || !host?.contains(event.relatedTarget)) start()
-    }
-    function preferenceChanged() {
-      if (motion.matches) stop()
+      stopObserving()
+      motion.removeEventListener('change', stop)
+      for (const animation of animations) animation.cancel()
     }
 
-    const firstFrame = window.requestAnimationFrame(start)
-    host.addEventListener('pointerenter', pointerEnter)
-    host.addEventListener('focusin', focusIn)
-    motion.addEventListener('change', preferenceChanged)
-    return () => {
-      mounted.delete(svg)
-      window.cancelAnimationFrame(firstFrame)
-      host.removeEventListener('pointerenter', pointerEnter)
-      host.removeEventListener('focusin', focusIn)
-      motion.removeEventListener('change', preferenceChanged)
-      stop()
-    }
-  }, [ref, kind])
+    observer.observe(svg)
+    document.addEventListener('visibilitychange', startIfVisible)
+    motion.addEventListener('change', stop)
+    return stop
+  }, [ref, key, kind])
 }

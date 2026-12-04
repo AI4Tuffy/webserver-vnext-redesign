@@ -13,7 +13,7 @@ type GuidanceBannerProps = {
 export function GuidanceBanner({ label, illustration, children, actions }: GuidanceBannerProps) {
   return (
     <SurfaceCard aria-label={label} tone="muted" padding="none">
-      <div className={styles.banner} data-crafted-host="" data-illustration={illustration}>
+      <div className={styles.banner} data-illustration={illustration}>
         <div className={styles.copy}>{children}</div>
         {actions && <div className={styles.actions}>{actions}</div>}
         <CraftedSpot kind={illustration} className={styles.sketch} />

@@ -35,12 +35,6 @@
   text-align: center;
 }
 
-.dataState:focus-visible {
-  outline: 2px solid var(--yn-color-focus);
-  outline-offset: -2px;
-  box-shadow: none;
-}
-
 .dataStateTitle {
   margin-top: var(--yn-space-4);
   font-family: var(--yn-font-serif);

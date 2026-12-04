@@ -156,9 +156,7 @@ export function DataState<T>({
     <div
       aria-label={loading ? undefined : stateTitle}
       className={stateStyles.dataState}
-      data-crafted-host=""
       role={loading ? 'status' : 'group'}
-      tabIndex={loading || action ? undefined : 0}
     >
       {loading ? (
         <span aria-hidden="true" className={stateStyles.loadingMark}>

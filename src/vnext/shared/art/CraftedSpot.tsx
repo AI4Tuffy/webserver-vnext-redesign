@@ -117,7 +117,7 @@ const drawings = {
 
 export type CraftedSpotKind = keyof typeof drawings
 
-/** A decorative, single focal sketch. The surrounding banner or state owns pointer and keyboard entry. */
+/** A decorative focal sketch, drawn in its completed pose. */
 export function CraftedSpot({ kind, className }: { kind: CraftedSpotKind; className?: string }) {
   const ref = useRef<SVGSVGElement>(null)
   useCraftedPlayback(ref, kind)
