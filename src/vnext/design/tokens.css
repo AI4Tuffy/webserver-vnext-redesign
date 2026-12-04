@@ -33,6 +33,12 @@
   --yn-color-signal-soft: #f9ebe5;
   --yn-color-focus: #3f6e9e;
   --yn-color-ink: #141413;
+  --yn-track-sage: #5c6e44;
+  --yn-track-amber: #94661f;
+  --yn-track-clay: #c05d3b;
+  --yn-track-violet: #67618e;
+  --yn-track-sky: #3f6e9e;
+  --yn-track-oat: #78664e;
   --yn-color-on-ink: #faf9f5;
   --yn-color-hatch: rgba(20, 20, 19, 0.45);
   --yn-color-control-strong: #141413;
@@ -108,6 +114,12 @@
   --yn-color-signal-soft: #3d2720;
   --yn-color-focus: #8db6dd;
   --yn-color-ink: #faf9f5;
+  --yn-track-sage: #a3b585;
+  --yn-track-amber: #dfb46b;
+  --yn-track-clay: #e48a6b;
+  --yn-track-violet: #b4afd6;
+  --yn-track-sky: #8db6dd;
+  --yn-track-oat: #c4b399;
   --yn-color-on-ink: #141413;
   --yn-color-hatch: rgba(250, 249, 245, 0.5);
   --yn-color-control-strong: #faf9f5;

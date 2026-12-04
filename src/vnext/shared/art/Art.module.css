@@ -177,7 +177,7 @@
   height: 100%;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  background: var(--spot-field);
+  background: var(--yn-line-tile-background, var(--spot-field));
   color: var(--yn-color-text);
 }
 
