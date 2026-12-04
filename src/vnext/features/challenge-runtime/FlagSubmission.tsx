@@ -53,7 +53,7 @@ export function FlagSubmission({
   return (
     <section aria-labelledby={titleId} className={styles.flagSection} data-presentation={presentation}>
       <SectionHeader
-        title={<span id={titleId}>提交 Flag</span>}
+        title={<span id={titleId}>{presentation === 'workbench' ? '作答' : '提交 Flag'}</span>}
         actions={remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>}
       />
 
@@ -116,7 +116,7 @@ export function FlagSubmission({
           tone="primary"
           type="submit"
         >
-          {pending ? '判题中' : '提交'}
+          {pending ? '判题中' : presentation === 'workbench' ? '提交 Flag' : '提交'}
         </ActionButton>
       </form>
     </section>

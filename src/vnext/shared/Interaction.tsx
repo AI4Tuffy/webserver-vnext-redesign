@@ -149,6 +149,7 @@ export function InlineFeedback({
 
 function wrapDialogTab(event: React.KeyboardEvent<HTMLDialogElement>) {
   if (event.key !== 'Tab' || event.defaultPrevented) return
+  if (event.target instanceof Element && event.target.closest('dialog') !== event.currentTarget) return
   const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
     'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"], summary'
   )).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && el.checkVisibility())
@@ -169,16 +170,18 @@ export function VNextDialog({
   onClose,
   children,
   footer,
+  className,
   wide = false,
   closeDisabled = false,
 }: {
   open: boolean
-  eyebrow?: string
-  title: string
+  eyebrow?: ReactNode
+  title: ReactNode
   description?: string
   onClose: () => void
   children: ReactNode
   footer?: ReactNode
+  className?: string
   wide?: boolean
   closeDisabled?: boolean
 }) {
@@ -202,8 +205,9 @@ export function VNextDialog({
     <dialog
       aria-describedby={description ? descriptionId : undefined}
       aria-labelledby={titleId}
-      className={`${overlayStyles.dialog} ${wide ? overlayStyles.dialogWide : ''}`}
+      className={[overlayStyles.dialog, wide && overlayStyles.dialogWide, className].filter(Boolean).join(' ')}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         if (!closeDisabled) onClose()
       }}

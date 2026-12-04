@@ -44,6 +44,23 @@ describe('challenge runtime contract', () => {
     expect(runtime.create).toHaveBeenCalledOnce()
   })
 
+  it('makes a dossier address copyable and asks before replacing the team instance', async () => {
+    const user = userEvent.setup()
+    const runtime = controller({ phase: 'running', entry: 'example.test:8080', reset: vi.fn().mockResolvedValue(undefined) })
+    render(<InstanceControl controller={runtime} presentation="workbench" />)
+    const copy = vi.spyOn(navigator.clipboard, 'writeText')
+    await user.click(screen.getByRole('button', { name: '复制地址' }))
+    expect(copy).toHaveBeenCalledWith(runtime.entry)
+    const reset = screen.getByRole('button', { name: '重置' })
+    await user.click(reset)
+    expect(runtime.reset).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: '取消' }))
+    expect(runtime.reset).not.toHaveBeenCalled()
+    await user.click(reset)
+    await user.click(screen.getByRole('button', { name: '确认重置' }))
+    expect(runtime.reset).toHaveBeenCalledOnce()
+  })
+
   it('normalizes a bare host entry and exposes a safe open action', () => {
     render(<InstanceControl controller={controller({ phase: 'running', entry: '10.24.0.30:32768' })} />)
 

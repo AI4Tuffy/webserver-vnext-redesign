@@ -1,0 +1,31 @@
+.dialog {
+  --dossier-inset: clamp(18px, 3.5vw, 32px);
+  --dialog-width: min(680px, 92vw);
+  --dialog-height: 86dvh;
+  --dialog-heading-padding: var(--dossier-inset) var(--dossier-inset) 0;
+  --dialog-heading-border: 0;
+  --dialog-body-padding: 0;
+}
+
+.imprint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yn-space-2);
+  margin-block-end: var(--yn-space-2);
+}
+
+.subject {
+  padding: 3px 8px;
+  border-radius: var(--yn-radius-sm);
+  background: var(--track-tint);
+  color: var(--track-ink);
+  font: 600 var(--yn-font-xs) / 1.35 var(--yn-font-mono);
+}
+
+.title {
+  display: block;
+  max-height: 20dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font: 400 clamp(25px, 2.7vw, 34px) / 1.25 var(--yn-font-serif);
+}

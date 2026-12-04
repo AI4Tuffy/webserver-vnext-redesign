@@ -21,10 +21,8 @@
 
 .flagSection[data-presentation='workbench'] {
   margin: 0;
-  padding: clamp(16px, 2vw, 26px);
+  padding: 0;
   border: 0;
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface-muted);
   --step-active-border: var(--yn-color-border-strong);
   --step-active-background: var(--yn-color-surface-stone);
   --step-active-text: var(--yn-color-text);

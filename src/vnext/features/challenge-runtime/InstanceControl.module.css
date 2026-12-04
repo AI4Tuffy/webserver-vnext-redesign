@@ -22,6 +22,7 @@
   padding: clamp(14px, 1.6vw, 22px);
   border: 1px solid var(--yn-color-border);
   border-radius: var(--yn-radius-md);
+  background: var(--yn-color-surface-muted);
 }
 
 .stageSummary {
