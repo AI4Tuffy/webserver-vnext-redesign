@@ -58,6 +58,8 @@
 }
 
 .moduleNav { margin-inline-start: auto; }
+.notificationButton { flex: none; }
+.updates { display: grid; gap: var(--yn-space-5); min-width: 0; }
 
 @media (max-width: 1000px) {
   .workspaceBar { gap: var(--yn-space-2); }
@@ -67,15 +69,17 @@
 @media (max-width: 700px) {
   .workspaceBar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: var(--yn-space-2) var(--yn-space-3);
   }
   .gameLink { grid-area: 1 / 1; }
   .moduleIcon { display: none; }
   .moduleNav[data-size='sm'] {
     --segment-padding: 9px;
-    grid-area: 1 / 2;
+    grid-area: 1 / 2 / 2 / -1;
     justify-self: end;
   }
   .metadata { grid-column: 1 / -1; }
+  .workspaceBar:has(.notificationButton) .metadata { grid-column: 1 / 3; }
+  .notificationButton { grid-area: 2 / 3; justify-self: end; }
 }

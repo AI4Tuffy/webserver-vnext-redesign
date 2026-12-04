@@ -1,9 +1,8 @@
 import { Bell } from 'lucide-react'
 import { useState } from 'react'
-import { AnswerResult, type GameNotice } from '@Api'
+import { AnswerResult, type GameNotice, NoticeType } from '@Api'
 import { ActionButton, DetailDrawer, HairlineItem, HairlineList, SectionHeader, StatusPill } from '../../../shared'
-import { formatWorkspaceNotice } from '../workspace/GameWorkspaceShell'
-import styles from './ChallengeDesk.module.css'
+import styles from '../workspace/GameWorkspaceShell.module.css'
 import type { SessionSubmission } from './useFlagSubmission'
 
 const resultLabels: Partial<Record<AnswerResult, string>> = {
@@ -15,6 +14,17 @@ const resultLabels: Partial<Record<AnswerResult, string>> = {
 }
 
 const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+function formatWorkspaceNotice(notice: GameNotice) {
+  const values = notice.values ?? []
+  const last = values.at(-1) || '比赛状态已更新'
+  if (notice.type === NoticeType.NewChallenge) return `新题目已开放：${last}`
+  if (notice.type === NoticeType.NewHint) return `新提示已发布：${last}`
+  if (notice.type === NoticeType.FirstBlood) return `一血产生：${values.join(' · ')}`
+  if (notice.type === NoticeType.SecondBlood) return `二血产生：${values.join(' · ')}`
+  if (notice.type === NoticeType.ThirdBlood) return `三血产生：${values.join(' · ')}`
+  return last
+}
+
 export function ChallengeTime({ value }: { value: number }) {
   const date = new Date(value)
   return (

@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import type { DetailedGameInfoModel, ScoreboardItem } from '@Api'
 import { ActionLink } from '../../../shared/Interaction'
@@ -45,18 +45,26 @@ export function GameWorkspaceBar({
   id,
   connection,
   team,
+  updates,
 }: {
   game: Pick<DetailedGameInfoModel, 'title' | 'gameType' | 'start' | 'end'>
   id: number
   connection: ConnectionState
   team?: { name: string; standing?: Pick<ScoreboardItem, 'rank' | 'score'> | null }
+  updates?: ReactNode
 }) {
   const { pathname } = useLocation()
   const title = game.title || `比赛 ${id}`
   return (
     <header aria-label="比赛工作区" className={styles.workspaceBar}>
-      <ActionLink aria-label={`返回赛事详情，${title}`} className={styles.gameLink}
-        icon={<ArrowLeft aria-hidden="true" size={16} />} shape="pill" size="sm" to={`/games/${id}`}>
+      <ActionLink
+        aria-label={`返回赛事详情，${title}`}
+        className={styles.gameLink}
+        icon={<ArrowLeft aria-hidden="true" size={16} />}
+        shape="pill"
+        size="sm"
+        to={`/games/${id}`}
+      >
         返回赛事详情
       </ActionLink>
       <div className={styles.metadata}>
@@ -65,7 +73,8 @@ export function GameWorkspaceBar({
             <span className={styles.teamName}>{team.name}</span>
             {team.standing && (
               <span className={styles.teamRank}>
-                · {team.standing.rank > 0 && `#${team.standing.rank} · `}{team.standing.score} 分
+                · {team.standing.rank > 0 && `#${team.standing.rank} · `}
+                {team.standing.score} 分
               </span>
             )}
           </span>
@@ -74,16 +83,19 @@ export function GameWorkspaceBar({
         {connection === 'reconnecting' && <span role="status">重连中</span>}
       </div>
       <SegmentedControl activeKey={pathname} aria-label="比赛模块" as="nav" className={styles.moduleNav} size="sm">
-        {gameModulesFor(game.gameType).filter((module) => module.implemented).map((module) => {
-          const Icon = module.icon
-          return (
-            <NavLink className={segmentedItemClassName} key={module.id} to={`/games/${id}/${module.id}`}>
-              <Icon aria-hidden="true" className={styles.moduleIcon} size={15} />
-              {module.shortLabel}
-            </NavLink>
-          )
-        })}
+        {gameModulesFor(game.gameType)
+          .filter((module) => module.implemented)
+          .map((module) => {
+            const Icon = module.icon
+            return (
+              <NavLink className={segmentedItemClassName} key={module.id} to={`/games/${id}/${module.id}`}>
+                <Icon aria-hidden="true" className={styles.moduleIcon} size={15} />
+                {module.shortLabel}
+              </NavLink>
+            )
+          })}
       </SegmentedControl>
+      {updates}
     </header>
   )
 }

@@ -1,18 +1,16 @@
-import { Check, ListTree } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
-import { useConfig } from '@Hooks/useConfig'
-import { AnswerResult, type ChallengeDetailModel, type ChallengeInfo, SubmissionType } from '@Api'
-import { ActionButton, DataState, PageShell, VNextDrawer } from '../../../shared'
+import { AnswerResult, type ChallengeDetailModel, ChallengeType, SubmissionType } from '@Api'
+import { DataState, PageShell } from '../../../shared'
+import { safeResourceHref } from '../../../shared/urls'
 import { FlagSubmission } from '../../challenge-runtime/FlagSubmission'
 import { InstanceControl } from '../../challenge-runtime/InstanceControl'
 import { useGameChallenge, useGameChallengeCatalog } from '../gamePlayerApi'
 import { useGameWorkspace } from '../workspace/GameWorkspaceShell'
 import { ChallengeCatalog, type ChallengeGroup } from './ChallengeCatalog'
-import { ChallengeDesk } from './ChallengeDesk'
-import deskStyles from './ChallengeDesk.module.css'
-import styles from './ChallengesPage.module.css'
-import { useFlagSubmission } from './useFlagSubmission'
+import { ChallengeDesk, ChallengeReceipt } from './ChallengeDesk'
+import { ChallengeDossier } from './ChallengeDossier'
+import { useDossierLocation } from './useDossierLocation'
+import { flagStepKey } from './useFlagSubmission'
 import { useGameInstance } from './useGameInstance'
 
 function disabledReason({
@@ -39,14 +37,12 @@ function disabledReason({
 }
 
 export function ChallengesPage() {
-  const { gameId, game, notices, revision } = useGameWorkspace()
-  const { config } = useConfig()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const selectedId = Number(searchParams.get('challenge')) || null
-  const query = searchParams.get('q') ?? ''
-  const hideSolved = searchParams.get('status') === 'unsolved'
-  const [catalogOpen, setCatalogOpen] = useState(false)
-  const [flagValues, setFlagValues] = useState<Map<number, string>>(() => new Map())
+  const { gameId, game, flagSubmission, revision } = useGameWorkspace()
+  const location = useDossierLocation()
+  const { params, selectedId } = location
+  const status = params.get('status')
+  const [knownFeatures, setKnownFeatures] = useState<Map<number, string[]>>(() => new Map())
+  const [flagValues, setFlagValues] = useState<Map<string, string>>(() => new Map())
   const [chosenFlag, setChosenFlag] = useState<{ challenge: number; flag: number } | null>(null)
 
   const ongoing = Date.now() >= (game.start ?? 0) && Date.now() < (game.end ?? 0)
@@ -74,33 +70,37 @@ export function ChallengesPage() {
     [allChallenges, selectedId]
   )
   const solvedByChallenge = useMemo(() => {
-    const result = new Map<number, Set<number>>()
+    const result = new Map<number, Map<number, number>>()
     for (const entry of teamInfo?.rank?.solvedChallenges ?? []) {
       if (entry.type === SubmissionType.Unaccepted) continue
-      const flags = result.get(entry.id) ?? new Set<number>()
-      flags.add(entry.flagId)
+      const flags = result.get(entry.id) ?? new Map<number, number>()
+      flags.set(entry.flagId, entry.score)
       result.set(entry.id, flags)
     }
     return result
   }, [teamInfo?.rank?.solvedChallenges])
 
-  useEffect(() => {
-    if (!allChallenges.length) return
-    if (selectedId && allChallenges.some((challenge) => challenge.id === selectedId)) return
-    const next = new URLSearchParams(searchParams)
-    next.set('challenge', String(allChallenges[0].id))
-    setSearchParams(next, { replace: true })
-  }, [allChallenges, searchParams, selectedId, setSearchParams])
-
   const {
     data: challenge,
     error: challengeError,
     mutate: mutateChallenge,
-  } = useGameChallenge(gameId, selectedId ?? 0, ongoing ? 60_000 : 0, Boolean(selectedId))
+  } = useGameChallenge(gameId, selectedId ?? 0, ongoing ? 60_000 : 0, Boolean(selectedSummary))
 
   const displayedChallenge = challenge?.id === selectedId ? challenge : undefined
+  useEffect(() => {
+    if (!displayedChallenge?.id) return
+    const { id, context, type, hints } = displayedChallenge
+    const labels: string[] = []
+    if (safeResourceHref(context?.url)) labels.push('题目附件')
+    if (type === ChallengeType.DynamicContainer || type === ChallengeType.StaticContainer) labels.push('动态环境')
+    if (hints?.length) labels.push('含提示')
+    setKnownFeatures((old) => (old.get(id)?.join() === labels.join() ? old : new Map(old).set(id, labels)))
+  }, [displayedChallenge])
   const flagIds = (displayedChallenge?.flags ?? []).map((flag, i) => flag.id ?? i + 1)
-  const solvedFlagIds = solvedByChallenge.get(selectedId ?? -1) ?? new Set<number>()
+  const earnedScores = solvedByChallenge.get(selectedId ?? -1)
+  const solvedFlagIds = new Set(earnedScores?.keys())
+  const scores = Array.from(earnedScores?.values() ?? [])
+  const earnedPoints = scores.length && scores.every(Number.isFinite) ? scores.reduce((a, b) => a + b, 0) : undefined
   const totalFlags = Math.max(selectedSummary?.totalFlags ?? 0, flagIds.length, 1)
   const solved =
     solvedFlagIds.size >= totalFlags && (flagIds.length <= 1 || flagIds.every((id) => solvedFlagIds.has(id)))
@@ -132,54 +132,43 @@ export function ChallengesPage() {
     updateChallenge,
     refreshChallenge,
   })
-  const flagSubmission = useFlagSubmission(gameId, config.apiPublicKey)
-
-  const setParam = (key: string, value: string | null) => {
-    const next = new URLSearchParams(searchParams)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    setSearchParams(next, { replace: true })
-  }
-
-  const selectChallenge = (nextChallenge: ChallengeInfo) => setParam('challenge', String(nextChallenge.id))
-
-  const flagValue = selectedId ? (flagValues.get(selectedId) ?? '') : ''
+  const submissionFlagId = flagIds.length > 1 ? activeFlagId : null
+  const stepKey = flagStepKey(selectedId ?? 0, submissionFlagId)
+  const flagValue = flagValues.get(stepKey) ?? ''
   const setFlagValue = (value: string) => {
     if (!selectedId) return
-    setFlagValues((current) => new Map(current).set(selectedId, value))
+    setFlagValues((current) => new Map(current).set(stepKey, value))
   }
 
-  const submitDisabledReason = challenge
+  const submitDisabledReason = displayedChallenge
     ? disabledReason({
         start: game.start,
         end: game.end,
         practiceMode: game.practiceMode,
-        deadline: challenge.deadline,
-        limit: challenge.limit,
-        attempts: challenge.attempts,
+        deadline: displayedChallenge.deadline,
+        limit: displayedChallenge.limit,
+        attempts: displayedChallenge.attempts,
       })
     : null
-  const submissionFlagId = flagIds.length > 1 ? activeFlagId : null
-  const pending = selectedId ? flagSubmission.isPending(selectedId, submissionFlagId, flagValue) : false
+  const pending = selectedId ? flagSubmission.isPending(selectedId, submissionFlagId) : false
 
   const submitFlag = async () => {
-    if (!challenge?.id || !flagValue.trim() || solved || submitDisabledReason || pending) return
-    const capturedId = challenge.id
+    if (!displayedChallenge?.id || !flagValue.trim() || solved || submitDisabledReason || pending) return
+    const capturedId = displayedChallenge.id
     const capturedValue = flagValue
     const result = await flagSubmission.submit({
       challengeId: capturedId,
-      challengeTitle: challenge.title || selectedSummary?.title || `题目 ${capturedId}`,
+      challengeTitle: displayedChallenge.title || selectedSummary?.title || `题目 ${capturedId}`,
       flagId: submissionFlagId,
       value: capturedValue,
     })
     if (result === AnswerResult.Accepted) {
       setFlagValues((current) => {
-        if (current.get(capturedId) !== capturedValue) return current
+        if (current.get(stepKey) !== capturedValue) return current
         const next = new Map(current)
-        next.set(capturedId, '')
+        next.delete(stepKey)
         return next
       })
-      await Promise.all([mutateTeamInfo(), mutateChallenge()])
     }
   }
 
@@ -205,76 +194,60 @@ export function ChallengesPage() {
     )
   }
 
-  const catalog = (onSelect: (item: ChallengeInfo) => void) => (
-    <ChallengeCatalog
-      groups={groups}
-      hideSolved={hideSolved}
-      onHideSolvedChange={(value) => setParam('status', value ? 'unsolved' : null)}
-      onQueryChange={(value) => setParam('q', value || null)}
-      onSelect={onSelect}
-      query={query}
-      selectedId={selectedId}
-      completedIds={completedIds}
-    />
-  )
-
   return (
     <PageShell gap="none">
-      <div className={styles.mobileToolbar}>
-        <ActionButton
-          aria-haspopup="dialog"
-          size="sm"
-          shape="pill"
-          icon={<ListTree size={17} />}
-          onClick={() => setCatalogOpen(true)}
-          type="button"
-        >
-          题目列表
-        </ActionButton>
+      <div ref={location.board}>
+        <ChallengeCatalog
+          groups={groups}
+          category={params.get('category')}
+          query={params.get('q') ?? ''}
+          status={status === 'solved' || status === 'unsolved' ? status : 'all'}
+          completedIds={completedIds}
+          knownFeatures={knownFeatures}
+          onCategoryChange={(value) => location.filter('category', value)}
+          onQueryChange={(value) => location.filter('q', value)}
+          onStatusChange={(value) => location.filter('status', value === 'all' ? null : value)}
+          onSelect={location.open}
+        />
       </div>
-      <VNextDrawer onClose={() => setCatalogOpen(false)} open={catalogOpen} side="left" size="narrow" title="题目列表">
-        {(close) => catalogOpen && catalog((item) => close(() => selectChallenge(item)))}
-      </VNextDrawer>
-      <div className={styles.workspaceLayout}>
-        <aside aria-label="题目目录" className={styles.catalogRail}>
-          {catalog(selectChallenge)}
-        </aside>
-        {!displayedChallenge && !challengeError ? (
-          <DataState loading title="题目加载中" />
-        ) : challengeError || !displayedChallenge ? (
-          <DataState description="题目不存在、尚未开放或当前队伍没有访问权限。" title="题目加载失败" />
-        ) : (
-          <ChallengeDesk
-            challenge={displayedChallenge}
-            summary={selectedSummary}
-            notices={notices}
-            submissions={flagSubmission.submissions}
-          >
-            <InstanceControl controller={instance} presentation="workbench" />
-            {solved ? (
-              <p className={deskStyles.completed} role="status">
-                <Check aria-hidden size={16} />
-                本题已解出 · 已计入团队总分
-              </p>
-            ) : (
-              <FlagSubmission
-                presentation="workbench"
-                activeFlagId={activeFlagId}
-                challenge={displayedChallenge}
-                disabledReason={submitDisabledReason}
-                feedback={flagSubmission.feedbackFor(displayedChallenge.id ?? 0)}
-                onFlagChange={(flag) => selectedId && setChosenFlag({ challenge: selectedId, flag })}
-                onSubmit={() => void submitFlag()}
-                onValueChange={setFlagValue}
-                pending={pending}
-                solved={false}
-                solvedFlagIds={solvedFlagIds}
-                value={flagValue}
-              />
-            )}
-          </ChallengeDesk>
-        )}
-      </div>
+      <ChallengeDossier
+        open={location.isOpen}
+        onClose={location.close}
+        title={displayedChallenge?.title || selectedSummary?.title || '赛题卷宗'}
+        category={displayedChallenge?.category ?? selectedSummary?.category}
+      >
+        {location.isOpen &&
+          (!selectedSummary || challengeError ? (
+            <DataState description="题目不存在、尚未开放或当前队伍没有访问权限。" title="题目加载失败" />
+          ) : !displayedChallenge ? (
+            <DataState loading title="题目加载中" />
+          ) : (
+            <ChallengeDesk
+              challenge={displayedChallenge}
+              summary={selectedSummary}
+              instance={<InstanceControl controller={instance} presentation="workbench" />}
+            >
+              {solved ? (
+                <ChallengeReceipt points={earnedPoints} />
+              ) : (
+                <FlagSubmission
+                  presentation="workbench"
+                  activeFlagId={activeFlagId}
+                  challenge={displayedChallenge}
+                  disabledReason={submitDisabledReason}
+                  feedback={flagSubmission.feedbackFor(displayedChallenge.id ?? 0, submissionFlagId)}
+                  onFlagChange={(flag) => selectedId && setChosenFlag({ challenge: selectedId, flag })}
+                  onSubmit={() => void submitFlag()}
+                  onValueChange={setFlagValue}
+                  pending={pending}
+                  solved={false}
+                  solvedFlagIds={solvedFlagIds}
+                  value={flagValue}
+                />
+              )}
+            </ChallengeDesk>
+          ))}
+      </ChallengeDossier>
     </PageShell>
   )
 }

@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { GameType } from '@Api'
+import { GameType, NoticeType } from '@Api'
+import { ChallengeUpdates } from '../challenges/ChallengeUpdates'
 import { GameWorkspaceBar, type ConnectionState } from './GameWorkspaceBar'
 
 const game = { title: '冬季公开赛', gameType: GameType.Mixed, start: Date.now() - 10000, end: Date.now() + 60_000 }
@@ -45,8 +46,12 @@ describe('比赛上下文条', () => {
   it('比赛结束且本队尚未排名时，只显示已有的得分和导航', () => {
     render(
       <MemoryRouter initialEntries={['/games/1/challenges']}>
-        <GameWorkspaceBar connection="connected" game={{ ...game, end: Date.now() - 1000 }} id={1}
-          team={{ name: '纸面研究社', standing: { rank: 0, score: 0 } }} />
+        <GameWorkspaceBar
+          connection="connected"
+          game={{ ...game, end: Date.now() - 1000 }}
+          id={1}
+          team={{ name: '纸面研究社', standing: { rank: 0, score: 0 } }}
+        />
       </MemoryRouter>
     )
     const header = within(screen.getByRole('banner', { name: '比赛工作区' }))
@@ -55,5 +60,37 @@ describe('比赛上下文条', () => {
     expect(header.queryByText(/#0/)).toBeNull()
     expect(header.queryByRole('timer')).toBeNull()
     expect(header.getByRole('link', { name: '题目', current: 'page' })).toBeVisible()
+  })
+
+  it('赛况通知与本场提交记录从上下文栏统一打开', () => {
+    render(
+      <MemoryRouter>
+        <GameWorkspaceBar
+          connection="connected"
+          game={game}
+          id={1}
+          updates={
+            <ChallengeUpdates
+              notices={[{ id: 1, time: 1000, type: NoticeType.NewHint, values: ['核对记录'] }]}
+              submissions={[
+                {
+                  key: 'preview',
+                  challengeId: 2,
+                  challengeTitle: '纸面校准',
+                  answerPreview: '示例输入',
+                  result: 'Error',
+                  time: 2000,
+                },
+              ]}
+            />
+          }
+        />
+      </MemoryRouter>
+    )
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: '赛况通知' }))
+    const drawer = within(screen.getByRole('dialog', { name: '赛况通知' }))
+    expect(drawer.getByText('新提示已发布：核对记录')).toBeVisible()
+    expect(drawer.getByText('纸面校准')).toBeVisible()
+    expect(drawer.getByText('失败')).toBeVisible()
   })
 })
