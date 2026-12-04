@@ -87,7 +87,7 @@ function buildTrack(track, index, id, profile, state) {
     id,
     title: track.title,
     slug: 'demo-track-' + index,
-    coverUrl: index % 2 === 0 ? base + '/' + id + '/cover.svg' : null,
+    coverUrl: null,
     summary: track.summary,
     tags: track.tags,
     description: track.guide,

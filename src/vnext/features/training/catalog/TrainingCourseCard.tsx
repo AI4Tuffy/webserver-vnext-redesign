@@ -16,7 +16,7 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
   return (
     <Link className={styles.card} to={`/training/courses/${course.id}`}>
       <div className={styles.cover}>
-        <PosterImage alt="" seed={course.id} src={course.coverUrl} tags={course.tags} />
+        <PosterImage alt="" seed={course.id} src={course.coverUrl} tags={course.tags} title={course.title} />
       </div>
       <div className={styles.copy}>
         {tags && <span className={styles.tags}>{tags}</span>}

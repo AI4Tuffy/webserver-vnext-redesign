@@ -3,7 +3,8 @@ import { ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import styles from './Primitives.module.css'
 import stateStyles from './StatePrimitives.module.css'
-import { LineSpotTile, linePosterIcon, posterSeed, type PosterTheme, type SpotPalette } from './art/spot'
+import { SchematicPlate, type SchematicKind } from './art/SchematicPlate'
+import { posterSeed, type PosterTheme } from './art/spot'
 import { CraftedSpot, type CraftedSpotKind } from './art/CraftedSpot'
 import { coursePoster } from './art/coursePoster'
 
@@ -174,31 +175,22 @@ export function DataState<T>({
   )
 }
 
-type PosterTone = 'green' | 'blue' | 'orange'
-
-const posterTonePalettes: Record<PosterTone, SpotPalette> = {
-  green: 'sage',
-  blue: 'lavender',
-  orange: 'peach',
-}
-
-/**
- * 海报图片；没有上传或加载失败时显示手绘图标卡（小组件样式，不是大幅插图）。
- * 课程优先匹配学科标签，其余按编号或标题选择稳定的教具与配色。
- */
+/** 优先展示上传的封面。无图或本次 URL 加载失败时按学科、赛事状态展示原理图。 */
 export function PosterImage({
   src,
   alt,
   seed,
   theme = 'course',
-  tone,
+  title,
+  plate,
   tags,
 }: {
   src?: string | null
   alt: string
   seed?: number | null
+  title?: string | null
+  plate?: SchematicKind
   theme?: PosterTheme
-  tone?: PosterTone
   tags?: readonly string[] | null
 }) {
   const [failedSrc, setFailedSrc] = useState<string>()
@@ -209,13 +201,8 @@ export function PosterImage({
     )
   }
 
-  const id = seed ?? posterSeed(alt)
-  const art = theme === 'course'
-    ? coursePoster(tags, id)
-    : { icon: linePosterIcon('game', id), palette: posterTonePalettes[tone ?? 'orange'] }
-  return (
-    <span className={stateStyles.posterArt}>
-      <LineSpotTile {...art} />
-    </span>
-  )
+  const subject = title ?? alt
+  const id = seed ?? posterSeed(subject)
+  const kind = plate ?? (theme === 'game' ? 'bracket' : coursePoster(tags, subject, id))
+  return <SchematicPlate kind={kind} seed={id} />
 }

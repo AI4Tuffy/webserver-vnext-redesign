@@ -126,7 +126,7 @@ function ChapterProgress({ done, total }: { done: number; total: number }) {
   )
 }
 
-/** 最近参加的项目：至多 3 张横向学院式卡片，上下排列；左侧色底手绘图标，右侧标题、状态与说明或章节进度，整张可点击。 */
+/** 最近参加的项目最多展示三张横卡；左侧封面与对应赛事或课程目录一致。 */
 export function HomeRecentProjects({ userId }: { userId?: string }) {
   const projects = useRecentProjects(userId)
   const ready = !projects.loading || Boolean(projects.error)
@@ -144,7 +144,7 @@ export function HomeRecentProjects({ userId }: { userId?: string }) {
                   {item.art.status ? (
                     <GamePoster seed={item.art.seed} src={item.art.src} status={item.art.status} title={item.title} />
                   ) : (
-                    <PosterImage alt="" seed={item.art.seed} src={item.art.src} tags={item.art.tags} />
+                    <PosterImage alt="" seed={item.art.seed} src={item.art.src} tags={item.art.tags} title={item.title} />
                   )}
                 </span>
                 <span className={styles.copy}>
