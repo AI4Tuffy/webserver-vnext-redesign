@@ -183,6 +183,6 @@
 
 .lineTileIcon {
   width: auto;
-  height: 40%;
+  height: var(--yn-line-tile-icon-height, 40%);
   max-width: 100%;
 }

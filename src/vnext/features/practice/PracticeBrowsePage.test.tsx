@@ -24,6 +24,7 @@ describe('practice catalog pagination', () => {
     render(<MemoryRouter initialEntries={['/practice?page=2&q=search&tag=test&status=solved&category=Web&source=Game']}><PracticeBrowsePage /></MemoryRouter>)
     expect(mocks.page).toHaveBeenLastCalledWith('Search=search&Categories=Web&Tags=test&Solved=true&Sources=Game', 2, 20)
     expect(screen.getByText('2 / 4')).toBeVisible()
+    expect(screen.getByText('共 75 道题目')).toBeVisible()
     expect(screen.queryByRole('combobox', { name: '每页题目数' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '下一页' }))
     await waitFor(() => expect(mocks.page).toHaveBeenLastCalledWith(expect.any(String), 3, 20))
@@ -52,6 +53,7 @@ describe('practice catalog pagination', () => {
     expect(screen.getByRole('button', { name: '难度 自定义' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Web', pressed: true })).toBeVisible()
     expect(screen.getByRole('button', { name: 'IR', pressed: false })).toBeVisible()
+    expect(screen.getByRole('group', { name: '题目分类' }).querySelector('svg')).toBeNull()
     expect(screen.getByRole('list')).toHaveAttribute('data-view', 'grid')
     fireEvent.click(screen.getByRole('button', { name: '列表' }))
     expect(screen.getByRole('list')).toHaveAttribute('data-view', 'list')
@@ -75,32 +77,42 @@ describe('practice catalog pagination', () => {
     mocks.page.mockReturnValue({ data: undefined, error: Object.assign(new Error('boom'), { status: 503 }), isValidating: false })
     render(<MemoryRouter><PracticeBrowsePage /></MemoryRouter>)
     expect(screen.getByText('题库加载失败')).toBeVisible()
+    expect(screen.queryByText(/共 .* 道题目/)).not.toBeInTheDocument()
   })
 
-  it('pairs each unframed discipline mark with the title, level and real solver statistics in both views', () => {
-    mocks.page.mockImplementation((_filter: string, page: number, pageSize: number) => ({ data: {
+  it('shows stamped subjects, visible knowledge tags, difficulty and split statistics on the cards', () => {
+    mocks.page.mockReturnValue({ data: {
       items: [
-        { id: 1, title: 'one', category: 'Crypto', difficulty: 'Easy', tags: [], solved: true, acceptedCount: 3, submissionCount: 12 },
-        { id: 2, title: 'two', category: 'Misc', difficulty: 'Easy', tags: [], solved: false, acceptedCount: 0, submissionCount: 0 },
+        { id: 1, title: '编码手记', category: 'Crypto', difficulty: 'Easy', tags: ['training:17', '编码', '字节序', '校验', '多余标签'], solved: true, acceptedCount: 3, submissionCount: 12 },
+        { id: 2, title: '档案盒', category: 'Misc', difficulty: 'Expert', type: 'DynamicContainer', tags: [' training:9 ', '日志'], solved: false, acceptedCount: 0, submissionCount: 0 },
+        { id: 3, title: '旧题', category: null, difficulty: null, tags: null, acceptedCount: 0, submissionCount: 5 },
       ],
-      total: 2, page, pageSize, tags: [],
-    }, isValidating: false }))
+      total: 3, page: 1, pageSize: 20, tags: [],
+    } })
     render(<MemoryRouter><PracticeBrowsePage /></MemoryRouter>)
-    function checkEntries() {
-      const solved = screen.getByRole('link', { name: /one/ })
-      const open = screen.getByRole('link', { name: /two/ })
-      expect(solved).toHaveAttribute('href', '/practice/challenge/1')
-      expect(within(solved).getByText('Crypto · 进阶')).toBeVisible()
-      expect(within(solved).getByText('已完成')).toBeVisible()
-      expect(within(solved).getByText('3 人解出 · 通过率 25%')).toBeVisible()
-      expect(solved.querySelector('[data-line-spot="crypto"]')).toHaveAttribute('aria-hidden', 'true')
-      expect(open.querySelector('[data-line-spot="misc"]')).toBeInTheDocument()
-      expect(open.querySelector('[data-palette]')).not.toBeInTheDocument()
-      expect(within(open).queryByText('已完成')).not.toBeInTheDocument()
-      expect(within(open).getByText('暂无人解出')).toBeVisible()
-    }
-    checkEntries()
+    const solved = screen.getByRole('link', { name: /编码手记/ })
+    const open = screen.getByRole('link', { name: /档案盒/ })
+    const old = screen.getByRole('link', { name: /旧题/ })
+    expect(solved).toHaveAttribute('href', '/practice/challenge/1')
+    expect(solved.querySelector('[data-line-spot="crypto"]')?.closest('[data-palette]')).toHaveAttribute('data-palette', 'peach')
+    expect(open.querySelector('[data-line-spot="misc"]')?.closest('[data-palette]')).toHaveAttribute('data-palette', 'sand')
+    expect(within(solved).getByText('进阶')).toHaveAttribute('data-tone', 'sand')
+    expect(within(open).getByText('专家')).toHaveAttribute('data-tone', 'amber')
+    expect(within(solved).getByText('已完成')).toBeVisible()
+    expect(within(open).queryByText('已完成')).not.toBeInTheDocument()
+    expect(within(solved).getAllByRole('listitem').map((tag) => tag.textContent)).toEqual(['编码', '字节序', '校验'])
+    expect(within(open).getAllByRole('listitem').map((tag) => tag.textContent)).toEqual(['日志', '动态环境'])
+    expect(within(old).queryByRole('list', { name: '知识点' })).not.toBeInTheDocument()
+    expect(within(solved).getByText('3 人解出')).toBeVisible()
+    expect(within(solved).getByText('通过率 25%')).toBeVisible()
+    expect(within(open).getByText('暂无人解出')).toBeVisible()
+    expect(within(open).queryByText(/通过率/)).not.toBeInTheDocument()
+    expect(within(old).getByText('通过率 0%')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: '列表' }))
-    checkEntries()
+    const row = screen.getByRole('link', { name: /编码手记/ })
+    expect(row.querySelector('[data-line-spot="crypto"]')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(row).getByText('Crypto · 进阶')).toBeVisible()
+    expect(within(row).getByText('3 人解出 · 通过率 25%')).toBeVisible()
+    expect(within(row).getByText('已完成')).toBeVisible()
   })
 })

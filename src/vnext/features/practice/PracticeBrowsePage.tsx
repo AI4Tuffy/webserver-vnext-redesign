@@ -1,32 +1,10 @@
-import {
-  ArrowUpRight,
-  Binary,
-  Blocks,
-  Braces,
-  Check,
-  ChevronDown,
-  CircuitBoard,
-  Cpu,
-  FileSearch,
-  Globe2,
-  Grid2X2,
-  KeyRound,
-  Layers,
-  List,
-  type LucideIcon,
-  Radar,
-  Search,
-  Shield,
-  Smartphone,
-  Terminal,
-} from 'lucide-react'
-import { Link, useLocation } from 'react-router'
+import { ChevronDown, Grid2X2, List } from 'lucide-react'
+import { useLocation } from 'react-router'
 import {
   ActionButton,
   ActionLink,
   DataState,
   FilterBar,
-  HairlineItem,
   HairlineList,
   PageShell,
   PaginationBar,
@@ -34,78 +12,14 @@ import {
   SegmentedControl,
   segmentedItemClassName,
   SplitWorkspace,
-  StatusBadge,
   ToolbarGroup,
 } from '../../shared'
-import { LineSpot, type LineSpotName } from '../../shared/art/spot'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import styles from './PracticeCatalog.module.css'
 import { PracticeDifficultyPicker } from './PracticeDifficultyPicker'
-import { isUnauthorized, type ExerciseInfoDto } from './api/practiceApi'
-import { practiceDifficultyLevels, usePracticeCatalog } from './usePracticeCatalog'
-
-const categories: { name: string; Icon: LucideIcon; mark: LineSpotName }[] = [
-  { name: 'Web', Icon: Globe2, mark: 'web' },
-  { name: 'Pwn', Icon: Terminal, mark: 'pwn' },
-  { name: 'Reverse', Icon: Binary, mark: 'reverse' },
-  { name: 'Crypto', Icon: KeyRound, mark: 'crypto' },
-  { name: 'Misc', Icon: Blocks, mark: 'misc' },
-  { name: 'Forensics', Icon: FileSearch, mark: 'forensics' },
-  { name: 'Mobile', Icon: Smartphone, mark: 'mobile' },
-  { name: 'Blockchain', Icon: Layers, mark: 'blockchain' },
-  { name: 'Hardware', Icon: CircuitBoard, mark: 'hardware' },
-  { name: 'PPC', Icon: Braces, mark: 'ppc' },
-  { name: 'AI', Icon: Cpu, mark: 'ai' },
-  { name: 'Pentest', Icon: Shield, mark: 'pentest' },
-  { name: 'OSINT', Icon: Search, mark: 'osint' },
-  { name: 'IR', Icon: Radar, mark: 'ir' },
-]
-
-const numberFormat = new Intl.NumberFormat('zh-CN')
-
-/** 题目题跋：解出人数与通过率，均来自列表接口；没有提交时不显示比例。 */
-function exerciseColophon({ acceptedCount, submissionCount }: ExerciseInfoDto) {
-  const solvers = acceptedCount > 0 ? `${numberFormat.format(acceptedCount)} 人解出` : '暂无人解出'
-  if (!(submissionCount > 0)) return solvers
-  return `${solvers} · 通过率 ${Math.round((acceptedCount / submissionCount) * 100)}%`
-}
-
-function PracticeEntry({ exercise, grid }: { exercise: ExerciseInfoDto; grid: boolean }) {
-  const icon = categories.find(({ name }) => name === exercise.category)?.mark ?? 'misc'
-  const level = practiceDifficultyLevels.find(({ values }) => values.includes(exercise.difficulty ?? ''))
-  const meta = [exercise.category, level?.label ?? exercise.difficulty].filter(Boolean).join(' · ')
-  const to = `/practice/challenge/${exercise.id}`
-  const badge = exercise.solved ? (
-    <StatusBadge tone="success" icon={<Check aria-hidden="true" size={12} />}>已完成</StatusBadge>
-  ) : undefined
-  const colophon = <span className={styles.colophonText}>{exerciseColophon(exercise)}</span>
-
-  if (!grid) {
-    return (
-      <HairlineItem
-        to={to}
-        title={<span className={styles.listTitle}><LineSpot className={styles.listMark} icon={icon} />{exercise.title}</span>}
-        summary={colophon}
-        meta={meta}
-        trailing={badge}
-      />
-    )
-  }
-
-  return (
-    <li>
-      <Link className={styles.entryLink} to={to}>
-        <div className={styles.entryHeader}>
-          <LineSpot className={styles.entryMark} icon={icon} />
-          <span className={styles.entryMeta}>{meta}</span>
-          {badge ?? <ArrowUpRight aria-hidden="true" className={styles.entryArrow} size={16} />}
-        </div>
-        <h2 className={styles.entryTitle}>{exercise.title}</h2>
-        <div className={styles.entryColophon}>{colophon}</div>
-      </Link>
-    </li>
-  )
-}
+import { isUnauthorized } from './api/practiceApi'
+import { PracticeEntry, practiceCategories } from './PracticeEntry'
+import { usePracticeCatalog } from './usePracticeCatalog'
 
 /** 未登录时接口返回 401：说明题库需要登录，并给出带回跳地址的登录入口。 */
 function PracticeGuest({ returnUrl }: { returnUrl: string }) {
@@ -154,6 +68,9 @@ export function PracticeBrowsePage() {
           onValueChange={catalog.search}
         />
         <ToolbarGroup align="end">
+          {catalog.data && !catalog.error && (
+            <span aria-live="polite" className={styles.resultCount}>共 {catalog.data.total.toLocaleString('zh-CN')} 道题目</span>
+          )}
           <PracticeDifficultyPicker
             exact={catalog.hasExactDifficultyLevel}
             level={catalog.difficultyLevel}
@@ -209,10 +126,9 @@ export function PracticeBrowsePage() {
                 onClick={() => catalog.setCategory(null)}
                 type="button"
               >
-                <Grid2X2 aria-hidden="true" size={17} />
                 全部分类
               </button>
-              {categories.map(({ name: category, Icon }) => (
+              {practiceCategories.map(({ name: category }) => (
                 <button
                   aria-pressed={catalog.category === category}
                   className={segmentedItemClassName}
@@ -220,7 +136,6 @@ export function PracticeBrowsePage() {
                   onClick={() => catalog.setCategory(category)}
                   type="button"
                 >
-                  <Icon aria-hidden="true" size={17} />
                   {category}
                 </button>
               ))}
