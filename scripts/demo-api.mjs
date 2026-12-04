@@ -269,11 +269,11 @@ export function createDemoApi() {
     credit: e.credit,
     type: e.type,
     isEnabled: true,
-    acceptedCount: 0,
-    submissionCount: 0,
-    solved: false,
-    userAcceptedCount: 0,
-    userSubmissionCount: 0,
+    acceptedCount: e.acceptedCount,
+    submissionCount: e.submissionCount,
+    solved: e.solved ?? false,
+    userAcceptedCount: e.solved ? 1 : 0,
+    userSubmissionCount: e.userSubmissionCount ?? 0,
     poolSource: 'Exercise',
   })
   const flagContext = { closeTime: null, instanceEntry: null, instanceEntryStatus: null, instanceEntryReadyAt: null, instanceEntryError: null, url: null, fileSize: null }
@@ -433,7 +433,7 @@ export function createDemoApi() {
       const q = (name) => url.searchParams.get(name) ?? url.searchParams.get(name.toLowerCase())
       const page = Math.max(1, Number(q('Page') ?? 1)),
         pageSize = Math.max(1, Number(q('PageSize') ?? 20))
-      // 前端发送复数参数（Categories / Difficulties，可重复）与 Solved；演示账户没有解题记录。
+      // 前端发送复数参数（Categories / Difficulties，可重复）与 Solved。
       const all = (plural, singular) => [...url.searchParams.getAll(plural), ...url.searchParams.getAll(singular)]
       const categories = all('Categories', 'Category'),
         difficulties = all('Difficulties', 'Difficulty'),
@@ -443,8 +443,8 @@ export function createDemoApi() {
         (e) =>
           (!categories.length || categories.includes(e.category)) &&
           (!difficulties.length || difficulties.includes(e.difficulty)) &&
-          (solved !== 'true' || exerciseInfo(e).solved) &&
-          (solved !== 'false' || !exerciseInfo(e).solved) &&
+          (solved !== 'true' || e.solved) &&
+          (solved !== 'false' || !e.solved) &&
           (!search || e.title.includes(search) || e.tags.some((t) => t.includes(search)))
       )
       return json({
@@ -468,8 +468,8 @@ export function createDemoApi() {
           content: e.content,
           hints: [],
           flags: [{ id: e.id, orderIndex: 1, description: null, customName: null, answerType: 'Text', attachmentUrl: null, attachmentFileSize: null }],
-          solvedFlagIds: [],
-          attempts: 0,
+          solvedFlagIds: e.solved ? [e.id] : [],
+          attempts: e.userSubmissionCount ?? 0,
           limit: null,
           queue: null,
           context: flagContext,

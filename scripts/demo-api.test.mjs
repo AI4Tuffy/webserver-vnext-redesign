@@ -55,6 +55,32 @@ test('练习按真实分类与多值难度参数筛选，分页只统计筛后�
   assert.equal((await get(path + '?Categories=Web&Difficulties=Insane')).total, 0)
 })
 
+test('题库目录、个人统计与详情使用一致的练习种子', async (t) => {
+  const { get } = await preview(t)
+  const page = await get('/api/exercise/page')
+  assert.equal(page.enabledCount, 12)
+  assert.equal(new Set(page.items.map((row) => row.id)).size, 12)
+  assert.deepEqual(page.items, await get('/api/exercise'))
+  const completed = await get('/api/exercise/page?Solved=true')
+  assert.equal(completed.total, 2)
+  assert.deepEqual(completed.items, page.items.filter((row) => row.solved))
+  const remaining = await get('/api/exercise/page?Solved=false')
+  assert.deepEqual(remaining.items, page.items.filter((row) => !row.solved))
+  assert.equal(page.items.filter((row) => row.submissionCount === 0).length, 1)
+  assert(page.items.some((row) => row.difficulty === 'Baby' && row.acceptedCount / row.submissionCount > 0.8))
+  assert(page.items.some((row) => row.difficulty === 'Insane' && row.acceptedCount / row.submissionCount < 0.2))
+  for (const row of page.items) {
+    const tags = row.tags.filter((tag) => !tag.startsWith('training:'))
+    assert(tags.length >= 1 && tags.length <= 2 && tags.every((tag) => /\p{Script=Han}/u.test(tag)))
+    assert(row.acceptedCount >= row.userAcceptedCount && row.acceptedCount <= row.submissionCount)
+    assert(row.userSubmissionCount >= row.userAcceptedCount && row.userSubmissionCount <= row.submissionCount)
+    const detail = await get('/api/exercise/' + row.id)
+    assert.equal(detail.attempts, row.userSubmissionCount)
+    assert.equal(detail.solved, row.solved)
+    assert.deepEqual(detail.solvedFlagIds, row.solved ? detail.flags.map((flag) => flag.id) : [])
+  }
+})
+
 test('演示管理员的首页、继续入口与四人战队档案可通过同源网关读取', async (t) => {
   const { get, guest } = await preview(t)
   assert.equal((await guest('/api/account/summary')).status, 401)
