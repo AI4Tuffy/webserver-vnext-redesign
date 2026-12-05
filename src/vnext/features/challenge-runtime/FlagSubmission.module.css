@@ -1,5 +1,4 @@
 .flagSection {
-  --yn-color-focus: var(--yn-color-text-secondary);
   container-type: inline-size;
   display: grid;
   min-width: 0;
@@ -9,11 +8,25 @@
   border-block-start: 1px solid var(--yn-color-border);
 }
 
+.flagSection[data-presentation='default'] { --yn-color-focus: var(--yn-color-text-secondary); }
+
+.workbenchSubmit:disabled { opacity: 0.78; }
+
 .attempts {
   color: var(--yn-color-muted);
   font-family: var(--yn-font-mono);
   font-size: var(--yn-font-xs);
   font-variant-numeric: tabular-nums;
+}
+
+.flagSection[data-presentation='workbench'] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  --step-active-border: var(--yn-color-border-strong);
+  --step-active-background: var(--yn-color-surface-stone);
+  --step-active-text: var(--yn-color-text);
+  --field-background: var(--yn-color-surface);
 }
 
 .steps {
@@ -53,9 +66,9 @@
 }
 
 .step[aria-pressed='true']:enabled {
-  border-color: var(--yn-color-control-strong);
-  background: var(--yn-color-control-strong);
-  color: var(--yn-color-control-strong-text);
+  border-color: var(--step-active-border, var(--yn-color-control-strong));
+  background: var(--step-active-background, var(--yn-color-control-strong));
+  color: var(--step-active-text, var(--yn-color-control-strong-text));
 }
 
 .step[data-solved='true'] {
@@ -81,7 +94,7 @@
   padding-inline: var(--yn-space-3);
   border: 1px solid var(--yn-color-border-strong);
   border-radius: var(--yn-radius-md);
-  background: var(--yn-color-canvas-raised);
+  background: var(--field-background, var(--yn-color-canvas-raised));
 }
 
 .field:has(.input:focus-visible) {

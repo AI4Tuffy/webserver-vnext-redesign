@@ -1,0 +1,9 @@
+.mark, .crest { display: inline-block; flex: none; vertical-align: middle; }
+.mark[data-field-mark="decoded"], .mark[data-field-mark="solved"] { color: var(--yn-color-brand); }
+.mark[data-field-mark="first"] { color: var(--yn-track-clay); }
+.mark[data-field-mark="second"], .crest[data-podium-crest="2"] { color: color-mix(in srgb, var(--yn-track-sky) 54%, var(--yn-color-muted)); }
+.mark[data-field-mark="third"], .crest[data-podium-crest="3"] { color: var(--yn-track-clay); }
+.mark[data-field-mark="first"] { fill: var(--yn-art-plate-amber); }
+.crest[data-podium-crest="1"] { color: var(--yn-track-amber); }
+.inscription { font-family: var(--yn-font-serif); font-size: 14px; font-weight: 600; }
+.numeral { font-family: var(--yn-font-serif); font-weight: 500; }

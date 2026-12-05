@@ -5,7 +5,6 @@
   padding-block: var(--yn-space-4);
   border-top: 1px solid var(--yn-color-border);
 }
-.labHeader,
 .attachment,
 .fileCopy {
   display: flex;
@@ -13,8 +12,10 @@
   gap: var(--yn-space-2);
 }
 .labHeader {
-  justify-content: space-between;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--yn-space-3);
 }
 .facts {
   margin: var(--yn-space-1) 0 0;

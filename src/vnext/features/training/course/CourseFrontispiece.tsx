@@ -86,9 +86,10 @@ export function CourseFrontispiece({
             <PosterImage
               key={course.coverUrl}
               alt={`${title}封面`}
+              title={course.title}
               src={course.coverUrl}
               seed={course.id}
-              tone="blue"
+              tags={course.tags}
             />
           </div>
         )}

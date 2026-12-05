@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { TrainingCourseEnrollmentStatus, TrainingCourseModel, TrainingCourseProgressStatus } from '@Api'
 import { DataState, SectionHeader, SurfaceCard } from '../../shared'
-import { SpotIconName, SpotPalette, SpotTile } from '../../shared/art/spot'
+import { PosterImage } from '../../shared/Primitives'
+import { GamePoster } from '../games/GamePosterArt'
 import { formatGameRange, GameCatalogItem, participationLabel, useGameCatalog } from '../games/gameCatalog'
 import { useHomeCourses, useParticipatedGames } from './homeApi'
 import styles from './HomeRecentProjects.module.css'
@@ -12,7 +13,7 @@ const GAME_CHECK_LIMIT = 12
 
 interface RecentProject {
   id: string
-  kind: 'game' | 'course'
+  art: { seed: number; src?: string | null; tags?: string[] | null; status?: GameCatalogItem['status'] }
   live: boolean
   label: string
   title: string
@@ -41,7 +42,7 @@ function gameProject(game: GameCatalogItem, now: number): RecentProject {
   const live = game.status === 'ongoing'
   return {
     id: `game-${game.id}`,
-    kind: 'game',
+    art: { seed: game.id, src: game.poster, status: game.status },
     live,
     label: live ? '赛事 · 进行中' : '赛事 · 已结束',
     title: game.title || `赛事 ${game.id}`,
@@ -57,7 +58,7 @@ function courseProject(course: TrainingCourseModel): RecentProject {
   const total = course.totalChapterCount ?? course.chapterCount ?? 0
   return {
     id: `course-${course.id}`,
-    kind: 'course',
+    art: { seed: course.id ?? 0, src: course.coverUrl, tags: course.tags },
     live: false,
     label: `课程 · ${courseState(course)}`,
     title: course.title || `课程 ${course.id}`,
@@ -125,13 +126,7 @@ function ChapterProgress({ done, total }: { done: number; total: number }) {
   )
 }
 
-/** 项目卡片左侧的手绘图标（小组件样式）：赛事为奖杯，课程为书，课程交替两种色调以便区分相邻两张。 */
-function projectSpot(kind: 'game' | 'course', index: number): { icon: SpotIconName; palette: SpotPalette } {
-  if (kind === 'game') return { icon: 'trophy', palette: 'peach' }
-  return { icon: 'book', palette: index % 2 ? 'lavender' : 'sage' }
-}
-
-/** 最近参加的项目：至多 3 张横向学院式卡片，上下排列；左侧色底手绘图标，右侧标题、状态与说明或章节进度，整张可点击。 */
+/** 最近参加的项目最多展示三张横卡；左侧封面与对应赛事或课程目录一致。 */
 export function HomeRecentProjects({ userId }: { userId?: string }) {
   const projects = useRecentProjects(userId)
   const ready = !projects.loading || Boolean(projects.error)
@@ -142,26 +137,27 @@ export function HomeRecentProjects({ userId }: { userId?: string }) {
       <SectionHeader title="最近参加的项目" />
       {items.length ? (
         <ul aria-label="最近参加的项目" className={styles.projects}>
-          {items.map((item, index) => {
-            const spot = projectSpot(item.kind, index)
-            return (
-              <li key={item.id}>
-                <Link className={styles.project} to={item.route}>
-                  <span aria-hidden="true" className={styles.tile}>
-                    <SpotTile height={100} width={116} icon={spot.icon} palette={spot.palette} seed={index + 3} />
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link className={styles.project} to={item.route}>
+                <span aria-hidden="true" className={styles.tile}>
+                  {item.art.status ? (
+                    <GamePoster seed={item.art.seed} src={item.art.src} status={item.art.status} title={item.title} />
+                  ) : (
+                    <PosterImage alt="" seed={item.art.seed} src={item.art.src} tags={item.art.tags} title={item.title} />
+                  )}
+                </span>
+                <span className={styles.copy}>
+                  <span className={styles.title}>{item.title}</span>
+                  <span className={styles.details}>
+                    <span className={styles.label} data-live={item.live || undefined}>{item.label}</span>
+                    {(item.progress || item.subtitle) && <span aria-hidden="true"> · </span>}
+                    {item.progress ? <ChapterProgress {...item.progress} /> : item.subtitle}
                   </span>
-                  <span className={styles.copy}>
-                    <span className={styles.title}>{item.title}</span>
-                    <span className={styles.details}>
-                      <span className={styles.label} data-live={item.live || undefined}>{item.label}</span>
-                      {(item.progress || item.subtitle) && <span aria-hidden="true"> · </span>}
-                      {item.progress ? <ChapterProgress {...item.progress} /> : item.subtitle}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
+                </span>
+              </Link>
+            </li>
+          ))}
         </ul>
       ) : null}
       {items.length && projects.error ? (

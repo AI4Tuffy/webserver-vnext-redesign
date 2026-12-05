@@ -60,7 +60,7 @@
 }
 
 .searchBox:focus-within {
-  border-color: var(--yn-color-brand);
+  border-color: var(--yn-color-focus);
 }
 
 .searchBox input {

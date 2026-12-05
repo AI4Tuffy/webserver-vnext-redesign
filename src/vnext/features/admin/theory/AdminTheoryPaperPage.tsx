@@ -290,7 +290,7 @@ export function AdminTheoryPaperPage() {
                 </label>
               )
             })}
-            {!visibleQuestions.length ? <DataState description="调整题库、题型或搜索条件后重试。" title="没有匹配题目" /> : null}
+            {!visibleQuestions.length ? <DataState spot="scan-sheet" description="调整题库、题型或搜索条件后重试。" title="没有匹配题目" /> : null}
           </div>
           <PaginationBar onPageChange={setBankPage} page={currentBankPage} pageCount={bankPageCount} total={filteredQuestions.length} />
           <ActionButton disabled={!selectedIds.size} icon={<Plus size={16} />} onClick={() => addQuestions(bankQuestions.filter((question) => question.id && selectedIds.has(question.id)))} tone="primary" type="button">加入选中题目</ActionButton>

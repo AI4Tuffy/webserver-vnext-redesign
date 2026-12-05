@@ -32,6 +32,8 @@ describe('公告目录与正文', () => {
     hooks.usePosts.mockReturnValue({ data: sample })
     render(catalog())
     const search = screen.getByRole('searchbox', { name: '搜索公告' })
+    expect(screen.getByRole('heading', { level: 1, name: '平台公告' }).closest('header')).toBeNull()
+    expect(search.closest('section')).toContainElement(screen.getByText('共 13 条公告'))
     fireEvent.change(search, { target: { value: ' 秋季 ' } })
     expect(search).toHaveValue(' 秋季 ')
     expect(screen.getAllByRole('listitem')).toHaveLength(3)

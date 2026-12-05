@@ -36,6 +36,9 @@
 }
 
 .tile {
+  align-self: stretch;
+  height: 100%;
+  overflow: hidden;
   flex: 0 0 64px;
 }
 

@@ -3,7 +3,10 @@ import { ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import styles from './Primitives.module.css'
 import stateStyles from './StatePrimitives.module.css'
-import { posterIcon, posterSeed, PosterTheme, SpotPalette, SpotTile } from './art/spot'
+import { SchematicPlate, type SchematicKind } from './art/SchematicPlate'
+import { posterSeed, type PosterTheme } from './art/spot'
+import { CraftedSpot, type CraftedSpotKind } from './art/CraftedSpot'
+import { coursePoster } from './art/coursePoster'
 
 /** 统一页面刊头：支持叙事大图版与紧凑工程态，eyebrow 可选（禁止机械英文装饰标签）。 */
 export function PageHeader({
@@ -131,22 +134,31 @@ export function DataState<T>({
   title,
   description,
   loading = false,
+  spot,
   data,
   error,
+  action,
   children,
 }: {
   title?: string
   description?: string
   loading?: boolean
+  spot?: Extract<CraftedSpotKind, 'unlock-key' | 'scan-sheet' | 'node-cursor'>
   data?: T | null
   error?: unknown
+  /** 空状态或受限状态下的下一步操作，例如登录。 */
+  action?: ReactNode
   children?: ReactNode
 }) {
   if (data) return <>{children}</>
   const stateTitle = title ?? (error ? '加载失败' : loading ? '正在加载' : '暂无数据')
   const stateDescription = description ?? (error ? '数据暂时无法读取，请稍后重试。' : '当前没有可显示的内容。')
   return (
-    <div className={stateStyles.dataState} role={loading ? 'status' : undefined}>
+    <div
+      aria-label={loading ? undefined : stateTitle}
+      className={stateStyles.dataState}
+      role={loading ? 'status' : 'group'}
+    >
       {loading ? (
         <span aria-hidden="true" className={stateStyles.loadingMark}>
           <i className={stateStyles.loadingDot} />
@@ -154,54 +166,43 @@ export function DataState<T>({
           <i className={stateStyles.loadingDot} />
         </span>
       ) : (
-        <span aria-hidden="true" className={stateStyles.emptyMark} />
+        <CraftedSpot className={stateStyles.stateArt} kind={spot ?? 'node-cursor'} />
       )}
       <strong className={stateStyles.dataStateTitle}>{stateTitle}</strong>
       <p className={stateStyles.dataStateDescription}>{stateDescription}</p>
+      {action ? <div className={stateStyles.dataStateAction}>{action}</div> : null}
     </div>
   )
 }
 
-type PosterTone = 'green' | 'blue' | 'orange'
-
-const posterTonePalettes: Record<PosterTone, SpotPalette> = {
-  green: 'sage',
-  blue: 'lavender',
-  orange: 'peach',
-}
-
-/**
- * 海报图片；没有上传或加载失败时显示手绘图标卡（小组件样式，不是大幅插图）。
- * seed 决定图标（缺省时由 alt 推出），theme 决定图标组，tone 决定色调。
- */
+/** 优先展示上传的封面。无图或本次 URL 加载失败时按学科、赛事状态展示原理图。 */
 export function PosterImage({
   src,
   alt,
   seed,
   theme = 'course',
-  tone = 'green',
+  title,
+  plate,
+  tags,
 }: {
   src?: string | null
   alt: string
   seed?: number | null
+  title?: string | null
+  plate?: SchematicKind
   theme?: PosterTheme
-  tone?: PosterTone
+  tags?: readonly string[] | null
 }) {
-  const [failed, setFailed] = useState(false)
+  const [failedSrc, setFailedSrc] = useState<string>()
 
-  if (src && !failed) {
+  if (src && src !== failedSrc) {
     return (
-      <img alt={alt} className={stateStyles.posterImage} loading="lazy" onError={() => setFailed(true)} src={src} />
+      <img alt={alt} className={stateStyles.posterImage} loading="lazy" onError={() => setFailedSrc(src)} src={src} />
     )
   }
 
-  return (
-    <span className={stateStyles.posterArt}>
-      <SpotTile
-        icon={posterIcon(theme, seed ?? posterSeed(alt))}
-        palette={posterTonePalettes[tone]}
-        seed={seed ?? posterSeed(alt)}
-      />
-    </span>
-  )
+  const subject = title ?? alt
+  const id = seed ?? posterSeed(subject)
+  const kind = plate ?? (theme === 'game' ? 'bracket' : coursePoster(tags, subject, id))
+  return <SchematicPlate kind={kind} seed={id} />
 }

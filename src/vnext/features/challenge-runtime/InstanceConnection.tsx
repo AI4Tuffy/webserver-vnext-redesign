@@ -7,7 +7,12 @@ import styles from './InstanceConnection.module.css'
 import { downloadRdpFile } from './rdp'
 import type { RuntimeInstanceController } from './types'
 
-function ConnectionField({ label, value, href }: { label: string; value: string; href?: string | null }) {
+function ConnectionField({ label, value, href, showCopyAddress }: {
+  label: string
+  value: string
+  href?: string | null
+  showCopyAddress?: boolean
+}) {
   const [result, setResult] = useState<{ copied: boolean } | null>(null)
   useEffect(() => {
     if (!result) return
@@ -25,13 +30,18 @@ function ConnectionField({ label, value, href }: { label: string; value: string;
   }
 
   return (
-    <div className={styles.field}>
+    <div className={styles.field} data-address-box={showCopyAddress || undefined}>
       <span className={styles.label}>{label}</span>
       <code className={styles.value}>{value}</code>
       <div className={styles.tools}>
-        <IconButton label={`复制${label}`} onClick={copy} size="sm" tone="ghost">
-          {result?.copied ? <Check size={16} /> : <Copy size={16} />}
-        </IconButton>
+        {showCopyAddress ? (
+          <ActionButton icon={result?.copied ? <Check size={14} /> : <Copy size={14} />}
+            onClick={copy} size="sm" type="button">复制地址</ActionButton>
+        ) : (
+          <IconButton label={`复制${label}`} onClick={copy} size="sm" tone="ghost">
+            {result?.copied ? <Check size={16} /> : <Copy size={16} />}
+          </IconButton>
+        )}
         {href && (
           <a
             aria-label="打开实例入口"
@@ -52,14 +62,17 @@ function ConnectionField({ label, value, href }: { label: string; value: string;
   )
 }
 
-export function InstanceConnection({ controller }: { controller: RuntimeInstanceController }) {
+export function InstanceConnection({ controller, showCopyAddress }: {
+  controller: RuntimeInstanceController
+  showCopyAddress?: boolean
+}) {
   const vm = controller.kind === 'windows' ? controller.vmStatus : null
   if (vm?.rdpHost && vm.rdpPort && vm.rdpUsername && vm.rdpPassword) {
     const { rdpHost, rdpPort, rdpUsername, rdpPassword } = vm
     const url = safeResourceHref(vm.rdpUrl)
     return (
       <div className={styles.connections}>
-        <ConnectionField label="连接地址" value={`${rdpHost}:${rdpPort}`} />
+        <ConnectionField label="连接地址" value={`${rdpHost}:${rdpPort}`} showCopyAddress={showCopyAddress} />
         <ConnectionField label="用户名" value={rdpUsername} />
         <ConnectionField label="密码" value={rdpPassword} />
         <div className={styles.actions}>
@@ -83,5 +96,5 @@ export function InstanceConnection({ controller }: { controller: RuntimeInstance
   }
   if (!controller.entry) return <InlineFeedback>实例已运行，访问入口正在准备。</InlineFeedback>
   const href = controller.kind === 'docker' ? externalEntryHref(controller.entry) : null
-  return <ConnectionField label="实例入口" value={controller.entry} href={href} />
+  return <ConnectionField label="实例入口" value={controller.entry} href={href} showCopyAddress={showCopyAddress} />
 }

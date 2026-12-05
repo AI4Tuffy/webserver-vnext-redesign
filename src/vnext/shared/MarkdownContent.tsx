@@ -66,13 +66,21 @@ export function markdownOutline(source: string): MarkdownOutlineItem[] {
 export function MarkdownContent({
   source,
   className,
+  compactHeadings = false,
   renderLayout,
 }: {
   source: string
   className?: string
+  compactHeadings?: boolean
   renderLayout?: (body: ReactElement, outline: MarkdownOutlineItem[]) => ReactNode
 }) {
   const { html, outline } = useMemo(() => readMarkdown(source || '暂无内容。'), [source])
-  const body = <div className={`${styles.markdown} ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />
+  const body = (
+    <div
+      className={`${styles.markdown} ${className ?? ''}`}
+      data-compact-headings={compactHeadings || undefined}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
   return renderLayout ? renderLayout(body, outline) : body
 }

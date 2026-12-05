@@ -36,7 +36,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--yn-color-border);
-  border-radius: 20px;
+  border-radius: var(--yn-radius-lg);
   background: var(--yn-color-surface);
   box-shadow: var(--yn-shadow-overlay);
 }

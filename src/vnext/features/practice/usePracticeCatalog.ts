@@ -5,11 +5,11 @@ import { useCurrentAccount } from '../account/useCurrentAccount'
 import { useExercisePage } from './api/practiceApi'
 
 export const practiceDifficultyLevels = [
-  { label: '不限', values: [] as string[] },
-  { label: '入门', values: ['Baby', 'Trivial'] },
-  { label: '进阶', values: ['Easy', 'Normal'] },
-  { label: '挑战', values: ['Medium', 'Hard'] },
-  { label: '专家', values: ['Expert', 'Insane'] },
+  { label: '不限', tone: 'sand', values: [] as string[] },
+  { label: '入门', tone: 'sand', values: ['Baby', 'Trivial'] },
+  { label: '进阶', tone: 'sand', values: ['Easy', 'Normal'] },
+  { label: '挑战', tone: 'clay', values: ['Medium', 'Hard'] },
+  { label: '专家', tone: 'amber', values: ['Expert', 'Insane'] },
 ]
 
 const difficultyByStar = ['', 'Baby', 'Trivial', 'Easy', 'Normal', 'Medium', 'Medium', 'Hard', 'Hard', 'Expert', 'Insane']

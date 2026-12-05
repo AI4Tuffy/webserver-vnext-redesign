@@ -176,8 +176,8 @@
 }
 
 .releaseControl select:focus {
-  border-color: var(--yn-color-brand);
-  outline: 2px solid color-mix(in srgb, var(--yn-color-brand) 18%, transparent);
+  border-color: var(--yn-color-focus);
+  outline: 2px solid color-mix(in srgb, var(--yn-color-focus) 18%, transparent);
 }
 
 .releaseFacts {

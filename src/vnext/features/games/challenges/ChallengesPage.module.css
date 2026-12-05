@@ -1,127 +1,26 @@
 .workspaceLayout {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 2.6fr) minmax(220px, 0.9fr);
+  grid-template-columns: clamp(242px, 20vw, 270px) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(24px, 3vw, 48px);
+  gap: clamp(20px, 2.8vw, 40px);
 }
-
-.catalogRail,
-.contextRail {
-  position: sticky;
-  top: calc(var(--yn-context-height) + var(--yn-game-bar-height) + var(--yn-space-4));
-  min-width: 0;
-}
-
-.catalogRail {
-  max-height: calc(100dvh - var(--yn-context-height) - var(--yn-game-bar-height) - var(--yn-space-8));
-}
-
-.challengeMain,
-.challengeArticle,
-.articleBody,
-.contextStack {
-  min-width: 0;
-}
-
-.challengeArticle,
-.articleBody,
-.contextStack {
+.catalog, .slot { min-width: 0; }
+.toolbar { min-height: 40px; margin-block-end: var(--yn-space-4); }
+.search[data-size='sm'] { flex: 0 1 228px; width: min(100%, 228px); }
+.tickets {
   display: grid;
-  gap: var(--yn-space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.25vw, 20px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-
-.challengeArticle {
-  --yn-page-illustration-width: 36%;
-  --yn-page-title-size: clamp(30px, 3.4vw, 54px);
+@media (max-width: 899px) {
+  .workspaceLayout { grid-template-columns: minmax(0, 1fr); row-gap: var(--yn-space-4); }
 }
-
-.challengeMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--yn-space-2);
-}
-
-.teamMetrics {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--yn-space-2);
-}
-
-.attachment {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--yn-space-3);
-  color: var(--yn-color-text);
-}
-
-.attachmentName {
-  display: grid;
-  gap: var(--yn-space-1);
-  overflow-wrap: anywhere;
-}
-
-.attachment:hover,
-.attachment:focus-visible {
-  color: var(--yn-color-signal-hover);
-}
-
-.note,
-.mobileToolbar {
-  color: var(--yn-color-muted);
-  font-size: var(--yn-font-sm);
-}
-
-.mobileToolbar {
-  display: none;
-}
-
-@media (max-width: 1190px) {
-  .workspaceLayout {
-    grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
-  }
-
-  .contextRail {
-    position: static;
-    grid-column: 2;
-  }
-
-  .contextStack {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1023px) {
-  .mobileToolbar {
-    position: sticky;
-    z-index: 18;
-    top: calc(var(--yn-context-height) + var(--yn-game-bar-height));
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--yn-space-2);
-    padding-block: var(--yn-space-2);
-    margin-bottom: var(--yn-space-4);
-    border-bottom: 1px solid var(--yn-color-border);
-    background: var(--yn-color-header);
-  }
-
-  .workspaceLayout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .catalogRail {
-    display: none;
-  }
-
-  .contextRail {
-    grid-column: 1;
-  }
-}
-
-@media (max-width: 720px) {
-  .contextStack {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 719px) {
+  .tickets { grid-template-columns: minmax(0, 1fr); }
+  .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px; }
+  .search[data-size='sm'] { width: 100%; }
 }

@@ -61,59 +61,45 @@
 .rail:has(> :is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']))::before {
   opacity: 1;
 }
-
 .rail:has(> :nth-child(2):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 1;
 }
-
 .rail:has(> :nth-child(3):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 2;
 }
-
 .rail:has(> :nth-child(4):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 3;
 }
-
 .rail:has(> :nth-child(5):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 4;
 }
-
 .rail:has(> :nth-child(6):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 5;
 }
-
 .rail:has(> :nth-child(7):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 6;
 }
-
 .rail:has(> :nth-child(8):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 7;
 }
-
 .rail:has(> :nth-child(9):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 8;
 }
-
 .rail:has(> :nth-child(10):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 9;
 }
-
 .rail:has(> :nth-child(11):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 10;
 }
-
 .rail:has(> :nth-child(12):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 11;
 }
-
 .rail:has(> :nth-child(13):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 12;
 }
-
 .rail:has(> :nth-child(14):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 13;
 }
-
 .rail:has(> :nth-child(15):is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
   --segment-index: 14;
 }
@@ -165,7 +151,7 @@
   --segment-gap: 4px;
   width: auto;
   overflow: visible;
-  border-radius: 25px;
+  border-radius: var(--segment-vertical-radius, var(--yn-radius-lg));
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] .rail {
@@ -175,11 +161,13 @@
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] .rail::before {
+  border-radius: var(--segment-vertical-radius, var(--yn-radius-md));
   transform: translateY(calc(var(--segment-index) * (100% + var(--segment-gap))));
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] .item {
   justify-content: flex-start;
+  border-radius: var(--segment-vertical-radius, var(--yn-radius-md));
   gap: 10px;
   padding: 0 16px;
 }
@@ -190,7 +178,7 @@
     --segment-gap: 4px;
     width: auto;
     overflow: visible;
-    border-radius: 25px;
+    border-radius: var(--segment-vertical-radius, var(--yn-radius-lg));
   }
 
   .frame[data-orientation='vertical'] .rail {
@@ -200,11 +188,13 @@
   }
 
   .frame[data-orientation='vertical'] .rail::before {
+    border-radius: var(--segment-vertical-radius, var(--yn-radius-md));
     transform: translateY(calc(var(--segment-index) * (100% + var(--segment-gap))));
   }
 
   .frame[data-orientation='vertical'] .item {
     justify-content: flex-start;
+    border-radius: var(--segment-vertical-radius, var(--yn-radius-md));
     gap: 10px;
     padding: 0 16px;
   }

@@ -11,6 +11,7 @@ function flagLabel(flag: FlagStep, index: number) {
 
 export function FlagSubmission({
   challenge,
+  presentation = 'default',
   value,
   activeFlagId,
   solvedFlagIds,
@@ -23,6 +24,7 @@ export function FlagSubmission({
   onSubmit,
 }: {
   challenge: FlagChallengeState
+  presentation?: 'default' | 'workbench'
   value: string
   activeFlagId: number | null
   solvedFlagIds: Set<number>
@@ -49,11 +51,17 @@ export function FlagSubmission({
   }
 
   return (
-    <section aria-labelledby={titleId} className={styles.flagSection}>
-      <SectionHeader
-        title={<span id={titleId}>提交 Flag</span>}
-        actions={remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>}
-      />
+    <section aria-label={presentation === 'workbench' ? '作答' : undefined}
+      aria-labelledby={presentation === 'default' ? titleId : undefined}
+      className={styles.flagSection} data-presentation={presentation}>
+      {presentation === 'workbench' ? (
+        remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>
+      ) : (
+        <SectionHeader
+          title={<span id={titleId}>提交 Flag</span>}
+          actions={remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>}
+        />
+      )}
 
       {hasMultipleFlags ? (
         <div aria-label="Flag 步骤" className={styles.steps} role="group">
@@ -106,6 +114,7 @@ export function FlagSubmission({
           />
         </label>
         <ActionButton
+          className={presentation === 'workbench' ? styles.workbenchSubmit : undefined}
           disabled={!canSubmit}
           shape="pill"
           icon={<Send size={16} />}
@@ -113,7 +122,7 @@ export function FlagSubmission({
           tone="primary"
           type="submit"
         >
-          {pending ? '判题中' : '提交'}
+          {pending ? '判题中' : presentation === 'workbench' ? '提交 Flag' : '提交'}
         </ActionButton>
       </form>
     </section>

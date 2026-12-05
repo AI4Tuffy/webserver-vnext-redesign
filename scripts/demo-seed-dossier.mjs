@@ -13,8 +13,8 @@ export const dossierMembers = [
   ['木棉', '从时间线和图像细节入手，校对每一份数字档案。'],
 ].map(([userName, bio], i) => ({ id: 'f2aa10fd-790c-4021-8a37-1a6f4f38000' + (i + 1), userName, bio, captain: false }))
 
-function memberRecord(index, now) {
-  const dimensions = specialties[index].map((solved, i) => {
+export function memberOverview(solvedByDimension, cadenceOffset, now) {
+  const dimensions = solvedByDimension.map((solved, i) => {
     const attempted = solved + 2,
       submissions = attempted + 3
     return {
@@ -37,8 +37,8 @@ function memberRecord(index, now) {
   const season = [4, 3, 1, 2, 9, 14, 3, 1, 2, 11, 16, 5]
   const weights = Array.from({ length: 365 }, (_, i) => {
     const month = Math.min(11, Math.floor(i / 30.42))
-    const cadence = (i + index * 3) % 7
-    return (cadence === 1 || cadence === 5 ? 3 : 0.35) * season[(month + index) % 12]
+    const cadence = (i + cadenceOffset * 3) % 7
+    return (cadence === 1 || cadence === 5 ? 3 : 0.35) * season[(month + cadenceOffset) % 12]
   })
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0)
   let gained = 0,
@@ -158,9 +158,23 @@ function exhibition(team, rival, gameId, now) {
   return { info, scoreboard }
 }
 
-export function createDossierSeed(team, rival) {
+export const clockworkCaptain = {
+  id: 'f2aa10fd-790c-4021-8a37-1a6f4f380004',
+  userName: '陆游标',
+  bio: '整理测量笔记',
+  captain: true,
+}
+
+export function createDossierSeed(team, rival, clockworkTeam) {
   const now = Date.now()
-  const profiles = dossierMembers.map((_, index) => memberRecord(index, now))
+  const profiles = new Map(dossierMembers.map((member, index) => [
+    member.id, { member, roster: team, facts: memberOverview(specialties[index], index, now) },
+  ]))
+  if (clockworkTeam) profiles.set(clockworkCaptain.id, {
+    member: clockworkCaptain,
+    roster: clockworkTeam,
+    facts: memberOverview([8, 6, 12, 3, 7, 2, 16, 4], 4, now),
+  })
   let pendingGame
   // Reserve an unused numeric key before advertising it, even when the catalog is paginated.
   async function reserve(read) {
@@ -178,16 +192,15 @@ export function createDossierSeed(team, rival) {
     if (method !== 'GET') return null
     const memberRoute = /^\/api\/users\/([^/]+)(?:\/(overview|activity|history))?$/.exec(url.pathname)
     if (memberRoute) {
-      const index = dossierMembers.findIndex((member) => member.id === memberRoute[1])
-      if (index < 0) return null
-      const member = dossierMembers[index],
-        facts = profiles[index]
+      const record = profiles.get(memberRoute[1])
+      if (!record) return null
+      const { member, roster, facts } = record
       if (!memberRoute[2])
         return json({
           ...member,
           role: 'Student',
           registeredAt: now - 395 * day,
-          publicTeam: team.members.some((item) => item.id === member.id) ? { id: team.id, name: team.name } : null,
+          publicTeam: roster.members.some((item) => item.id === member.id) ? { id: roster.id, name: roster.name } : null,
           taughtCourses: [],
         })
       if (memberRoute[2] === 'overview') {

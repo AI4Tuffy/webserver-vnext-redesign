@@ -18,6 +18,13 @@
   font-size: var(--yn-font-xs);
 }
 
+.field[data-address-box] {
+  padding: var(--yn-space-2) var(--yn-space-3);
+  border: 1px solid var(--yn-color-border-strong);
+  border-radius: var(--yn-radius-sm);
+  background: var(--yn-color-surface);
+}
+
 .value {
   grid-row: 2;
   min-width: 0;

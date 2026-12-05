@@ -1,304 +1,247 @@
-import { ChallengeInfo, ScoreboardItem, SubmissionType } from '@Api'
-import { DataTable, type DataColumn } from '../../../shared'
-import { useArtId } from '../../../shared/art/artIds'
+import { useLayoutEffect, useMemo, useState } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
+import { SurfaceCard } from '../../../shared'
 import styles from './ScoreboardViews.module.css'
+import { formatStamp, scoreAt, type ScoreSeries } from './scoreboardData'
 
-export interface MatrixChallenge extends ChallengeInfo {
-  categoryCode: string
+const clock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+const day = new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit' })
+
+function tickLabel(time: number, span: number) {
+  if (span >= 4 * 86400000) return day.format(time)
+  if (span >= 86400000) return formatStamp(time)
+  const label = clock.format(time)
+  if (span >= 300000) return label.slice(0, 5)
+  if (span >= 5000) return label
+  return label + '.' + String(new Date(time).getMilliseconds()).padStart(3, '0')
 }
 
-const TIMELINE_BUCKETS = 24
-
-function pad(value: number) {
-  return String(value).padStart(2, '0')
-}
-
-export function formatClock(value?: number) {
-  if (!value) return '--'
-  return new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(value)
-}
-
-export function formatStamp(value?: number) {
-  if (!value) return '暂无提交'
-  return new Intl.DateTimeFormat('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(value)
-}
-
-function accepted(item: ScoreboardItem) {
-  return (item.solvedChallenges ?? []).filter((entry) => entry.type !== SubmissionType.Unaccepted)
-}
-
-export type BloodRankLookup = (challengeId: number, teamId: number) => number | undefined
-
-/** 解出名次：优先使用题目 bloods 顺序，缺失时回退到提交类型。 */
-function solvePlace(lookup: BloodRankLookup, challengeId: number, teamId: number, type?: SubmissionType) {
-  const place = lookup(challengeId, teamId)
-  if (place !== undefined) return place + 1
-  if (type === SubmissionType.FirstBlood) return 1
-  if (type === SubmissionType.SecondBlood) return 2
-  if (type === SubmissionType.ThirdBlood) return 3
-  return undefined
-}
-
-export function createBloodRankLookup(challenges: ChallengeInfo[]): BloodRankLookup {
-  const ranks = new Map<string, number>()
-  for (const challenge of challenges) {
-    ;(challenge.bloods ?? []).forEach((blood, index) => ranks.set(`${challenge.id}:${blood.id}`, index))
+function scoreScale(series: ScoreSeries[]) {
+  let low = 0,
+    high = 0
+  for (const line of series) {
+    for (const point of line.points) {
+      low = Math.min(low, point.score)
+      high = Math.max(high, point.score)
+    }
   }
-  return (challengeId, teamId) => ranks.get(`${challengeId}:${teamId}`)
+  const rawStep = Math.max(1, (high - low) / 4)
+  const power = 10 ** Math.floor(Math.log10(rawStep))
+  const step = ([1, 2, 5, 10].find((factor) => factor * power >= rawStep) ?? 10) * power
+  const min = Math.floor(low / step) * step
+  const max = Math.max(min + step, Math.ceil(high / step) * step)
+  return Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step)
 }
 
-export function ScoreBars({
-  items,
-  maxScore,
-  myTeamId,
-  divisionName,
-}: {
-  items: ScoreboardItem[]
-  maxScore: number
-  myTeamId?: number
-  divisionName: (item: ScoreboardItem) => string | undefined
-}) {
-  const hatchId = useArtId('score-hatch')
-  const scale = maxScore > 0 ? 1000 / maxScore : 0
+function nearestTimeIndex(times: number[], time: number) {
+  let lo = 0,
+    hi = times.length - 1
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (times[mid] < time) lo = mid + 1
+    else hi = mid
+  }
+  return lo > 0 && time - times[lo - 1] < times[lo] - time ? lo - 1 : lo
+}
 
-  return (
-    <div className={styles.bars}>
-      <svg aria-hidden="true" className={styles.svgDefs} focusable="false">
-        <defs>
-          <pattern height="14" id={hatchId} patternTransform="rotate(45)" patternUnits="userSpaceOnUse" width="14">
-            <rect className={styles.hatchLine} height="14" width="2" />
-          </pattern>
-        </defs>
-      </svg>
-      {items.map((item) => {
-        const mine = item.id === myTeamId
-        const ctf = Math.max(0, Math.min(item.ctfScore, item.score))
-        const other = Math.max(0, item.score - ctf)
-        const ctfWidth = ctf * scale
-        const otherWidth = other * scale
-        const division = divisionName(item)
-        return (
-          <div className={styles.barRow} key={item.id}>
-            <div className={styles.barHead}>
-              <span className={styles.barRank}>{pad(item.rank)}</span>
-              <strong className={styles.team} data-mine={mine || undefined}>
-                {item.name}
-              </strong>
-              {division ? <span className={styles.meta}>{division}</span> : null}
-              {mine ? (
-                <span className={styles.team} data-mine>
-                  本队
-                </span>
-              ) : null}
-            </div>
-            <div className={styles.barLine}>
-              <svg aria-hidden="true" className={styles.barSvg} preserveAspectRatio="none" viewBox="0 0 1000 56">
-                {ctfWidth > 0 ? <rect className={styles.barSolid} height="56" width={ctfWidth} /> : null}
-                {otherWidth > 0 ? (
-                  <rect
-                    className={styles.barHatchFrame}
-                    fill={`url(#${hatchId})`}
-                    height="55"
-                    width={Math.max(otherWidth - 1, 1)}
-                    x={ctfWidth + 0.5}
-                    y="0.5"
-                  />
-                ) : null}
-              </svg>
-              <strong className={styles.barTotal}>{item.score}</strong>
-            </div>
-            <div className={styles.barFacts}>
-              <span>CTF {item.ctfScore}</span>
-              {other ? <span>其他赛制 {other}</span> : null}
-              <span>已解 {item.solvedCount}</span>
-              <span>最后得分 {formatStamp(item.lastSubmissionTime)}</span>
-            </div>
-          </div>
-        )
-      })}
-    </div>
+function TrendPlot({ series, myTeamId, start }: { series: ScoreSeries[]; myTeamId?: number; start?: number | null }) {
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
+  const [width, setWidth] = useState(720)
+  const [cursor, setCursor] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    if (!frame) return
+    if (frame.clientWidth > 0) setWidth(frame.clientWidth)
+    if (!window.ResizeObserver) return
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setWidth(Math.round(entry.contentRect.width))
+    })
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [frame])
+
+  const { times, ticks } = useMemo(
+    () => ({
+      times: [...new Set(series.flatMap(({ points }) => points.map((point) => point.time)))].sort((a, b) => a - b),
+      ticks: scoreScale(series),
+    }),
+    [series]
   )
-}
 
-export function SolveTimeline({
-  items,
-  categoryOf,
-  bloodRank,
-  start,
-  end,
-  myTeamId,
-}: {
-  items: ScoreboardItem[]
-  categoryOf: Map<number, string>
-  bloodRank: BloodRankLookup
-  start: number
-  end: number
-  myTeamId?: number
-}) {
-  const span = Math.max(end - start, 1)
-  const bucketOf = (time: number) =>
-    Math.min(TIMELINE_BUCKETS - 1, Math.max(0, Math.floor(((time - start) / span) * TIMELINE_BUCKETS)))
-
+  if (!times.length) return <p className={styles.noData}>尚无得分时间记录。</p>
+  const first = times[0],
+    last = times[times.length - 1]
+  // Frame the scoring interval. A long idle period must not squash several real events into a single pixel.
+  const pad = first === last ? 30000 : Math.max(1, Math.round((last - first) * 0.025))
+  const begin =
+    first === last && start && start < first ? start : Math.max(start && start <= first ? start : 0, first - pad)
+  const end = last + pad
+  const span = end - begin
+  const height = width < 500 ? 184 : 214
+  const left = 12 + Math.max(...ticks.map((tick) => String(tick).length)) * 7
+  const right = width - 9,
+    top = 14,
+    bottom = height - 29
+  const x = (time: number) => left + ((time - begin) / span) * (right - left)
+  const y = (score: number) => bottom - ((score - ticks[0]) / (ticks[ticks.length - 1] - ticks[0])) * (bottom - top)
+  const selectedIndex = Math.min(cursor ?? times.length - 1, times.length - 1)
+  const at = times[selectedIndex]
+  const axisCount = width < 520 ? 3 : 5
+  const getColor = (line: ScoreSeries, i: number) => (line.team.id === myTeamId ? 'mine' : String(i))
+  const lines = series.map((line, i) => ({ ...line, tone: getColor(line, i) }))
+  const focusTime = (event: PointerEvent<HTMLDivElement>) => {
+    const xx = event.clientX - event.currentTarget.getBoundingClientRect().left
+    setCursor(nearestTimeIndex(times, begin + ((xx - left) / (right - left)) * span))
+  }
+  const keyTime = (event: KeyboardEvent<HTMLDivElement>) => {
+    let next = selectedIndex
+    switch (event.key) {
+      case 'Home':
+        next = 0
+        break
+      case 'End':
+        next = times.length - 1
+        break
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        next--
+        break
+      case 'ArrowRight':
+      case 'ArrowUp':
+        next++
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    setCursor(Math.min(times.length - 1, Math.max(0, next)))
+  }
+  const selection = lines.map(({ team, points }) => `${team.name} ${scoreAt(points, at)} 分`).join('，')
   return (
-    <div aria-label="解题时间轴，横向滚动查看全部时段" className={styles.timelineViewport} role="region" tabIndex={0}>
-      <div className={styles.timeline}>
-        {items.map((item) => {
-          const buckets = Array.from({ length: TIMELINE_BUCKETS }, () => [] as ReturnType<typeof accepted>)
-          for (const entry of accepted(item)) {
-            if (entry.time >= start && entry.time <= end) buckets[bucketOf(entry.time)].push(entry)
-          }
-          const mine = item.id === myTeamId
-          return (
-            <div className={styles.lane} key={item.id}>
-              <span className={styles.laneName} data-mine={mine || undefined} title={item.name}>
-                {item.name}
-              </span>
-              <div className={styles.laneCells}>
-                {buckets.map((entries, index) => {
-                  const kind = entries.some((entry) => solvePlace(bloodRank, entry.id, item.id, entry.type) === 1)
-                    ? 'first'
-                    : entries.length
-                      ? 'later'
-                      : 'none'
-                  const label =
-                    entries.length > 1 ? `×${entries.length}` : (categoryOf.get(entries[0]?.id ?? -1) ?? '').slice(0, 1)
-                  return (
-                    <span
-                      className={styles.cell}
-                      data-kind={kind}
-                      key={index}
-                      title={entries.length ? `${entries.length} 次解出` : undefined}
-                    >
-                      {entries.length ? label : null}
-                    </span>
-                  )
-                })}
-              </div>
-              <span className={styles.laneTotal}>{item.ctfScore}</span>
-            </div>
-          )
-        })}
-        <div className={styles.axis}>
-          <span />
-          <div className={styles.axisTimes}>
-            <span>{formatClock(start)}</span>
-            <span>{formatClock(start + span / 2)}</span>
-            <span>{formatClock(end)}</span>
-          </div>
-          <span>CTF</span>
+    <div className={styles.plotLayout}>
+      <div
+        ref={setFrame}
+        className={styles.plot}
+        role="slider"
+        tabIndex={0}
+        aria-label="查看各时点队伍得分"
+        aria-valuemin={1}
+        aria-valuemax={times.length}
+        aria-valuenow={selectedIndex + 1}
+        aria-valuetext={`${tickLabel(at, span)}，${selection}`}
+        onPointerMove={focusTime}
+        onPointerDown={focusTime}
+        onPointerLeave={() => setCursor(null)}
+        onFocus={() => setCursor((current) => current ?? times.length - 1)}
+        onBlur={() => setCursor(null)}
+        onKeyDown={keyTime}
+      >
+        <svg aria-hidden="true" focusable="false" className={styles.chart} viewBox={`0 0 ${width} ${height}`}>
+          {ticks.map((score) => (
+            <g key={score}>
+              <line className={styles.guide} x1={left} x2={right} y1={y(score)} y2={y(score)} />
+              <text className={styles.axis} x={left - 10} y={y(score) + 4} textAnchor="end">
+                {score}
+              </text>
+            </g>
+          ))}
+          {Array.from({ length: axisCount }, (_, i) => {
+            const time = begin + (i * span) / (axisCount - 1)
+            return (
+              <text
+                className={styles.axis}
+                key={i}
+                x={x(time)}
+                y={height - 6}
+                textAnchor={i === 0 ? 'start' : i === axisCount - 1 ? 'end' : 'middle'}
+              >
+                {tickLabel(time, span)}
+              </text>
+            )
+          })}
+          {[...lines]
+            .sort((a, b) => Number(a.team.id === myTeamId) - Number(b.team.id === myTeamId))
+            .map(({ team, points, tone }) => {
+              const path = [
+                `M ${left} ${y(0)}`,
+                ...points.map((p) => `H ${x(p.time)} V ${y(p.score)}`),
+                `H ${right}`,
+              ].join(' ')
+              return (
+                <g key={team.id} data-tone={tone} className={styles.series}>
+                  <path className={styles.curve} d={path} />
+                  {team.id === myTeamId &&
+                    (points.length <= 24 ? points : points.slice(-1)).map((point) => (
+                      <circle
+                        className={styles.point}
+                        key={point.time}
+                        cx={x(point.time)}
+                        cy={y(point.score)}
+                        r={3.5}
+                      />
+                    ))}
+                  {cursor !== null && (
+                    <circle
+                      className={styles.point}
+                      cx={x(at)}
+                      cy={y(scoreAt(points, at))}
+                      r={team.id === myTeamId ? 4 : 3}
+                    />
+                  )}
+                </g>
+              )
+            })}
+          {cursor !== null && <line className={styles.tracker} x1={x(at)} x2={x(at)} y1={top} y2={bottom} />}
+        </svg>
+      </div>
+      <div className={styles.key} role={cursor !== null ? 'tooltip' : undefined}>
+        <div className={styles.keyHead}>
+          <span>{cursor === null ? '最后计分' : '时点得分'}</span>
+          <span>{tickLabel(at, span)}</span>
         </div>
+        <ul className={styles.legend} aria-label="战队图例与时点分数">
+          {lines.map(({ team, points, tone, ctfOnly }) => (
+            <li key={team.id} className={styles.legendItem} data-tone={tone}>
+              <span className={styles.swatch} aria-hidden="true" />
+              <span className={styles.legendName}>
+                {team.name}
+                {ctfOnly ? ' · CTF' : ''}
+              </span>
+              <strong className={styles.legendScore}>{scoreAt(points, at)}</strong>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   )
 }
 
-function cellKind(solved: boolean, place?: number) {
-  if (!solved) return { kind: 'none', label: '', text: '未解出' }
-  if (place === 1) return { kind: 'first', label: '1', text: '一血' }
-  if (place === 2) return { kind: 'later', label: '2', text: '二血' }
-  if (place === 3) return { kind: 'later', label: '3', text: '三血' }
-  return { kind: 'later', label: '', text: '已解出' }
-}
-
-export function SolveMatrix({
-  items,
-  challenges,
-  bloodRank,
+export function ScoreTrends({
+  series,
   myTeamId,
-  divisionName,
+  start,
+  ongoing,
+  lastUpdate,
 }: {
-  items: ScoreboardItem[]
-  challenges: MatrixChallenge[]
-  bloodRank: BloodRankLookup
+  series: ScoreSeries[]
   myTeamId?: number
-  divisionName: (item: ScoreboardItem) => string | undefined
+  start?: number | null
+  ongoing: boolean
+  lastUpdate: number
 }) {
-  const rows = items.map((item) => ({
-    ...item,
-    solved: new Map(accepted(item).map((entry) => [entry.id, entry.type])),
-  }))
-  type MatrixRow = (typeof rows)[number]
-  const columns: DataColumn<MatrixRow>[] = [
-    { id: 'rank', header: '名次', width: 'compact', render: (item) => pad(item.rank) },
-    {
-      id: 'team',
-      header: '战队',
-      width: 'wide',
-      render: (item) => (
-        <>
-          <strong className={styles.team} data-mine={item.id === myTeamId || undefined}>
-            {item.name}
-          </strong>
-          <small className={styles.meta}>最后得分 {formatStamp(item.lastSubmissionTime)}</small>
-        </>
-      ),
-    },
-    {
-      id: 'division',
-      header: '赛区',
-      render: (item) => <span className={styles.divisionName}>{divisionName(item) ?? '默认赛区'}</span>,
-    },
-    { id: 'score', header: '总分', width: 'compact', align: 'right', render: (item) => item.score },
-    { id: 'solves', header: '解题', width: 'compact', align: 'right', render: (item) => item.solvedCount },
-    ...challenges.map(
-      (challenge): DataColumn<MatrixRow> => ({
-        id: String(challenge.id),
-        width: 'compact',
-        header: (
-          <>
-            <span className={styles.challengeTitle} title={challenge.title}>
-              {challenge.title}
-            </span>
-            <small className={styles.meta}>
-              {challenge.categoryCode} {challenge.score}
-            </small>
-          </>
-        ),
-        render: (item) => {
-          const place = solvePlace(bloodRank, challenge.id, item.id, item.solved.get(challenge.id))
-          const cell = cellKind(item.solved.has(challenge.id), place)
-          return (
-            <span
-              aria-label={`${challenge.title}：${cell.text}`}
-              className={styles.cell}
-              data-kind={cell.kind}
-              role="img"
-              title={cell.text}
-            >
-              {cell.label}
-            </span>
-          )
-        },
-      })
-    ),
-  ]
-
   return (
-    <DataTable
-      caption="各战队解题明细"
-      columns={columns}
-      rowClassName={(item) => item.id === myTeamId ? styles.mineRow : undefined}
-      rowKey={(item) => item.id}
-      rows={rows}
-    />
+    <SurfaceCard aria-label="前十强得分趋势" className={styles.card}>
+      <div className={styles.chartHead}>
+        <h2 className={styles.title}>得分走势</h2>
+        {ongoing && (
+          <span
+            className={styles.live}
+            role="img"
+            aria-label="计分进行中"
+            title={lastUpdate > 0 ? '最近更新 ' + formatStamp(lastUpdate) : '计分进行中'}
+          />
+        )}
+      </div>
+      <TrendPlot series={series} myTeamId={myTeamId} start={start} />
+    </SurfaceCard>
   )
-}
-
-export function scoreboardTotals(items: ScoreboardItem[], bloodRank: BloodRankLookup) {
-  const firstBloods = (item: ScoreboardItem) =>
-    accepted(item).filter((entry) => solvePlace(bloodRank, entry.id, item.id, entry.type) === 1).length
-  let flags = 0
-  let bloods = 0
-  for (const item of items) {
-    flags += accepted(item).length
-    bloods += firstBloods(item)
-  }
-  const leader = items[0]
-  return { flags, bloods, leaderBloods: leader ? firstBloods(leader) : 0 }
 }

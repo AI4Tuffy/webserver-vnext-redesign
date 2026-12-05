@@ -55,7 +55,9 @@ export function GameAdmissionTicket({
   onLeave: () => void
 }) {
   const participation = participationStatus(game.status)
-  const [entry] = gameModulesFor(game.gameType)
+  const modules = gameModulesFor(game.gameType)
+  const [entry] = modules
+  const scoreboard = modules.find((item) => item.id.endsWith('scoreboard'))
   const accepted = game.status === ParticipationStatus.Accepted
   const countdownTarget = status === 'upcoming' ? game.start : status === 'ongoing' ? game.end : undefined
   const countdownLabel = status === 'upcoming' ? '距离开始' : '距离结束'
@@ -139,6 +141,11 @@ export function GameAdmissionTicket({
             <ArrowRight aria-hidden="true" className={styles.arrow} size={16} />
           </ActionLink>
         ) : null}
+        {status !== 'upcoming' && scoreboard && (
+          <ActionLink shape="pill" to={`/games/${id}/${scoreboard.id}`}>
+            {scoreboard.label}
+          </ActionLink>
+        )}
       </div>
     </SurfaceCard>
   )

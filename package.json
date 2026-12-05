@@ -20,7 +20,7 @@
     "prettier": "prettier --write src --write plugins --write *.mjs --write *.mts",
     "genapi": "swagger-typescript-api generate -p http://localhost:8080/openapi/v1.json -t template -o src/generated --module-name-first-tag --sort-routes",
     "start": "node --env-file-if-exists=.env server/index.mjs",
-    "test:webserver": "node --test server/*.test.mjs"
+    "test:webserver": "node --test server/*.test.mjs scripts/demo-*.test.mjs"
   },
   "dependencies": {
     "@babel/core": "^7.29.0",

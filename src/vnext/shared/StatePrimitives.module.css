@@ -50,11 +50,14 @@
   line-height: 1.65;
 }
 
-.emptyMark {
-  width: 24px;
-  height: 24px;
-  border: 1px solid var(--yn-color-border-strong);
-  border-radius: 50%;
+.dataStateAction {
+  margin-top: var(--yn-space-5);
+}
+
+.stateArt {
+  width: 56px;
+  height: 56px;
+  color: var(--yn-color-text-secondary);
 }
 
 .loadingMark {
@@ -73,14 +76,10 @@
 .loadingDot:nth-child(2) { animation-delay: 120ms; }
 .loadingDot:nth-child(3) { animation-delay: 240ms; }
 
-.posterImage,
-.posterArt {
+.posterImage {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.posterImage {
   object-fit: cover;
 }
 

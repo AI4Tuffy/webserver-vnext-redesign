@@ -1,7 +1,7 @@
-import { Clock3, Monitor, Play, RefreshCw, Server, Trash2 } from 'lucide-react'
+import { Clock3, Monitor, Play, RefreshCw, RotateCcw, Server, Trash2 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { ContainerEntryStatus } from '@Api'
-import { ActionButton, InlineFeedback } from '../../shared/Interaction'
+import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../shared/Interaction'
 import { SectionHeader, StatusBadge } from '../../shared/Primitives'
 import { InstanceConnection } from './InstanceConnection'
 import styles from './InstanceControl.module.css'
@@ -36,8 +36,15 @@ function RemainingTime({ target, ticking }: { target: number | null; ticking: bo
   )
 }
 
-export function InstanceControl({ controller }: { controller: RuntimeInstanceController }) {
+export function InstanceControl({
+  controller,
+  presentation = 'default',
+}: {
+  controller: RuntimeInstanceController
+  presentation?: 'default' | 'workbench'
+}) {
   const titleId = useId()
+  const [confirmReset, setConfirmReset] = useState(false)
   const { kind, phase, busy, vmStatus } = controller
   if (kind === 'none') return null
 
@@ -49,7 +56,7 @@ export function InstanceControl({ controller }: { controller: RuntimeInstanceCon
   const failedEntry = controller.entryStatus === ContainerEntryStatus.Error && controller.closeTime !== null
 
   return (
-    <section aria-labelledby={titleId} className={styles.section}>
+    <section aria-labelledby={titleId} className={styles.section} data-presentation={presentation}>
       <SectionHeader
         title={<span id={titleId}>{kind === 'windows' ? 'Windows 靶机' : 'Docker 实例'}</span>}
         actions={
@@ -104,7 +111,7 @@ export function InstanceControl({ controller }: { controller: RuntimeInstanceCon
                 icon={<Play size={15} />}
                 onClick={() => controller.create()}
                 shape="pill"
-                tone="primary"
+                tone={presentation === 'workbench' ? 'secondary' : 'primary'}
                 type="button"
               >
                 {phase === 'failed' ? '重新创建' : '创建实例'}
@@ -140,7 +147,7 @@ export function InstanceControl({ controller }: { controller: RuntimeInstanceCon
               </div>
             )}
           </dl>
-          <InstanceConnection controller={controller} />
+          <InstanceConnection controller={controller} showCopyAddress={presentation === 'workbench'} />
           <div className={styles.actions}>
             {kind === 'docker' && (
               <ActionButton
@@ -152,7 +159,13 @@ export function InstanceControl({ controller }: { controller: RuntimeInstanceCon
                 shape="pill"
                 type="button"
               >
-                延长时间
+                {presentation === 'workbench' ? '续期' : '延长时间'}
+              </ActionButton>
+            )}
+            {controller.reset && (
+              <ActionButton disabled={busy || !running} icon={<RotateCcw size={15} />} onClick={() => setConfirmReset(true)}
+                shape="pill" type="button">
+                重置
               </ActionButton>
             )}
             <ActionButton
@@ -169,6 +182,16 @@ export function InstanceControl({ controller }: { controller: RuntimeInstanceCon
             </ActionButton>
           </div>
         </>
+      )}
+      {confirmReset && controller.reset && (
+        <VNextConfirmDialog
+          confirmLabel="确认重置"
+          message="将销毁本队当前实例并重新创建。当前实例中的文件与操作记录会丢失。"
+          onClose={() => setConfirmReset(false)}
+          onConfirm={controller.reset}
+          open
+          title="重置实例"
+        />
       )}
     </section>
   )

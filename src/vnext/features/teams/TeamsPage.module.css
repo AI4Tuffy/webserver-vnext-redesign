@@ -1,20 +1,13 @@
-.entry {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(280px, 34vw, 510px));
-  align-items: center;
-  gap: var(--yn-space-6);
+.entryTitle {
+  margin: 0;
+  font: 400 clamp(22px, 2vw, 28px) / 1.25 var(--yn-font-serif);
 }
 
-.entryCopy { min-width: 0; }
-
-.entryActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--yn-space-2);
-}
-
-@media (max-width: 720px) {
-  .entry { grid-template-columns: minmax(0, 1fr); }
+.entryDescription {
+  margin: 0;
+  max-width: 54ch;
+  color: var(--yn-color-text-secondary);
+  line-height: 1.65;
 }
 
 .state {

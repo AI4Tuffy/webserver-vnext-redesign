@@ -27,7 +27,9 @@
       "category": "Web",
       "type": "StaticAttachment",
       "score": 250,
-      "content": "## 拆开网址\n\n明信片上写着 `https://example.invalid/notebook?color=ink&sheet=3#margin`。只读取查询参数 `color` 的值，无需打开网址。\n\n答案格式为 `yinyu{<答案>}`。"
+      "content": "## 拆开网址\n\n下载明信片目录，找到编号 `03` 的地址。只读取查询参数 `color` 的值，无需打开网址。\n\n答案格式为 `yinyu{<答案>}`。",
+      "attachment": "route-postcards.csv",
+      "hints": ["先在 CSV 里按编号定位这一行。查询串从问号开始，在井号前结束，各项用 & 分隔。"]
     },
     {
       "id": 4,

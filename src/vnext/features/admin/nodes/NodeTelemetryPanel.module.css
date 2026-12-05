@@ -93,7 +93,7 @@
   margin-top: var(--yn-space-4);
 }
 .chart svg:focus-visible {
-  outline: 2px solid var(--yn-color-brand);
+  outline: 2px solid var(--yn-color-focus);
   outline-offset: -2px;
 }
 .rangeControls {
@@ -134,7 +134,7 @@
   font-weight: 600;
 }
 .rangeSegments button:focus-visible {
-  outline: 2px solid var(--yn-color-brand);
+  outline: 2px solid var(--yn-color-focus);
   outline-offset: -2px;
 }
 .rangeControls .refreshHistory {

@@ -240,3 +240,14 @@ export const notices = [
       '## 参加交流\n\n前往战队协作页，打开搜索公开战队。选择一支与你的研习方向接近的队伍，写下本周的课题和想讨论的问题。\n\n## 带上什么\n\n准备一份观察表、一项已验证的结论和一个仍待核对的问题，便于首次交流。',
   },
 ]
+
+// Stable date-based samples shared by the course calendar and the demo account's activity feed.
+export function studyDaySample(date, today) {
+  const serial = Math.floor(Date.parse(date) / 86400000)
+  const cycle = (serial * 11 + Math.floor(serial / 9) * 5) % 23
+  const active = date < today && cycle < 14
+  return {
+    studyActions: active ? (cycle === 13 ? 12 : (cycle % 7) + 1) : 0,
+    checkedIn: active && cycle % 4 !== 0,
+  }
+}

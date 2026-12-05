@@ -127,7 +127,9 @@ test('空演示库支持直接进课程、下载、隔离草稿、交卷、重�
   assert.equal(publicRows[0].id, memberRows[0].id)
   assert(memberRows[0].id > 10000)
   assert.equal((await request(base + '/1', { user: null })).status, 401)
-  const pic = await request(course.coverUrl)
+  assert(memberRows.every((entry) => entry.coverUrl === null))
+  // Old local demo links still return their original standalone handout.
+  const pic = await request(base + '/' + course.id + '/cover.svg')
   assert.equal(pic.headers.get('content-type'), 'image/svg+xml')
   assert.match(await pic.text(), /<svg/)
 })
