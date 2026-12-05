@@ -14,6 +14,10 @@
 
 要求 Node.js 24（至少 24.14）和 pnpm 11.25.0。
 
+安装依赖后运行 **`pnpm dev:demo`** 即可预览。每次启动时，演示站都会从仓库种子加载两场赛事、赛题、积分榜、练习、课程、战队和公告。需要联调本机 API 时，可显式设置 `YINYU_DEMO_BACKEND_URL`。[打开本地演示站](http://127.0.0.1:5189/)
+
+**连接业务后端运行 Web 服务**
+
 ```powershell
 pnpm install --frozen-lockfile
 Copy-Item .env.example .env

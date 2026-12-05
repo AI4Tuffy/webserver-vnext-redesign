@@ -1,5 +1,4 @@
-// 本地预览。可用 YINYU_DEMO_BACKEND_URL 指定本机 HTTP API，或用 YINYU_DEMO_DIR 指定旧版演示模块；
-// 两者都没有且 127.0.0.1:18080 无响应时，使用 scripts/demo-api.mjs 的内置演示数据。
+// 本地预览默认从仓库种子启动。外部后端或旧版演示模块需显式指定。
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
@@ -21,6 +20,12 @@ async function listen(server) {
   return 'http://' + host + ':' + server.address().port
 }
 async function upstreamOrigin() {
+  if (!process.env.YINYU_DEMO_BACKEND_URL && !process.env.YINYU_DEMO_DIR) {
+    const { createDemoApi, demoAccount } = await import('./demo-api.mjs')
+    sidecar = createServer(createDemoApi())
+    console.log('使用仓库内置演示数据。演示账户 ' + demoAccount.userName + '，密码见 scripts/demo-api.mjs。')
+    return listen(sidecar)
+  }
   if (!process.env.YINYU_DEMO_BACKEND_URL && process.env.YINYU_DEMO_DIR) {
     const demoFile = resolve(process.env.YINYU_DEMO_DIR, 'api.mjs')
     if (!existsSync(demoFile)) throw new Error('演示目录中找不到 api.mjs：' + demoFile)
@@ -28,7 +33,7 @@ async function upstreamOrigin() {
     sidecar = createServer(createDemoApi())
     return listen(sidecar)
   }
-  const origin = backendOrigin(process.env.YINYU_DEMO_BACKEND_URL || 'http://127.0.0.1:18080')
+  const origin = backendOrigin(process.env.YINYU_DEMO_BACKEND_URL)
   if (!['127.0.0.1', '[::1]', 'localhost'].includes(new URL(origin).hostname))
     throw new Error('演示 API 必须使用本机回环地址。')
   try {
@@ -36,13 +41,6 @@ async function upstreamOrigin() {
     if (!probe.ok) throw new Error(String(probe.status))
     await probe.arrayBuffer()
   } catch {
-    if (!process.env.YINYU_DEMO_BACKEND_URL) {
-      // 没有本地后端时，改用 scripts/demo-data 的内存演示 API。
-      const { createDemoApi, demoAccount } = await import('./demo-api.mjs')
-      sidecar = createServer(createDemoApi())
-      console.log('未发现本地后端，使用内置演示数据。演示账户 ' + demoAccount.userName + '，密码见 scripts/demo-api.mjs。')
-      return listen(sidecar)
-    }
     throw new Error(
       '演示 API 无法访问 ' + origin + '/api/config，请先启动本地后端，或设置 YINYU_DEMO_BACKEND_URL / YINYU_DEMO_DIR。'
     )
