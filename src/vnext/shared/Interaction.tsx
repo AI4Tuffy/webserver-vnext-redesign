@@ -1,9 +1,11 @@
 import { LoaderCircle, X } from 'lucide-react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
 import { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { createPortal } from 'react-dom'
 import styles from './Interaction.module.css'
 import overlayStyles from './Overlay.module.css'
+import paperStyles from './PaperDialog.module.css'
 
 export type ActionTone = 'primary' | 'secondary' | 'danger' | 'ghost'
 export type DrawerSide = 'left' | 'right'
@@ -162,21 +164,11 @@ function wrapDialogTab(event: React.KeyboardEvent<HTMLDialogElement>) {
   }
 }
 
-export function VNextDialog({
-  open,
-  eyebrow,
-  title,
-  description,
-  onClose,
-  children,
-  footer,
-  className,
-  wide = false,
-  closeDisabled = false,
-}: {
+interface DialogProps {
   open: boolean
   eyebrow?: ReactNode
   title: ReactNode
+  headingAside?: ReactNode
   description?: string
   onClose: () => void
   children: ReactNode
@@ -184,40 +176,85 @@ export function VNextDialog({
   className?: string
   wide?: boolean
   closeDisabled?: boolean
-}) {
+  paperTransition?: boolean
+  onAfterClose?: () => void
+}
+
+export function VNextDialog(props: DialogProps) {
+  if (!props.paperTransition) return <DialogSurface {...props} />
+  return <AnimatePresence>{props.open && <DialogSurface key="paper" {...props} />}</AnimatePresence>
+}
+
+function DialogSurface({
+  open, eyebrow, title, headingAside, description, onClose, children, footer, className,
+  wide, closeDisabled, paperTransition, onAfterClose,
+}: DialogProps) {
+  const present = useIsPresent()
+  const reduceMotion = useReducedMotion()
+  const afterCloseRef = useRef(onAfterClose)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => { afterCloseRef.current = onAfterClose }, [onAfterClose])
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      if (paperTransition) closeButton.current?.focus({ preventScroll: true })
+    }
     if (!open && dialog.open) dialog.close()
-  }, [open])
+    return () => {
+      if (paperTransition && dialog.open) {
+        // AnimatePresence retains the native modal and its contents until the paper has settled.
+        dialog.close()
+        afterCloseRef.current?.()
+      }
+    }
+  }, [open, paperTransition])
+
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    if (paperTransition && present && dialog?.open && !dialog.contains(document.activeElement)) {
+      closeButton.current?.focus({ preventScroll: true })
+    }
+  }, [paperTransition, present])
 
   useEffect(() => {
     if (!open) return undefined
     return acquireBodyScrollLock()
   }, [open])
 
+  const Surface = paperTransition ? motion.dialog : 'dialog'
+  const motionProps = paperTransition ? {
+    initial: reduceMotion ? false as const : { opacity: 0, scale: 0.96, y: 10 },
+    animate: { opacity: 1, scale: 1, y: 0 },
+    exit: { opacity: 0, scale: 0.96, y: 10 },
+    transition: { duration: reduceMotion ? 0 : 0.24, ease: [0.16, 1, 0.3, 1] as const },
+  } : {}
+  const blockClose = closeDisabled || (paperTransition && !present)
+
   return createPortal(
-    <dialog
+    <Surface
+      {...motionProps}
+      data-exiting={paperTransition && !present ? true : undefined}
       aria-describedby={description ? descriptionId : undefined}
       aria-labelledby={titleId}
-      className={[overlayStyles.dialog, wide && overlayStyles.dialogWide, className].filter(Boolean).join(' ')}
+      className={[overlayStyles.dialog, wide && overlayStyles.dialogWide, paperTransition && paperStyles.paper, className].filter(Boolean).join(' ')}
       onCancel={(event) => {
         if (event.target !== event.currentTarget) return
         event.preventDefault()
-        if (!closeDisabled) onClose()
+        if (!blockClose) onClose()
       }}
       onClick={(event) => {
-        if (!closeDisabled && event.currentTarget === event.target) onClose()
+        if (!blockClose && event.currentTarget === event.target) onClose()
       }}
       onKeyDown={wrapDialogTab}
       ref={ref}
     >
-      <div className={overlayStyles.dialogPanel}>
+      <div className={overlayStyles.dialogPanel} inert={paperTransition && !present}>
         <header className={overlayStyles.dialogHeader}>
           <div className={overlayStyles.dialogHeadingCopy}>
             {eyebrow ? <span className={overlayStyles.dialogEyebrow}>{eyebrow}</span> : null}
@@ -230,10 +267,12 @@ export function VNextDialog({
               </p>
             ) : null}
           </div>
+          {headingAside}
           <button
+            ref={closeButton}
             aria-label="关闭"
             className={overlayStyles.dialogClose}
-            disabled={closeDisabled}
+            disabled={blockClose}
             onClick={onClose}
             type="button"
           >
@@ -243,7 +282,7 @@ export function VNextDialog({
         <div className={overlayStyles.dialogBody}>{children}</div>
         {footer ? <footer className={overlayStyles.dialogFooter}>{footer}</footer> : null}
       </div>
-    </dialog>,
+    </Surface>,
     document.body
   )
 }

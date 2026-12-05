@@ -1,31 +1,56 @@
 import type { ReactNode } from 'react'
 import { VNextDialog } from '../../../shared/Interaction'
+import { FieldMark } from '../../../shared/art/FieldMarks'
 import { LineStamp } from '../../../shared/art/LineStamp'
-import { trackTheme, trackTone } from './challengeTracks'
 import styles from './ChallengeDossier.module.css'
+import { trackTheme, trackTone } from './challengeTracks'
 
-export function ChallengeDossier({ open, onClose, title, category, children }: {
+export function ChallengeDossier({
+  open,
+  onClose,
+  onAfterClose,
+  title,
+  category,
+  points,
+  solved,
+  children,
+}: {
   open: boolean
   onClose: () => void
+  onAfterClose?: () => void
   title: string
   category?: string
+  points?: number
+  solved?: boolean
   children: ReactNode
 }) {
-  const track = trackTone(category)
   return (
     <VNextDialog
       className={styles.dialog}
-      eyebrow={category && (
-        <span className={`${styles.imprint} ${trackTheme}`} data-track={track}>
-          <LineStamp category={category} size="sm" />
-          <span className={styles.subject}>{category.toUpperCase()}</span>
-        </span>
-      )}
+      paperTransition
+      onAfterClose={onAfterClose}
       onClose={onClose}
       open={open}
-      title={<span className={styles.title}>{title}</span>}
+      title={
+        <span className={styles.heading}>
+          {category && <LineStamp category={category} />}
+          <span className={styles.title}>{title}</span>
+        </span>
+      }
+      headingAside={
+        points != null && (
+          <span className={styles.marks}>
+            <span aria-label={`分值 ${points}`} className={styles.postage} role="img">
+              {points}
+            </span>
+            {solved && <FieldMark kind="decoded" size={48} className={styles.seal} />}
+          </span>
+        )
+      }
     >
-      <div className={trackTheme} data-track={track}>{children}</div>
+      <div className={trackTheme} data-track={trackTone(category)}>
+        {children}
+      </div>
     </VNextDialog>
   )
 }

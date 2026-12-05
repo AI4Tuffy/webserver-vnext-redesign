@@ -2,31 +2,52 @@
   --dossier-inset: clamp(18px, 3.5vw, 32px);
   --dialog-width: min(680px, 92vw);
   --dialog-height: 86dvh;
-  --dialog-heading-padding: var(--dossier-inset) var(--dossier-inset) 0;
-  --dialog-heading-border: 0;
+  --dialog-heading-padding: var(--yn-space-5) var(--dossier-inset);
+  --dialog-heading-align: center;
+  --dialog-heading-flex: 1 1 auto;
+  --dialog-heading-border: 1px solid var(--yn-color-border-strong);
+  --dialog-heading-background:
+    linear-gradient(to top, transparent 3px, var(--yn-color-text-secondary) 3px 5px, transparent 5px),
+    var(--yn-color-surface-muted);
   --dialog-body-padding: 0;
   max-width: var(--dialog-width);
 }
-
-.imprint {
+.heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 18px);
+}
+.title {
+  min-width: 0;
+  max-height: 22dvh;
+  overflow: auto;
+  font: 400 clamp(23px, 2.5vw, 32px) / 1.25 var(--yn-font-serif);
+  overflow-wrap: anywhere;
+}
+.marks {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--yn-space-2);
-  margin-block-end: var(--yn-space-2);
+  justify-content: center;
+  flex: none;
 }
-
-.subject {
-  padding: 3px 8px;
-  border-radius: var(--yn-radius-sm);
-  background: var(--track-tint);
-  color: var(--track-ink);
-  font: 600 var(--yn-font-xs) / 1.35 var(--yn-font-mono);
+.postage {
+  display: inline-grid;
+  min-width: 3.2ch;
+  padding: 4px 8px;
+  place-items: center;
+  border: 1px dashed var(--yn-color-border-strong);
+  outline: 1px solid var(--yn-color-border);
+  outline-offset: -4px;
+  background: var(--yn-color-surface);
+  color: var(--yn-color-text);
+  font: 600 clamp(18px, 2vw, 25px) / 1.34 var(--yn-font-mono);
+  font-variant-numeric: tabular-nums;
 }
-
-.title {
-  display: block;
-  max-height: 20dvh;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  font: 400 clamp(25px, 2.7vw, 34px) / 1.25 var(--yn-font-serif);
+.seal { margin-inline-start: -3px; }
+@media (max-width: 540px) {
+  .dialog { --dialog-heading-padding: 18px 12px; }
+  .heading { gap: 8px; }
+  .marks:has(.seal) { padding-block-end: 12px; }
+  .seal { position: absolute; bottom: -12px; right: -7px; width: 32px; height: 32px; }
 }

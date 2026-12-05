@@ -51,11 +51,17 @@ export function FlagSubmission({
   }
 
   return (
-    <section aria-labelledby={titleId} className={styles.flagSection} data-presentation={presentation}>
-      <SectionHeader
-        title={<span id={titleId}>{presentation === 'workbench' ? '作答' : '提交 Flag'}</span>}
-        actions={remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>}
-      />
+    <section aria-label={presentation === 'workbench' ? '作答' : undefined}
+      aria-labelledby={presentation === 'default' ? titleId : undefined}
+      className={styles.flagSection} data-presentation={presentation}>
+      {presentation === 'workbench' ? (
+        remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>
+      ) : (
+        <SectionHeader
+          title={<span id={titleId}>提交 Flag</span>}
+          actions={remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>}
+        />
+      )}
 
       {hasMultipleFlags ? (
         <div aria-label="Flag 步骤" className={styles.steps} role="group">

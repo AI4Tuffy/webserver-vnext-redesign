@@ -89,14 +89,15 @@
 
 .dialogHeader {
   display: flex;
-  align-items: flex-start;
+  align-items: var(--dialog-heading-align, flex-start);
   justify-content: space-between;
   gap: var(--yn-space-4);
   padding: var(--dialog-heading-padding, var(--yn-space-5));
+  background: var(--dialog-heading-background, transparent);
   border-bottom: var(--dialog-heading-border, 1px solid var(--yn-color-border));
 }
 
-.dialogHeadingCopy { min-width: 0; }
+.dialogHeadingCopy { min-width: 0; flex: var(--dialog-heading-flex, 0 1 auto); }
 
 .dialogEyebrow {
   display: inline-block;
