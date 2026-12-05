@@ -12,5 +12,6 @@
 - [课程封面与赛中工作区验收](records/2026-12-04-schematic-game-workspace.md)
 - [拼贴课程画册与赛题作答台验收](records/2026-12-05-course-album-and-challenge-desk.md)
 - [赛题选盘、卷宗与实验讲义封皮验收](records/2026-12-05-challenge-dossiers-and-syllabus.md)
+- [赛题档案封套、卷宗与三甲揭榜验收](records/2026-12-05-field-archive-and-podium.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)
