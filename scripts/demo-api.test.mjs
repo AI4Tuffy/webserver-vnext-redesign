@@ -55,6 +55,24 @@ test('赛题卷宗的明信片目录可由参赛队员下载，题目字节数�
   assert.match(expected.toString(), /^03,https:\/\/example\.invalid\/notebook\?/m)
 })
 
+test('登录后可从纸带练习详情下载与题目绑定的采样原表', async (t) => {
+  const { get, guest, member } = await preview(t)
+  const route = '/api/exercise/10'
+  const { context } = await get(route)
+  assert.equal(context.url, route + '/attachments/sample-trace-4ms.csv')
+  assert.equal((await guest(context.url)).status, 401)
+  assert.equal((await member(route + '/attachments/route-postcards.csv')).status, 404)
+  assert.equal((await member(context.url.replace('/10/', '/11/'))).status, 404)
+  assert.equal((await get('/api/exercise/11')).context.url, null)
+  const download = await member(context.url)
+  assert.equal(download.status, 200)
+  assert.match(download.headers.get('content-type'), /^text\/csv/)
+  assert.equal(download.headers.get('content-disposition'), 'attachment; filename="sample-trace-4ms.csv"')
+  const expected = await readFile(new URL('./demo-data/sample-trace-4ms.csv', import.meta.url))
+  assert.equal(context.fileSize, expected.length)
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), expected)
+})
+
 test('练习按真实分类与多值难度参数筛选，分页只统计筛后题目', async (t) => {
   const { get, guest } = await preview(t)
   const path = '/api/exercise/page'

@@ -16,6 +16,16 @@ export const demoAccount = { userName: 'demo-admin', password: 'yinyu-demo' }
 const fail = (status, title) => Response.json({ title }, { status })
 const unjudged = () => fail(503, '本地演示未配置判题，答案不会被核对。')
 
+function downloadCsv(bytes, filename) {
+  return new Response(bytes, {
+    headers: {
+      'cache-control': 'private, no-store',
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': 'attachment; filename="' + filename + '"',
+    },
+  })
+}
+
 function gameFixture(source) {
   const id = 1
   const firstSolve = new Map()
@@ -143,7 +153,10 @@ function courseFixtures(rows, exercises) {
 }
 
 export function createDemoApi() {
-  const practice = load('practice.json')
+  const practice = load('practice.json').map((row) => ({
+    ...row,
+    attachmentBytes: row.attachment ? readFileSync(join(dataDir, row.attachment)) : null,
+  }))
   const game = gameFixture(load('solve-journal-game.json'))
   const courses = courseFixtures(load('course-notebooks.json'), practice)
   const sessions = new Set()
@@ -411,13 +424,7 @@ export function createDemoApi() {
         const bytes = game.attachments.get(c.id)
         if (challenge[2]) {
           if (!bytes || challenge[2] !== c.attachment) return fail(404, '附件不存在。')
-          return new Response(bytes, {
-            headers: {
-              'cache-control': 'private, no-store',
-              'content-type': 'text/csv; charset=utf-8',
-              'content-disposition': 'attachment; filename="' + c.attachment + '"',
-            },
-          })
+          return downloadCsv(bytes, c.attachment)
         }
         const solved = game.ownTeam.solvedChallenges.some((s) => s.id === c.id)
         return json({
@@ -479,6 +486,9 @@ export function createDemoApi() {
       if (!signedIn) return fail(401, '请先登录。')
       const e = practice.find((row) => row.id === Number(exercise[1]))
       if (!e) return fail(404, '练习不存在。')
+      const attachmentPath = e.attachment ? 'attachments/' + encodeURIComponent(e.attachment) : null
+      if (method === 'GET' && exercise[2]?.startsWith('attachments/'))
+        return exercise[2] === attachmentPath ? downloadCsv(e.attachmentBytes, e.attachment) : fail(404, '附件不存在。')
       if (!exercise[2] && method === 'GET')
         return json({
           ...exerciseInfo(e),
@@ -489,7 +499,9 @@ export function createDemoApi() {
           attempts: e.userSubmissionCount ?? 0,
           limit: null,
           queue: null,
-          context: flagContext,
+          context: attachmentPath
+            ? { ...flagContext, url: path + '/' + attachmentPath, fileSize: e.attachmentBytes.length }
+            : flagContext,
         })
       if (exercise[2] === 'flag' && method === 'POST') return unjudged()
       return fail(405, '静态练习不提供此操作。')
