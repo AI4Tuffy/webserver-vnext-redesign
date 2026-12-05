@@ -72,10 +72,10 @@ const board: ScoreboardModel = {
   ] as ScoreboardModel['divisions'],
 }
 
-function show(data = board) {
+function show(data = board, myTeamId: number | null = own.id) {
   return render(
     <MemoryRouter>
-      <ScoreboardReport board={data} start={start} myTeamId={own.id} ongoing />
+      <ScoreboardReport board={data} start={start} myTeamId={myTeamId ?? undefined} ongoing />
     </MemoryRouter>
   )
 }
@@ -117,8 +117,9 @@ describe('赛中战报', () => {
 
   it('renders one ranking matrix, full and partial solves, the gap to the next team, and keyboard-readable scores', () => {
     show()
-    const summary = screen.getByRole('region', { name: '赛况概览' })
-    expect(summary).toHaveTextContent('距前一名差 45 分')
+    const band = screen.getByRole('region', { name: '本队追分战报' })
+    expect(band).toHaveAttribute('data-yn-band')
+    expect(band).toHaveTextContent('#02墨线工作台105分追赶 纸面研究社-45')
     expect(screen.getAllByRole('table')).toHaveLength(1)
     const row = screen.getByRole('row', { name: /墨线工作台/ })
     expect(within(row).getByRole('img', { name: /第一枚书签 · 二血/ })).toHaveAttribute(
@@ -142,10 +143,61 @@ describe('赛中战报', () => {
     const table = screen.getByRole('table')
     expect(within(table).getAllByRole('row')).toHaveLength(2)
     expect(within(table).getAllByRole('cell')[0]).toHaveTextContent('01')
-    expect(screen.getByRole('region', { name: '赛况概览' })).toHaveTextContent('#2')
+    expect(screen.getByRole('region', { name: '本队追分战报' })).toHaveTextContent('#02')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '不存在' } })
     expect(screen.getByText('没有符合条件的战队')).toBeVisible()
     expect(screen.getByRole('slider')).toBeVisible()
+  })
+
+  it('awards real ranks, counts completed multi-flag tasks once and distinct first bloods per flag', () => {
+    const third = { ...own, id: 3, rank: 3, name: '并肩队', solvedChallenges: [] }
+    const multi = {
+      ...board,
+      items: [
+        third,
+        {
+          ...leaders,
+          solvedChallenges: [
+            ...leaders.solvedChallenges,
+            flag(2, 22, 25, 4, SubmissionType.FirstBlood),
+            flag(2, 22, 25, 4, SubmissionType.FirstBlood),
+          ],
+        },
+        own,
+        team(9, 0, '观察队'),
+      ],
+    }
+    show(multi, leaders.id)
+    const podium = within(screen.getByRole('region', { name: '三甲揭榜台' }))
+    expect(podium.getAllByRole('article')).toHaveLength(3)
+    const champion = within(podium.getByRole('article', { name: '冠军' }))
+    expect(champion.getByRole('heading')).toHaveTextContent('纸面研究社')
+    expect(champion.getByRole('img', { name: '破译 2 题' })).toBeVisible()
+    expect(champion.getByRole('img', { name: '一血 2 次' })).toBeVisible()
+    expect(screen.getByRole('region', { name: '本队追分战报' })).toHaveTextContent('领先 墨线工作台+45')
+    expect(podium.queryByText('观察队')).toBeNull()
+  })
+
+  it('keeps equal official ranks together and shows a zero margin between tied leaders', () => {
+    show({ ...board, items: [leaders, { ...own, score: leaders.score, rank: 1 }] })
+    const podium = within(screen.getByRole('region', { name: '三甲揭榜台' }))
+    expect(podium.getAllByRole('article')).toHaveLength(1)
+    expect(within(podium.getByRole('article', { name: '冠军' })).getAllByRole('heading')).toHaveLength(2)
+    expect(screen.getByRole('region', { name: '本队追分战报' })).toHaveTextContent('并列 纸面研究社0')
+  })
+
+  it('prints only available honours and omits an opponent ruler for a sole ranked team', () => {
+    show({ ...board, items: [own] })
+    const podium = within(screen.getByRole('region', { name: '三甲揭榜台' }))
+    expect(podium.getAllByRole('article')).toHaveLength(1)
+    expect(podium.getByRole('article', { name: '亚军' })).toBeVisible()
+    expect(within(screen.getByRole('region', { name: '本队追分战报' })).queryByRole('img')).toBeNull()
+  })
+
+  it('keeps spectator access to the podium and report while omitting the personal chase band', () => {
+    show(board, null)
+    expect(screen.getByRole('region', { name: '三甲揭榜台' })).toBeVisible()
+    expect(screen.queryByRole('region', { name: '本队追分战报' })).toBeNull()
   })
 
   it('renders an honest empty state when neither timelines nor scored solves exist', () => {

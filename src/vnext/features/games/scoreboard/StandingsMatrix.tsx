@@ -1,31 +1,25 @@
-import { Check } from 'lucide-react'
-import { useMemo } from 'react'
-import type { ChallengeInfo, ChallengeItem, DivisionItem, ScoreboardItem } from '@Api'
+import type { ChallengeInfo, DivisionItem, ScoreboardItem } from '@Api'
 import { DataTable, type DataColumn } from '../../../shared'
+import { FieldMark } from '../../../shared/art/FieldMarks'
 import styles from './StandingsMatrix.module.css'
-import { acceptedFlags, challengeResult, formatStamp } from './scoreboardData'
+import { formatStamp, unbrokenSeal, type TeamLedger } from './scoreboardData'
+
+const legend = [
+  ['first', '一血'],
+  ['second', '二血'],
+  ['third', '三血'],
+  ['solved', '已破译'],
+] as const
 
 export function MatrixLegend() {
   return (
     <div className={styles.legend} aria-label="解题图例">
-      <span className={styles.legendKey}>
-        <i className={styles.seal} data-kind="first" aria-hidden>
-          1
-        </i>
-        一血
-      </span>
-      <span className={styles.legendKey}>
-        <i className={styles.seal} data-kind="podium" aria-hidden>
-          2
-        </i>
-        二、三血
-      </span>
-      <span className={styles.legendKey}>
-        <i className={styles.seal} data-kind="solved" aria-hidden>
-          <Check size={11} />
-        </i>
-        已解
-      </span>
+      {legend.map(([kind, label]) => (
+        <span className={styles.legendKey} key={kind}>
+          <FieldMark kind={kind} size={16} />
+          {label}
+        </span>
+      ))}
     </div>
   )
 }
@@ -36,59 +30,41 @@ export function StandingsMatrix({
   divisions,
   divisionId,
   myTeamId,
-  maxScore,
+  ledgers,
 }: {
   items: ScoreboardItem[]
   challenges: ChallengeInfo[]
   divisions: DivisionItem[]
   divisionId: number
   myTeamId?: number
-  maxScore: number
+  ledgers: ReadonlyMap<number, TeamLedger>
 }) {
-  const rows = useMemo(() => {
-    const flagCounts = new Map(challenges.map((challenge) => [challenge.id, Math.max(1, challenge.totalFlags || 1)]))
-    return items.map((team) => {
-      const flags = new Map<number, ChallengeItem[]>()
-      for (const solve of acceptedFlags(team)) {
-        const entries = flags.get(solve.id)
-        if (entries) entries.push(solve)
-        else flags.set(solve.id, [solve])
-      }
-      let completed = 0
-      for (const [id, entries] of flags) {
-        if (new Set(entries.map((flag) => flag.flagId)).size >= (flagCounts.get(id) ?? 1)) completed++
-      }
-      return { team, rank: (divisionId ? team.divisionRank : team.rank) ?? 0, flags, completed }
-    })
-  }, [items, challenges, divisionId])
-
   const divisionNames = new Map(divisions.map((entry) => [entry.id, entry.name]))
-  const columns: DataColumn<(typeof rows)[number]>[] = [
+  const columns: DataColumn<ScoreboardItem>[] = [
     {
       id: 'rank',
       header: '名次',
       width: 'compact',
-      render: ({ rank }) => (
-        <span className={styles.rank} data-place={rank}>
-          {rank > 0 ? String(rank).padStart(2, '0') : '—'}
-        </span>
-      ),
+      render: (team) => {
+        const rank = (divisionId ? team.divisionRank : team.rank) ?? 0
+        return <span className={styles.rank}>{rank > 0 ? String(rank).padStart(2, '0') : '—'}</span>
+      },
     },
     {
       id: 'team',
       header: '战队',
-      render: ({ team }) => (
-        <div className={styles.team}>
+      render: (team) => (
+        <div
+          className={styles.team}
+          title={team.lastSubmissionTime > 0 ? '最后得分 ' + formatStamp(team.lastSubmissionTime) : undefined}
+        >
           <div className={styles.teamHead}>
             <strong>{team.name}</strong>
             {team.id === myTeamId && <span className={styles.own}>本队</span>}
           </div>
-          <span className={styles.meta}>
-            {divisions.length > 1 && team.divisionId && divisionNames.has(team.divisionId)
-              ? divisionNames.get(team.divisionId) + ' · '
-              : ''}
-            {team.lastSubmissionTime > 0 ? '最后得分 ' + formatStamp(team.lastSubmissionTime) : '尚无得分'}
-          </span>
+          {!divisionId && divisions.length > 1 && team.divisionId != null && (
+            <span className={styles.meta}>{divisionNames.get(team.divisionId)}</span>
+          )}
         </div>
       ),
     },
@@ -97,19 +73,13 @@ export function StandingsMatrix({
       header: '总分',
       align: 'right',
       width: 'compact',
-      render: ({ team }) => (
-        <div
+      render: (team) => (
+        <strong
           className={styles.score}
           title={`CTF ${team.ctfScore} · AWDP ${team.awdScore} · 渗透 ${team.pentestScore}`}
         >
-          <strong>{team.score}</strong>
-          <progress
-            aria-hidden="true"
-            className={styles.scoreLine}
-            value={Math.max(0, team.score)}
-            max={Math.max(maxScore, 1)}
-          />
-        </div>
+          {team.score}
+        </strong>
       ),
     },
     {
@@ -117,29 +87,32 @@ export function StandingsMatrix({
       header: '已解',
       width: 'compact',
       align: 'right',
-      render: ({ completed }) => <span className={styles.number}>{completed}</span>,
+      render: (team) => <span className={styles.number}>{ledgers.get(team.id)?.completed ?? 0}</span>,
     },
     ...challenges.map(
-      (challenge, i): DataColumn<(typeof rows)[number]> => ({
+      (challenge, i): DataColumn<ScoreboardItem> => ({
         id: 'challenge-' + challenge.id,
         header: (
           <span
             className={styles.challenge}
-            title={challenge.title}
+            title={`${challenge.title} · ${challenge.score} 分`}
             aria-label={`${challenge.title}，${challenge.score} 分`}
           >
-            <span className={styles.challengeName}>
-              {challenge.title.replace(/^\d+\s*[·.、]\s*/, '') || String(i + 1).padStart(2, '0')}
-            </span>
-            <small className={styles.meta}>{challenge.score} 分</small>
+            {challenge.title.replace(/^\d+\s*[·.、]\s*/, '') || String(i + 1).padStart(2, '0')}
           </span>
         ),
-        render: ({ team, flags }) => {
-          const cell = challengeResult(challenge, team, flags.get(challenge.id) ?? [])
+        render: (team) => {
+          const cell = ledgers.get(team.id)?.results.get(challenge.id) ?? unbrokenSeal
           const description = `${challenge.title} · ${cell.description}`
           return (
             <span className={styles.seal} data-kind={cell.kind} role="img" aria-label={description} title={description}>
-              {cell.kind === 'solved' ? <Check size={14} aria-hidden /> : cell.mark}
+              {cell.kind === 'open' ? (
+                <span className={styles.open} />
+              ) : cell.kind === 'partial' ? (
+                cell.mark
+              ) : (
+                <FieldMark kind={cell.kind} size={22} />
+              )}
             </span>
           )
         },
@@ -150,9 +123,9 @@ export function StandingsMatrix({
     <DataTable
       caption="积分排名与各题解出情况"
       columns={columns}
-      rows={rows}
-      rowKey={({ team }) => team.id}
-      rowClassName={({ team }) => (team.id === myTeamId ? styles.mine : undefined)}
+      rows={items}
+      rowKey={(team) => team.id}
+      rowClassName={(team) => (team.id === myTeamId ? styles.mine : undefined)}
     />
   )
 }

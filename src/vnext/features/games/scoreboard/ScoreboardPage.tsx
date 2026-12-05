@@ -13,10 +13,12 @@ import {
 } from '../../../shared'
 import { useGameScoreboard } from '../gamePlayerApi'
 import { useGameWorkspace } from '../workspace/GameWorkspaceShell'
+import { PodiumShowcase } from './PodiumShowcase'
 import styles from './ScoreboardPage.module.css'
 import { ScoreTrends } from './ScoreboardViews'
 import { MatrixLegend, StandingsMatrix } from './StandingsMatrix'
-import { acceptedFlags, formatClock, scoreSeries } from './scoreboardData'
+import { TeamPursuit } from './TeamPursuit'
+import { scoreSeries, teamLedger } from './scoreboardData'
 
 export function ScoreboardPage() {
   const { gameId, game, revision, myTeamId } = useGameWorkspace()
@@ -68,8 +70,10 @@ export function ScoreboardReport({
   const series = useMemo(() => scoreSeries(ranked, board.timelines ?? []), [ranked, board.timelines])
   const divisions = board.divisions ?? []
   const mine = ranked.find((team) => team.id === myTeamId)
-  const above = mine && ranked.findLast((team) => team.rank > 0 && team.rank < mine.rank)
-  const totals = useMemo(() => ranked.reduce((sum, team) => sum + acceptedFlags(team).length, 0), [ranked])
+  const ledgers = useMemo(() => {
+    const byId = new Map(challenges.map((challenge) => [challenge.id, challenge]))
+    return new Map(ranked.map((team) => [team.id, teamLedger(team, byId)]))
+  }, [challenges, ranked])
   const scoped = useMemo(
     () =>
       divisionId
@@ -83,7 +87,6 @@ export function ScoreboardReport({
   const visible = scoped.filter(
     (team) => !keyword || `${team.name} ${team.bio ?? ''}`.toLocaleLowerCase('zh-CN').includes(keyword)
   )
-  const maxScore = scoped.reduce((max, team) => Math.max(max, team.score), 0)
   const divisionOptions = [
     { label: '全部赛区', value: '' },
     ...divisions.map((d) => ({ label: d.name, value: String(d.id) })),
@@ -91,53 +94,15 @@ export function ScoreboardReport({
   const divisionValue = divisionId ? String(divisionId) : ''
   return (
     <>
-      <SurfaceCard aria-label="赛况概览" className={styles.summary}>
-        <dl className={styles.metrics}>
-          <div>
-            <dt className={styles.label}>参赛队伍</dt>
-            <dd className={styles.value}>{ranked.length}</dd>
-          </div>
-          <div>
-            <dt className={styles.label}>开放赛题</dt>
-            <dd className={styles.value}>{board.challengeCount}</dd>
-          </div>
-          <div>
-            <dt className={styles.label}>有效解出</dt>
-            <dd className={styles.value}>
-              {totals}
-              <small className={styles.unit}>次</small>
-            </dd>
-          </div>
-          <div>
-            <dt className={styles.label}>{ongoing && <i className={styles.liveDot} aria-hidden />}最近更新</dt>
-            <dd className={styles.value}>{formatClock(board.updateTimeUtc)}</dd>
-          </div>
-        </dl>
-        {mine && (
-          <div className={styles.report}>
-            <div className={styles.mineHead}>
-              <span className={styles.label}>本队</span>
-              <strong>{mine.name}</strong>
-            </div>
-            <div className={styles.mineFacts}>
-              {mine.rank > 0 && (
-                <span>
-                  第 <b>#{mine.rank}</b> 名
-                </span>
-              )}
-              <span>
-                <b>{mine.score}</b> 分
-              </span>
-              {above && (
-                <span>
-                  距前一名差 <b>{Math.max(0, above.score - mine.score)}</b> 分
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </SurfaceCard>
-      <ScoreTrends series={series} myTeamId={myTeamId} start={start} />
+      <PodiumShowcase ranked={ranked} ledgers={ledgers} />
+      {mine && <TeamPursuit mine={mine} ranked={ranked} />}
+      <ScoreTrends
+        series={series}
+        myTeamId={myTeamId}
+        start={start}
+        ongoing={ongoing}
+        lastUpdate={board.updateTimeUtc}
+      />
       <SurfaceCard aria-label="积分排名" className={styles.matrix}>
         <FilterBar>
           <div className={styles.matrixHeading}>
@@ -184,7 +149,7 @@ export function ScoreboardReport({
             divisionId={divisionId}
             challenges={challenges}
             myTeamId={myTeamId}
-            maxScore={maxScore}
+            ledgers={ledgers}
           />
         ) : (
           <DataState

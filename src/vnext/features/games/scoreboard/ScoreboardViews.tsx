@@ -219,16 +219,27 @@ export function ScoreTrends({
   series,
   myTeamId,
   start,
+  ongoing,
+  lastUpdate,
 }: {
   series: ScoreSeries[]
   myTeamId?: number
   start?: number | null
+  ongoing: boolean
+  lastUpdate: number
 }) {
   return (
     <SurfaceCard aria-label="前十强得分趋势" className={styles.card}>
       <div className={styles.chartHead}>
-        <h2 className={styles.title}>前十强得分趋势</h2>
-        <span className={styles.caption}>累计得分 · {series.length} 支队伍</span>
+        <h2 className={styles.title}>得分走势</h2>
+        {ongoing && (
+          <span
+            className={styles.live}
+            role="img"
+            aria-label="计分进行中"
+            title={lastUpdate > 0 ? '最近更新 ' + formatStamp(lastUpdate) : '计分进行中'}
+          />
+        )}
       </div>
       <TrendPlot series={series} myTeamId={myTeamId} start={start} />
     </SurfaceCard>
