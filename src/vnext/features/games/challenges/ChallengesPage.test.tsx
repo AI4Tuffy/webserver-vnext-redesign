@@ -44,6 +44,7 @@ vi.mock('../gamePlayerApi', () => ({
         ...summaries[id - 1],
         content: '## 题目说明\n\n观察今日的读数。',
         hints: ['核对第二列。'],
+        context: { url: '/assets/table.csv', fileSize: 98 },
         flags: id === 1 ? [{ id: 11 }, { id: 12 }] : [],
       },
     }
@@ -82,9 +83,9 @@ describe('赛题选盘与卷宗', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByTestId('url')).toBeEmptyDOMElement()
     const nav = within(screen.getByRole('navigation', { name: '学科方向' }))
-    const list = within(screen.getByRole('list', { name: '赛题横票' }))
+    const list = within(screen.getByRole('list', { name: '赛题封套' }))
     expect(list.getAllByRole('button')).toHaveLength(2)
-    fireEvent.click(nav.getByRole('button', { name: /Crypto/i }))
+    fireEvent.click(nav.getByRole('button', { name: /密码学/ }))
     expect(screen.getByTestId('url')).toHaveTextContent('category=Crypto')
     expect(list.queryByRole('button', { name: '双轨校准' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '已解出' }))
@@ -102,7 +103,7 @@ describe('赛题选盘与卷宗', () => {
     const dialog = screen.getByRole('dialog', { name: '双轨校准' })
     expect(screen.getByTestId('url')).toHaveTextContent('challenge=1')
     const contents = within(dialog)
-    expect(contents.getByText(/100 PTS/)).toBeVisible()
+    expect(contents.getByLabelText('分值 100')).toHaveTextContent('100')
     const leaders = within(contents.getByRole('list', { name: '率先解题的队伍' })).getAllByRole('listitem')
     expect(leaders.map((item) => item.textContent)).toEqual([
       expect.stringContaining('甲队'),
@@ -115,7 +116,7 @@ describe('赛题选盘与卷宗', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.getByTestId('url')).toHaveTextContent('category=Web')
     expect(screen.getByTestId('url')).not.toHaveTextContent('challenge')
-    expect(ticket).toHaveAccessibleDescription(/提示/)
+    expect(ticket).toHaveAccessibleDescription(/附件/)
   })
   it('带题号可以直接打开；完成回执按实际得分，关闭后聚焦对应横票', async () => {
     state.solves = [solve(2, 20, 27)]
@@ -126,9 +127,51 @@ describe('赛题选盘与卷宗', () => {
     dismiss()
     await waitFor(() => expect(screen.getByRole('button', { name: '单轨校准' })).toHaveFocus())
   })
+  it('单 Flag 正确后立刻封缄，在积分返回前不会重交或误报票面分值', async () => {
+    state.submit.mockResolvedValue({ id: 92, status: AnswerResult.Accepted })
+    let finish!: () => void
+    state.refresh.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        })
+    )
+    show('?challenge=2')
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByRole('textbox'), { target: { value: '校准样例' } })
+    fireEvent.click(dialog.getByRole('button', { name: '提交 Flag' }))
+    const receipt = await dialog.findByRole('status')
+    await waitFor(() => expect(receipt.querySelector('[data-field-mark="decoded"]')).not.toBeNull())
+    expect(receipt).not.toHaveTextContent('+25')
+    expect(dialog.queryByRole('textbox')).toBeNull()
+    state.solves = [solve(2, 20, 27)]
+    finish()
+    await waitFor(() => expect(dialog.getByRole('status')).toHaveTextContent('+27 分'))
+  })
+  it('多 Flag 的第一步判对立即盖章，积分同步期间仍能填写下一步', async () => {
+    state.submit.mockResolvedValue({ id: 92, status: AnswerResult.Accepted })
+    let finish!: () => void
+    state.refresh.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        })
+    )
+    show('?challenge=1')
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByRole('textbox'), { target: { value: '第一项' } })
+    fireEvent.click(dialog.getByRole('button', { name: '提交 Flag' }))
+    const receipt = await dialog.findByText('Flag 1 已通过')
+    expect(receipt.querySelector('[data-field-mark="decoded"]')).not.toBeNull()
+    expect(dialog.getByRole('button', { name: 'Flag 1，已解出' })).toBeDisabled()
+    expect(dialog.getByRole('button', { name: 'Flag 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(dialog.getByRole('textbox')).toBeEnabled()
+    expect(dialog.getByRole('textbox')).toHaveValue('')
+    finish()
+  })
   it('无效深链提示错误，可返回总览，不代开第一题', async () => {
     show('?challenge=999')
-    expect(within(screen.getByRole('dialog')).getByText('题目加载失败')).toBeVisible()
+    await waitFor(() => expect(within(screen.getByRole('dialog')).getByText('题目加载失败')).toBeVisible())
     expect(state.requested).not.toHaveBeenCalled()
     dismiss()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

@@ -89,21 +89,24 @@ export function ChallengesPage() {
   const displayedChallenge = challenge?.id === selectedId ? challenge : undefined
   useEffect(() => {
     if (!displayedChallenge?.id) return
-    const { id, context, type, hints } = displayedChallenge
+    const { id, context, type } = displayedChallenge
     const labels: string[] = []
     if (safeResourceHref(context?.url)) labels.push('题目附件')
     if (type === ChallengeType.DynamicContainer || type === ChallengeType.StaticContainer) labels.push('动态环境')
-    if (hints?.length) labels.push('含提示')
     setKnownFeatures((old) => (old.get(id)?.join() === labels.join() ? old : new Map(old).set(id, labels)))
   }, [displayedChallenge])
   const flagIds = (displayedChallenge?.flags ?? []).map((flag, i) => flag.id ?? i + 1)
   const earnedScores = solvedByChallenge.get(selectedId ?? -1)
   const solvedFlagIds = new Set(earnedScores?.keys())
+  const acceptedSteps = flagIds.filter(
+    (id) => flagSubmission.feedbackFor(selectedId ?? 0, id)?.result === AnswerResult.Accepted
+  )
   const scores = Array.from(earnedScores?.values() ?? [])
   const earnedPoints = scores.length && scores.every(Number.isFinite) ? scores.reduce((a, b) => a + b, 0) : undefined
   const totalFlags = Math.max(selectedSummary?.totalFlags ?? 0, flagIds.length, 1)
   const solved =
     solvedFlagIds.size >= totalFlags && (flagIds.length <= 1 || flagIds.every((id) => solvedFlagIds.has(id)))
+  for (const id of acceptedSteps) solvedFlagIds.add(id)
   const completedIds = new Set(
     allChallenges
       .filter((item) =>
@@ -151,9 +154,18 @@ export function ChallengesPage() {
       })
     : null
   const pending = selectedId ? flagSubmission.isPending(selectedId, submissionFlagId) : false
+  const feedback = selectedId ? flagSubmission.feedbackFor(selectedId, submissionFlagId) : null
+  const showReceipt =
+    solved ||
+    (totalFlags === 1 && feedback?.result === AnswerResult.Accepted) ||
+    (flagIds.length === totalFlags && flagIds.length > 1 && flagIds.every((id) => solvedFlagIds.has(id)))
+  const acceptedStepNumbers = acceptedSteps.map((id) => {
+    const index = flagIds.indexOf(id)
+    return displayedChallenge?.flags?.[index]?.orderIndex ?? index + 1
+  })
 
   const submitFlag = async () => {
-    if (!displayedChallenge?.id || !flagValue.trim() || solved || submitDisabledReason || pending) return
+    if (!displayedChallenge?.id || !flagValue.trim() || showReceipt || submitDisabledReason || pending) return
     const capturedId = displayedChallenge.id
     const capturedValue = flagValue
     const result = await flagSubmission.submit({
@@ -213,8 +225,11 @@ export function ChallengesPage() {
       <ChallengeDossier
         open={location.isOpen}
         onClose={location.close}
+        onAfterClose={location.restoreFocus}
         title={displayedChallenge?.title || selectedSummary?.title || '赛题卷宗'}
         category={displayedChallenge?.category ?? selectedSummary?.category}
+        points={selectedSummary?.score ?? displayedChallenge?.score}
+        solved={showReceipt}
       >
         {location.isOpen &&
           (!selectedSummary || challengeError ? (
@@ -227,23 +242,34 @@ export function ChallengesPage() {
               summary={selectedSummary}
               instance={<InstanceControl controller={instance} presentation="workbench" />}
             >
-              {solved ? (
-                <ChallengeReceipt points={earnedPoints} />
-              ) : (
-                <FlagSubmission
-                  presentation="workbench"
-                  activeFlagId={activeFlagId}
-                  challenge={displayedChallenge}
-                  disabledReason={submitDisabledReason}
-                  feedback={flagSubmission.feedbackFor(displayedChallenge.id ?? 0, submissionFlagId)}
-                  onFlagChange={(flag) => selectedId && setChosenFlag({ challenge: selectedId, flag })}
-                  onSubmit={() => void submitFlag()}
-                  onValueChange={setFlagValue}
-                  pending={pending}
-                  solved={false}
-                  solvedFlagIds={solvedFlagIds}
-                  value={flagValue}
+              {showReceipt ? (
+                <ChallengeReceipt
+                  points={solved ? earnedPoints : undefined}
+                  message={solved ? undefined : (feedback?.message ?? 'Flag 正确，最新积分正在同步。')}
                 />
+              ) : (
+                <>
+                  {acceptedStepNumbers.length > 0 && !feedback && (
+                    <ChallengeReceipt
+                      key={acceptedStepNumbers.join(',')}
+                      message={`Flag ${acceptedStepNumbers.join('、')} 已通过`}
+                    />
+                  )}
+                  <FlagSubmission
+                    presentation="workbench"
+                    activeFlagId={activeFlagId}
+                    challenge={displayedChallenge}
+                    disabledReason={submitDisabledReason}
+                    feedback={feedback}
+                    onFlagChange={(flag) => selectedId && setChosenFlag({ challenge: selectedId, flag })}
+                    onSubmit={() => void submitFlag()}
+                    onValueChange={setFlagValue}
+                    pending={pending}
+                    solved={false}
+                    solvedFlagIds={solvedFlagIds}
+                    value={flagValue}
+                  />
+                </>
               )}
             </ChallengeDesk>
           ))}

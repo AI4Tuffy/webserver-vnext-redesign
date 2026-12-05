@@ -65,6 +65,8 @@
 .hintTitle { margin: 0; color: var(--yn-color-text); font: 600 var(--yn-font-sm) / 1.5 var(--yn-font-sans); }
 
 .answer {
+  display: grid;
+  gap: var(--yn-space-3);
   padding: var(--yn-space-4) var(--dossier-inset) var(--yn-space-5);
   border-top: 1px solid var(--yn-color-border);
   background: var(--yn-color-surface-muted);
