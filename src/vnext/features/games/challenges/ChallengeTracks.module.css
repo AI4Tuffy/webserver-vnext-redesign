@@ -2,7 +2,7 @@
   --track-accent: var(--yn-track-oat);
   --track-tint: color-mix(in srgb, var(--track-accent) 10%, var(--yn-color-surface));
   --track-ink: color-mix(in srgb, var(--track-accent) 86%, var(--yn-color-text));
-  --yn-line-tile-background: var(--track-tint);
+  --yn-line-tile-background: color-mix(in srgb, var(--track-accent) 19%, var(--yn-color-surface-muted));
 }
 
 .theme[data-track='all'] { --track-accent: var(--yn-color-text-secondary); }

@@ -21,7 +21,5 @@ export function categoryLabel(category: string) {
   const code = Object.keys(categoryNames).find((key) => key.toLowerCase() === category.toLowerCase()) as
     | ChallengeCategory
     | undefined
-  if (!code) return category
-  const label = categoryNames[code]
-  return code.toLowerCase() === label.toLowerCase() ? label : `${code} · ${label}`
+  return code ? categoryNames[code] : category
 }

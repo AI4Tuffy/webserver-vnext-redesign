@@ -1,53 +1,94 @@
-import { ArrowUpRight, Check } from 'lucide-react'
+import { Paperclip, TerminalSquare } from 'lucide-react'
 import { useId } from 'react'
 import type { ChallengeInfo } from '@Api'
+import { FieldMark } from '../../../shared/art/FieldMarks'
+import { LineStamp } from '../../../shared/art/LineStamp'
 import styles from './ChallengeTicket.module.css'
-import { trackCode, trackDescription, trackTheme, trackTone } from './challengeTracks'
+import { categoryLabel } from './challengeCategories'
+import { trackTheme, trackTone } from './challengeTracks'
 
-export function ChallengeTicket({ item, category, solved, features, onSelect }: {
+export function ChallengeTicket({
+  item,
+  category,
+  solved,
+  features,
+  onSelect,
+}: {
   item: ChallengeInfo
   category: string
   solved: boolean
-  features?: string[]
+  features?: readonly string[]
   onSelect: (challenge: ChallengeInfo, button: HTMLButtonElement) => void
 }) {
-  const id = useId()
+  const titleId = useId()
   const firstTeam = item.bloods?.[0]?.name
-  const traits = item.totalFlags > 1 ? [`${item.totalFlags} 个 Flag`, ...(features ?? [])] : features
-  const feature = traits?.length ? traits.join(' · ') : trackDescription(category)
+  const label = categoryLabel(category)
+  const attachment = features?.includes('题目附件')
+  const runtime = features?.includes('动态环境')
+  const details = [
+    label,
+    `${item.score} 分`,
+    solved && '本队已破译',
+    firstTeam && `首解 ${firstTeam}`,
+    `${item.solved} 队破译`,
+    attachment && '题目附件',
+    runtime && '动态环境',
+  ]
+    .filter(Boolean)
+    .join('，')
+
   return (
-    <li>
-      <button
-        aria-describedby={`${id}-points ${id}-meta ${id}-feature ${id}-solves`}
-        aria-haspopup="dialog"
-        aria-labelledby={`${id}-title`}
-        className={`${trackTheme} ${styles.ticket}`}
-        data-challenge-id={item.id}
-        data-solved={solved || undefined}
-        data-track={trackTone(category)}
-        onClick={(event) => onSelect(item, event.currentTarget)}
-        type="button"
-      >
-        <span className={styles.points} id={`${id}-points`}>
-          <span className={styles.score}>{item.score}</span><span className={styles.unit} lang="en">POINTS</span>
+    <button
+      aria-description={details}
+      aria-haspopup="dialog"
+      aria-labelledby={titleId}
+      className={`${trackTheme} ${styles.ticket}`}
+      data-challenge-id={item.id}
+      data-solved={solved || undefined}
+      data-track={trackTone(category)}
+      onClick={(event) => onSelect(item, event.currentTarget)}
+      type="button"
+    >
+      <span className={styles.mast}>
+        <LineStamp category={category} />
+        <span className={styles.subject}>{label}</span>
+        {solved && <FieldMark kind="decoded" size={57} className={styles.impression} />}
+        <span className={styles.score}>{item.score}</span>
+      </span>
+      <span className={styles.identity}>
+        <span className={styles.title} id={titleId}>
+          {item.title}
         </span>
-        <span className={styles.identity}>
-          <span className={styles.meta} id={`${id}-meta`}>
-            <span className={styles.plate}>{trackCode(category).toUpperCase()}</span>
-            {solved ? (
-              <span className={styles.completed}><Check aria-hidden size={13} />已攻克</span>
-            ) : firstTeam ? (
-              <span className={styles.first}>一血 {firstTeam}</span>
-            ) : item.solved === 0 ? <span>等待首解</span> : null}
+        {attachment && (
+          <span className={styles.feature} title="题目附件">
+            <Paperclip size={15} aria-hidden />
           </span>
-          <span className={styles.title} id={`${id}-title`}>{item.title}</span>
-          <span className={styles.feature} id={`${id}-feature`}>{feature}</span>
-          <ArrowUpRight aria-hidden size={18} className={styles.arrow} />
+        )}
+        {runtime && (
+          <span className={styles.feature} title="动态环境">
+            <TerminalSquare size={15} aria-hidden />
+          </span>
+        )}
+      </span>
+      <span className={styles.footer}>
+        {firstTeam ? (
+          <span className={styles.first} title={`首解 · ${firstTeam}`}>
+            <FieldMark kind="first" size={14} />
+            {firstTeam}
+          </span>
+        ) : (
+          item.solved === 0 && (
+            <span className={styles.first}>
+              <FieldMark kind="sealed" size={14} />
+              待破译
+            </span>
+          )
+        )}
+        <span className={styles.solves} title={`${item.solved} 队破译`}>
+          <FieldMark kind="flag" size={16} />
+          {item.solved}
         </span>
-        <span className={styles.stub} id={`${id}-solves`}>
-          <span className={styles.tally}>{item.solved}</span><span className={styles.unit}>解出队伍</span>
-        </span>
-      </button>
-    </li>
+      </span>
+    </button>
   )
 }
