@@ -1,5 +1,7 @@
 .git
 node_modules
+backend
+Web_development_template.doc*
 build
 .env
 .env.*

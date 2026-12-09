@@ -206,7 +206,7 @@ describe('培训目录', () => {
     expect(screen.getByRole('button', { name: '今日已签 · 连续 5 天' })).toBeDisabled()
     expect(screen.queryByRole('alert')).toBeNull()
   })
-  it('我的课程按角色出现，续读选最近学习的课程，不受草稿或结课访问时间干扰', () => {
+  it('课程版隐藏授课管理入口，续读仍选最近学习的课程，不受草稿或结课访问时间干扰', () => {
     hooks.account.mockReturnValue({ isTeacher: true, isAuthenticated: true })
     hooks.courses.mockReturnValue({
       data: [
@@ -218,10 +218,9 @@ describe('培训目录', () => {
     })
     hooks.detail.mockReturnValue({ data: { ...learning, id: 3, title: '上次那门课', chapters } })
     catalog()
-    expect(screen.getByRole('link', { name: '新建课程' })).toHaveAttribute('href', '/training/courses/new')
+    expect(screen.queryByRole('link', { name: '新建课程' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '我讲授的' })).toBeNull()
     expect(screen.getByRole('link', { name: '继续学习' })).toHaveAttribute('href', '/training/courses/3/chapters/12')
-    fireEvent.click(screen.getByRole('button', { name: '我讲授的' }))
-    expect(screen.getByText('1 门课程')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: '学习中' }))
     expect(screen.getByText('2 门课程')).toBeVisible()
   })

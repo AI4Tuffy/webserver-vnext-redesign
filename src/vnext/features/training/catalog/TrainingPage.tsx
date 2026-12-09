@@ -1,10 +1,9 @@
-import { CalendarCheck, Plus } from 'lucide-react'
+import { CalendarCheck } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router'
 import { TrainingCourseProgressStatus, type TrainingCourseModel } from '@Api'
 import {
   ActionButton,
-  ActionLink,
   DataState,
   InlineFeedback,
   PageShell,
@@ -24,7 +23,7 @@ const emptyCourses: TrainingCourseModel[] = []
 
 export function TrainingPage() {
   useVNextPageTitle('培训')
-  const { user, isTeacher, isAuthenticated } = useCurrentAccount()
+  const { user, isAuthenticated } = useCurrentAccount()
   const { data, error } = useTrainingCourses()
   const overview = useTrainingOverview(isAuthenticated)
   const [checkInFailed, setCheckInFailed] = useState(false)
@@ -43,9 +42,8 @@ export function TrainingPage() {
   const courses = data ?? emptyCourses
   const query = params.get('q') ?? ''
   const tag = params.get('tag') ?? ''
-  const canTeach = isTeacher || courses.some((course) => course.canEdit)
   const scopes = trainingScopes.filter(
-    (item) => (item.id !== 'teaching' || canTeach) && (item.id !== 'learning' || isAuthenticated)
+    (item) => item.id !== 'teaching' && (item.id !== 'learning' || isAuthenticated)
   )
   const requestedScope = params.get('scope') === 'draft' ? 'teaching' : params.get('scope')
   const scope = scopes.find((item) => item.id === requestedScope)?.id ?? 'all'
@@ -134,11 +132,6 @@ export function TrainingPage() {
                 ? `今日已签 · 连续 ${overview.data.currentCheckInStreak ?? 0} 天`
                 : '今日签到'}
             </ActionButton>
-          )}
-          {isTeacher && (
-            <ActionLink icon={<Plus aria-hidden size={16} />} shape="pill" size="sm" to="/training/courses/new">
-              新建课程
-            </ActionLink>
           )}
         </TrainingCatalogFilters>
         {checkInFailed && <InlineFeedback tone="danger">签到失败，请稍后重试。</InlineFeedback>}

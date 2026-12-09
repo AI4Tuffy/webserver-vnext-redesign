@@ -135,10 +135,9 @@ describe('PlatformShell navigation', () => {
     expect(nav.queryByRole('button', { name: /全部/ })).not.toBeInTheDocument()
   })
 
-  it('puts one management entry in the shared rail and keeps it active on a management deep link', () => {
-    const nav = renderNavigation('/admin/teamlab/environments/demo-campus', true)
+  it('hides the management entry in the course edition even for admin accounts', () => {
+    const nav = renderNavigation('/games', true)
     const links = nav.getAllByRole('link')
-    const managementLink = nav.getByRole('link', { name: '管理' })
 
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',
@@ -147,10 +146,8 @@ describe('PlatformShell navigation', () => {
       '/training',
       '/teams',
       '/posts',
-      '/admin',
     ])
-    expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toEqual([managementLink])
-    expect(nav.getByRole('link', { name: '首页' }).parentElement).toContainElement(managementLink)
+    expect(nav.queryByRole('link', { name: '管理' })).not.toBeInTheDocument()
     expect(nav.queryByRole('button', { name: /全部/ })).not.toBeInTheDocument()
   })
 

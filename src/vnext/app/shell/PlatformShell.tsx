@@ -11,13 +11,13 @@ import { ToolbarDisclosureGroup } from '../../shared/ToolbarDisclosure'
 import { useVNextTheme } from '../VNextThemeProvider'
 import { AccountMenu, NoticeMenu } from './PlatformMenus'
 import styles from './PlatformShell.module.css'
-import { isHomeSection, managementModule, parentRouteFor, publicModules } from './moduleRegistry'
+import { isHomeSection, parentRouteFor, publicModules } from './moduleRegistry'
 
 export function PlatformShell() {
   const location = useLocation()
   const { config } = useConfig()
   const { theme, toggleTheme } = useVNextTheme()
-  const { user, isAdmin } = useCurrentAccount()
+  const { user } = useCurrentAccount()
   // 同课程内切换讲义保留章节目录。编辑页与测验仍各自拥有路由帧。
   const courseReader = location.pathname.match(/^(\/training\/courses\/\d+\/chapters)\/\d+\/?$/)?.[1]
   const routeFrameKey =
@@ -60,11 +60,6 @@ export function PlatformShell() {
               </NavLink>
             )
           )}
-          {isAdmin ? (
-            <NavLink className={segmentedItemClassName} to={managementModule.route}>
-              {managementModule.shortLabel}
-            </NavLink>
-          ) : null}
         </SegmentedControl>
         <ToolbarDisclosureGroup className={styles.accountTools}>
           <IconButton

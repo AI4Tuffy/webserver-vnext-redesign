@@ -1,6 +1,7 @@
 # 文档导航
 
 - [安装、配置与容器运行](../README.md)
+- [课程版 MySQL 后端与 ER 图说明](course-backend.md)
 - [Web 服务边界](webserver.md)
 - [独立仓库提取记录](records/2026-11-11-extraction.md)
 - [vNext 设计语言（首页、赛事中心、练习题库）](design-language.md)

@@ -1,0 +1,20 @@
+{
+  "name": "yinyu-course-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "YINYU 安全综合演练平台（课程版）Node.js Express + MySQL 8 业务后端",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.mjs",
+    "dev": "node --watch --env-file-if-exists=.env src/index.mjs",
+    "db:init": "node --env-file-if-exists=.env src/init-db.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "mysql2": "^3.14.1"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
