@@ -1,15 +1,41 @@
 import { Router } from 'express'
 import { formatUtc8Date } from '../security.mjs'
 
-const SKILL_CATEGORIES = [
-  { id: 'Misc', label: '杂项' },
-  { id: 'Web', label: 'Web' },
-  { id: 'Crypto', label: '密码' },
-  { id: 'Forensics', label: '取证' },
-  { id: 'Reverse', label: '逆向' },
-  { id: 'Pwn', label: '二进制' },
-  { id: 'OSINT', label: '开源情报' },
+const SKILL_DIMENSIONS = [
+  { id: 'web', label: 'Web' },
+  { id: 'pwn', label: 'Pwn' },
+  { id: 'reverse', label: 'Reverse' },
+  { id: 'crypto', label: 'Crypto' },
+  { id: 'forensics-ir', label: '取证与响应' },
+  { id: 'pentest-osint', label: '渗透与情报' },
+  { id: 'misc-ai-ppc', label: '综合' },
+  { id: 'other', label: '其他' },
 ]
+
+function categoryToDimensionId(category) {
+  switch (String(category || '').toLowerCase()) {
+    case 'web':
+      return 'web'
+    case 'pwn':
+      return 'pwn'
+    case 'reverse':
+      return 'reverse'
+    case 'crypto':
+      return 'crypto'
+    case 'forensics':
+    case 'ir':
+      return 'forensics-ir'
+    case 'osint':
+    case 'pentest':
+      return 'pentest-osint'
+    case 'misc':
+    case 'ai':
+    case 'ppc':
+      return 'misc-ai-ppc'
+    default:
+      return 'other'
+  }
+}
 
 function windowDays(windowParam) {
   if (windowParam === '30d') return 30
@@ -32,6 +58,50 @@ export function createUsersRouter(pool) {
     if (rows.length === 0) return { error: { status: 404, title: '用户不存在。' } }
     return { user: rows[0] }
   }
+
+  router.get('/api/users/me/private-overview', async (req, res, next) => {
+    try {
+      if (!req.user) return res.status(401).json({ title: '请先登录。', status: 401 })
+      const userId = req.user.id
+      const [enrollments] = await pool.execute(
+        'SELECT course_id, status FROM course_enrollments WHERE user_id = ?',
+        [userId]
+      )
+      const approvedIds = enrollments.filter((e) => e.status === 'Approved').map((e) => Number(e.course_id))
+      const pendingEnrollments = enrollments.filter((e) => e.status === 'Pending').length
+
+      let learningCourses = 0
+      let completedCourses = 0
+      for (const cid of approvedIds) {
+        const [[totalCh]] = await pool.execute(
+          'SELECT COUNT(*) AS cnt FROM course_chapters WHERE course_id = ? AND is_published = 1',
+          [cid]
+        )
+        const [[doneCh]] = await pool.execute(
+          "SELECT COUNT(*) AS cnt FROM chapter_progress WHERE course_id = ? AND user_id = ? AND progress_status = 'Completed'",
+          [cid, userId]
+        )
+        const [[openCh]] = await pool.execute(
+          'SELECT COUNT(*) AS cnt FROM chapter_progress WHERE course_id = ? AND user_id = ?',
+          [cid, userId]
+        )
+        const total = Number(totalCh?.cnt ?? 0)
+        const done = Number(doneCh?.cnt ?? 0)
+        if (total > 0 && done >= total) completedCourses += 1
+        else if (Number(openCh?.cnt ?? 0) > 0) learningCourses += 1
+      }
+
+      return res.json({
+        approvedCourses: approvedIds.length,
+        learningCourses,
+        completedCourses,
+        pendingEnrollments,
+        submittedTheoryAssignments: 0,
+      })
+    } catch (error) {
+      return next(error)
+    }
+  })
 
   router.get('/api/users/:id', async (req, res, next) => {
     try {
@@ -103,9 +173,9 @@ export function createUsersRouter(pool) {
       const solvedKeys = new Set()
       const gamesSet = new Set()
       const activeDaySet = new Set()
-      const byCategory = new Map()
-      for (const cat of SKILL_CATEGORIES) {
-        byCategory.set(cat.id, { ...cat, solvedSet: new Set(), attemptedSet: new Set(), submissions: 0, accepted: 0 })
+      const byDimension = new Map()
+      for (const dim of SKILL_DIMENSIONS) {
+        byDimension.set(dim.id, { ...dim, solvedSet: new Set(), attemptedSet: new Set(), submissions: 0, accepted: 0 })
       }
 
       const dayDelta = new Map()
@@ -117,7 +187,8 @@ export function createUsersRouter(pool) {
         activeDaySet.add(dateStr)
         if (sub.game_id) gamesSet.add(sub.game_id)
 
-        const bucket = byCategory.get(sub.category) ?? byCategory.get('Misc')
+        const dimId = categoryToDimensionId(sub.category)
+        const bucket = byDimension.get(dimId) ?? byDimension.get('other')
         bucket.submissions += 1
         bucket.attemptedSet.add(key)
 
@@ -135,7 +206,7 @@ export function createUsersRouter(pool) {
       for (const row of checkins) activeDaySet.add(row.checkin_date)
       for (const row of chapters) activeDaySet.add(formatUtc8Date(row.opened_at))
 
-      const dimensions = Array.from(byCategory.values()).map((b) => {
+      const dimensions = Array.from(byDimension.values()).map((b) => {
         const solved = b.solvedSet.size
         const attempted = b.attemptedSet.size
         const successRate = b.submissions > 0 ? Math.round((b.accepted / b.submissions) * 100) : 0
@@ -157,8 +228,7 @@ export function createUsersRouter(pool) {
 
       const trend = []
       let cumulative = 0
-      const trendDays = Math.min(days, 120)
-      for (let i = trendDays - 1; i >= 0; i -= 1) {
+      for (let i = days - 1; i >= 0; i -= 1) {
         const dateStr = formatUtc8Date(now - i * 86400_000)
         const delta = dayDelta.get(dateStr) ?? 0
         cumulative += delta
