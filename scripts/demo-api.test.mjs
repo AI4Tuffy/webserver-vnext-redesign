@@ -358,3 +358,42 @@ test('入队申请可以跳转至同一人的公开档案和活动，不泄露�
     assert.deepEqual((await get(path + '/history')).items, [])
   }
 })
+
+test('混合赛归档仅在演示管理目录可读，计分、报名与已回收的队伍环境相互对应', async (t) => {
+  const { get, guest, member } = await preview(t)
+  const list = await get('/api/edit/games')
+  const archive = list.data.find((event) => event.gameType === 'Mixed')
+  assert.equal(archive.hidden, true)
+  assert.ok(archive.end < Date.now())
+  const { id } = archive
+  const publicList = await get('/api/game')
+  assert.equal(publicList.total, 2)
+  assert.ok(publicList.data.every((event) => event.id !== id))
+  assert.equal((await guest('/api/game/' + id)).status, 404)
+  assert.equal((await member('/api/game/' + id)).status, 404)
+  const teams = (await get('/api/game/' + id + '/participations')).map(({ team }) => team)
+  const scores = '/api/admin/awdp/games/' + id
+  const lab = '/api/admin/pentest/games/' + id + '/teamlab'
+  for (const path of [
+    ...['services', 'status', 'instances', 'scoreboard', 'attacklogs', 'patches'].map((name) => scores + '/' + name),
+    lab, lab + '/assets', lab + '/releases', lab + '/targets',
+  ]) {
+    assert.equal((await guest(path)).status, 401)
+    assert.equal((await member(path)).status, 200)
+    assert.equal((await member(path, 'POST')).status, 405)
+  }
+  const board = await get(scores + '/scoreboard')
+  assert.equal(board.length, teams.length)
+  for (const row of board) {
+    assert.equal(teams.find((team) => team.id === row.teamId).name, row.teamName)
+    assert.equal(row.totalScore, row.ctfScore + row.slaScore)
+  }
+  const { binding, rollout } = await get(lab)
+  assert.equal(binding.activeReleaseId, null)
+  assert.equal(rollout.desiredAccessOpen, false)
+  const targets = (await get(lab + '/targets')).items
+  assert.equal(targets.length, teams.length)
+  assert.deepEqual(targets.map((item) => item.displayName).sort(), teams.map((team) => team.name).sort())
+  assert.ok(targets.every((item) => item.status === 'destroyed' && !item.runtimeId))
+  assert.equal((await get('/api/teamlab/connection')).configured, false)
+})
