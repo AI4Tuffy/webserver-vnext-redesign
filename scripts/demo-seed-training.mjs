@@ -266,8 +266,26 @@ function exam(course, chapter, sheet) {
   }
 }
 
-export function createTrainingSeeds() {
+// 同一台演示站的课程目录、选课状态与个人摘要共享记录。不同站点和不同账号仍各自隔离。
+export function createTrainingJournal() {
   const users = new Map()
+  return (profile, real) => {
+    const user = profile?.userId || 'public'
+    if (!users.has(user)) users.set(user, initialState())
+    const state = users.get(user)
+    const used = new Set(real.map((row) => row.id))
+    const courses = (real.length < 4 ? tracks : []).map((track, i) => {
+      let id = 881001 + i
+      while (used.has(id)) id += tracks.length
+      used.add(id)
+      state.reserved.add(id)
+      return buildTrack(track, i, id, profile, state)
+    })
+    return { state, used, courses }
+  }
+}
+
+export function createTrainingSeeds(journal = createTrainingJournal()) {
   return async function training({ url, method, profile, read, json, body }) {
     const path = url.pathname.replace(/\/$/, '')
     const adminBase = '/api/admin/training/courses'
@@ -278,20 +296,10 @@ export function createTrainingSeeds() {
     if (!list.ok && !(list.status === 401 && !profile)) return list
     const real = list.ok ? await list.json() : []
     if (!Array.isArray(real)) return fail('培训目录格式异常。', 502)
-    const user = profile?.userId || 'public'
-    if (!users.has(user)) users.set(user, initialState())
-    const state = users.get(user)
-    const used = new Set(real.map((row) => row.id))
+    const { state, used, courses } = journal(profile, real)
     const prefix = isAdmin ? adminBase : base
     const parts = path.slice(prefix.length).split('/').filter(Boolean)
     const requestedId = Number(parts[0])
-    const courses = (real.length < 4 ? tracks : []).map((track, i) => {
-      let id = 881001 + i
-      while (used.has(id)) id += tracks.length
-      used.add(id)
-      state.reserved.add(id)
-      return buildTrack(track, i, id, profile, state)
-    })
     // The number-one bookmark is an alias only after an authorized list read confirms an empty upstream.
     const courseId = list.ok && !real.length && requestedId === 1 ? courses[0].id : requestedId
     if (state.reserved.has(requestedId) && !used.has(requestedId)) return fail('此演示入口已收起。', 410)

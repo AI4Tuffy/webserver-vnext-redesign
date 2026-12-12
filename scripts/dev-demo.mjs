@@ -7,12 +7,14 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { backendOrigin } from '../server/routes.mjs'
 import { createSeedGateway } from './demo-seed.mjs'
+import { createTrainingJournal } from './demo-seed-training.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const host = '127.0.0.1'
 const port = Number(process.env.PORT || 5189)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT 必须是 1 至 65535 之间的整数。')
 
+const trainingJournal = createTrainingJournal()
 let sidecar
 async function listen(server) {
   server.listen(0, host)
@@ -22,7 +24,7 @@ async function listen(server) {
 async function upstreamOrigin() {
   if (!process.env.YINYU_DEMO_BACKEND_URL && !process.env.YINYU_DEMO_DIR) {
     const { createDemoApi, demoAccount } = await import('./demo-api.mjs')
-    sidecar = createServer(createDemoApi())
+    sidecar = createServer(createDemoApi({ trainingJournal }))
     console.log('使用仓库内置演示数据。演示账户 ' + demoAccount.userName + '，密码见 scripts/demo-api.mjs。')
     return listen(sidecar)
   }
@@ -48,7 +50,7 @@ async function upstreamOrigin() {
   return origin
 }
 const target = await upstreamOrigin()
-const gateway = createSeedGateway(target)
+const gateway = createSeedGateway(target, { trainingJournal })
 const api = createServer(gateway.request)
 api.on('upgrade', gateway.upgrade)
 const backendUrl = await listen(api)

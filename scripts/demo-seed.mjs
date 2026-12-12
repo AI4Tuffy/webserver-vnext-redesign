@@ -60,8 +60,8 @@ async function deliver(res, message) {
 }
 
 // All original endpoints stay on the same origin, including uploads, cookies and SignalR upgrades.
-export function createSeedGateway(target) {
-  const training = createTrainingSeeds(),
+export function createSeedGateway(target, { trainingJournal } = {}) {
+  const training = createTrainingSeeds(trainingJournal),
     teams = createTeamSeeds(),
     posts = createPostSeeds()
   const proxy = createProxyMiddleware({

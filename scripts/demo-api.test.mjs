@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { test } from 'node:test'
 import { createDemoApi, demoAccount } from './demo-api.mjs'
 import { createSeedGateway } from './demo-seed.mjs'
+import { createTrainingJournal } from './demo-seed-training.mjs'
 
 async function serve(t, handler) {
   const server = createServer(handler).listen(0, '127.0.0.1')
@@ -17,8 +18,9 @@ async function serve(t, handler) {
 }
 
 async function preview(t) {
-  const target = await serve(t, createDemoApi())
-  const origin = await serve(t, createSeedGateway(target).request)
+  const trainingJournal = createTrainingJournal()
+  const target = await serve(t, createDemoApi({ trainingJournal }))
+  const origin = await serve(t, createSeedGateway(target, { trainingJournal }).request)
   const guest = (path) => fetch(origin + path)
   const login = await fetch(origin + '/api/account/login', {
     method: 'POST',
@@ -239,4 +241,52 @@ test('前台、后台、报名名单与积分榜使用同一支队伍及成员�
     for (const team of board.items) assert.equal(directory.get(team.id).name, team.name)
     assert.deepEqual(await get('/api/game/' + game.id + '/notices'), await get('/api/edit/games/' + game.id + '/notices'))
   }
+})
+
+test('个人摘要只对登录者开放，课程及完课数与补充目录动态同步', async (t) => {
+  const { get, guest, member } = await preview(t)
+  const own = '/api/users/me/private-overview'
+  const courses = '/api/training/courses'
+  const profile = await get('/api/account/profile')
+  const user = '/api/users/' + profile.userId
+  assert.equal((await guest(own)).status, 401)
+  assert.equal((await member(own, 'POST')).status, 405)
+  const check = async () => {
+    const catalog = await get(courses)
+    const detail = await get(own)
+    const publicSummary = await get(user + '/overview')
+    const enrolled = catalog.filter((course) => course.canLearn)
+    assert.equal(detail.approvedCourses, enrolled.length)
+    assert.equal(publicSummary.metrics.courseCount, enrolled.length)
+    assert.equal(detail.learningCourses, enrolled.filter((course) => course.progressStatus === 'Learning').length)
+    assert.equal(detail.completedCourses, enrolled.filter((course) => course.progressStatus === 'Completed').length)
+    assert.equal((await get(courses + '/overview')).joinedCourseCount, enrolled.length)
+    return detail.approvedCourses
+  }
+  const total = await check()
+  assert.equal(total, 5)
+  assert.equal((await member(courses + '/881004/enroll', 'POST')).status, 200)
+  assert.equal(await check(), total + 1)
+  assert.equal((await member(courses + '/881004/enroll', 'DELETE')).status, 200)
+  assert.equal(await check(), total)
+  assert.equal((await get(user)).publicTeam.id, (await get('/api/game/1/details')).rank.id)
+})
+
+test('演示 Token 只有列表展示信息，禁止访客读取、签发及撤销', async (t) => {
+  const { get, guest, member } = await preview(t)
+  const path = '/api/tokens'
+  assert.equal((await guest(path)).status, 401)
+  const rows = await get(path)
+  assert.ok(rows.some((record) => record.expiresAt > Date.now()))
+  assert.ok(rows.some((record) => record.expiresAt < Date.now()))
+  for (const row of rows) {
+    assert.deepEqual(row.resources, [])
+    assert.deepEqual(Object.keys(row).sort(), [
+      'createdAt', 'creatorId', 'expiresAt', 'id', 'lastUsedAt', 'name',
+      'requestsPerMinute', 'resources', 'revokedAt', 'scopes',
+    ])
+    assert.equal((await member(path + '/' + row.id, 'DELETE')).status, 405)
+  }
+  assert.equal((await member(path, 'POST')).status, 405)
+  assert.deepEqual(await get(path), rows)
 })

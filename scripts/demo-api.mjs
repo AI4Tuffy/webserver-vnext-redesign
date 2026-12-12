@@ -9,6 +9,7 @@ import { createDemoDirectory, createDemoPeople, demoBrand } from './demo-admin-p
 import { createDemoResources } from './demo-admin-resources.mjs'
 import { questions, studyDaySample } from './demo-seed-content.mjs'
 import { gameNotices, mainTeamId, memberOverview } from './demo-seed-dossier.mjs'
+import { createTrainingJournal } from './demo-seed-training.mjs'
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), 'demo-data')
 const load = (name) => JSON.parse(readFileSync(join(dataDir, name), 'utf8'))
@@ -265,7 +266,7 @@ function createDemoBanks({ practice, now }) {
   }
 }
 
-export function createDemoApi() {
+export function createDemoApi({ trainingJournal = createTrainingJournal() } = {}) {
   const practice = load('practice.json').map((row) => ({
     ...row,
     attachmentBytes: row.attachment ? readFileSync(join(dataDir, row.attachment)) : null,
@@ -388,6 +389,20 @@ export function createDemoApi() {
     }
   }
 
+  function studySummary() {
+    const notebooks = courses.map((course) => courseView(course, true))
+    const extra = trainingJournal(profile, notebooks)
+    const all = [...notebooks, ...extra.courses]
+    const joined = all.filter((course) => course.enrollmentStatus === 'Approved')
+    return {
+      approvedCourses: joined.length,
+      learningCourses: joined.filter((course) => course.progressStatus === 'Learning').length,
+      completedCourses: joined.filter((course) => course.progressStatus === 'Completed').length,
+      pendingEnrollments: all.filter((course) => course.enrollmentStatus === 'Pending').length,
+      submittedTheoryAssignments: Number(extra.state.sheet.status === 'Submitted'),
+    }
+  }
+
   const exerciseInfo = (e) => ({
     id: e.id,
     title: e.title,
@@ -494,6 +509,30 @@ export function createDemoApi() {
           : [{ id: 'exercise', kind: 'practice', title: '自主练习', route: '/practice' }],
       })
     }
+    if (path === '/api/users/me/private-overview') {
+      if (!signedIn) return fail(401, '请先登录。')
+      return method === 'GET' ? json(studySummary()) : fail(405, '学习摘要只读。')
+    }
+    if (path === '/api/tokens' || path.startsWith('/api/tokens/')) {
+      if (!signedIn) return fail(401, '请先登录。')
+      if (method !== 'GET') return fail(405, '本地演示不签发或撤销 Token。')
+      if (path !== '/api/tokens') return fail(404, '未找到对应记录。')
+      // 仅展示两条列表元数据。没有密钥、认证能力或可用的资源授权。
+      return json([
+        {
+          id: '580aa002-f01d-42d7-b882-100000000001', name: '课程资料索引 · 演示',
+          creatorId: profile.userId, scopes: ['assets:read', 'images:read'], resources: [],
+          createdAt: now - 25 * day, expiresAt: now + 22 * day, lastUsedAt: now - 4 * day,
+          requestsPerMinute: 60, revokedAt: null,
+        },
+        {
+          id: '580aa002-f01d-42d7-b882-100000000002', name: '往期题单归档 · 演示',
+          creatorId: profile.userId, scopes: ['exercises:read'], resources: [],
+          createdAt: now - 120 * day, expiresAt: now - 30 * day, lastUsedAt: now - 36 * day,
+          requestsPerMinute: 15, revokedAt: null,
+        },
+      ])
+    }
     const publicUser = '/api/users/' + profile.userId
     if (method === 'GET' && path === publicUser)
       return json({
@@ -503,12 +542,14 @@ export function createDemoApi() {
         bio: profile.bio,
         avatar: profile.avatar,
         registeredAt: now - 395 * day,
-        publicTeam: null,
+        publicTeam: { id: game.ownTeam.id, name: game.ownTeam.name, avatar: null },
         taughtCourses: [],
       })
     if (method === 'GET' && path === publicUser + '/overview') {
       if ((url.searchParams.get('window') ?? '365d') !== '365d') return fail(400, '此演示档案仅提供年度统计。')
-      return json({ ...overview, metrics: { ...overview.metrics, courseCount: progress.enrolled.size } })
+      // 已归档的协作赛与已开赛的公开场次。后台隐藏赛事不进入个人公开统计。
+      const gameCount = 1 + Number(game.info.start <= now)
+      return json({ ...overview, metrics: { ...overview.metrics, gameCount, courseCount: studySummary().approvedCourses } })
     }
     if (method === 'GET' && path === publicUser + '/activity') {
       const from = url.searchParams.get('from') ?? ''
