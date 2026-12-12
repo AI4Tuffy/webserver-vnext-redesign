@@ -1,5 +1,10 @@
 // All identities below belong to development fixtures. The signed-in account keeps its upstream profile.
 const day = 86400000
+export const mainTeamId = 875010
+export const visitingStudents = [
+  ['朝露', '维护公共题单'], ['夕照', '收集读图练习'], ['阿澄', '关注协议与通信'], ['岸芷', '研究档案编目'],
+].map(([userName, bio], i) => ({ id: 'f2aa10fd-790c-4021-8a37-1a6f4f38000' + (i + 5), userName, bio }))
+
 const dimensionIds = ['web', 'pwn', 'reverse', 'crypto', 'forensics-ir', 'pentest-osint', 'misc-ai-ppc', 'other']
 const dimensionLabels = ['Web', 'Pwn', 'Reverse', 'Crypto', '取证与响应', '渗透与情报', '综合', '其他']
 const specialties = [
@@ -71,6 +76,19 @@ export function memberOverview(solvedByDimension, cadenceOffset, now) {
       activeDays: increments.filter(Boolean).length,
     },
   }
+}
+
+export function gameNotices({ id, start, end, gameType }, now) {
+  const theory = gameType === 'Theory'
+  const rows = [
+    [start - day, theory ? '试卷包含单选、多选与判断题。请在开考前确认参赛名单。' : '请队长核对报名赛区及成员名单，确认分工。'],
+    [start, theory ? '试卷已开放，请独立作答。交卷前可用题目索引检查遗漏。' : '赛题已开放，建议在解题记录中留存每一步判断的依据。'],
+    [end, theory ? '本场考试已结束，成绩按队伍最高个人得分统计。' : '本场比赛已结束，请各队整理题解并交流复盘。'],
+  ]
+  return rows
+    .map(([time, text], index) => ({ id: id * 10 + index + 1, time, type: 'Normal', values: [text] }))
+    .filter((notice) => notice.time <= now)
+    .reverse()
 }
 
 export function exhibition(team, rival, gameId, now) {
@@ -239,7 +257,7 @@ export function createDossierSeed(team, rival, clockworkTeam) {
     if (Number(match[1]) !== info.id) return null
     const participating = team.members.some((member) => member.id === profile?.userId)
     if (match[2] === 'scoreboard') return json(scoreboard)
-    if (match[2] === 'notices') return json([])
+    if (match[2] === 'notices') return json(gameNotices(info, now))
     if (match[2] === 'details')
       return participating
         ? json({

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { clockworkCaptain, createDossierSeed, dossierMembers } from './demo-seed-dossier.mjs'
+import { clockworkCaptain, createDossierSeed, dossierMembers, mainTeamId, visitingStudents } from './demo-seed-dossier.mjs'
 
-const demoMember = (userName, bio, captain = false) => ({ id: randomUUID(), userName, bio, captain })
+const demoMember = (index, captain = false) => ({ ...visitingStudents[index], captain })
 const userMember = (profile, captain = false) => ({
   id: profile.userId,
   userName: profile.userName,
@@ -31,7 +31,7 @@ export function createTeamSeeds() {
     )
     if (upstream.length >= 2 && upstream.some((team) => team.members?.length >= 3) && !original) return
     const used = new Set(upstream.map((team) => team.id))
-    let id = 875010
+    let id = mainTeamId
     function add(name, bio, members, originalTeam) {
       while (used.has(id)) id++
       const team = {
@@ -64,13 +64,13 @@ export function createTeamSeeds() {
     main.requests.push(
       requestFor(
         main,
-        demoMember('阿澄', '关注协议与通信'),
+        demoMember(2),
         '我整理了一份课程观察笔记，希望参加周末的读图练习。',
         now - 3600000
       ),
       requestFor(
         main,
-        demoMember('岸芷', '研究档案编目'),
+        demoMember(3),
         '想一起做文件取证与材料归档，可以负责撰写复盘。',
         now - 86400000
       )
@@ -80,8 +80,8 @@ export function createTeamSeeds() {
       userMember(profile),
     ])
     const rival = add('回声读图小组', '公开招募对数字记录与可视化有兴趣的同学。', [
-      demoMember('朝露', '维护公共题单', true),
-      demoMember('夕照', '收集读图练习'),
+      demoMember(0, true),
+      demoMember(1),
     ])
     dossier = createDossierSeed(main, rival, clockworkTeam)
   }

@@ -4,8 +4,11 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { studyDaySample } from './demo-seed-content.mjs'
-import { memberOverview } from './demo-seed-dossier.mjs'
+import { createDemoEvents } from './demo-admin-events.mjs'
+import { createDemoDirectory, createDemoPeople, demoBrand } from './demo-admin-people.mjs'
+import { createDemoResources } from './demo-admin-resources.mjs'
+import { questions, studyDaySample } from './demo-seed-content.mjs'
+import { gameNotices, mainTeamId, memberOverview } from './demo-seed-dossier.mjs'
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), 'demo-data')
 const load = (name) => JSON.parse(readFileSync(join(dataDir, name), 'utf8'))
@@ -117,8 +120,7 @@ function gameFixture(source) {
     challenges,
     challengeCount: source.challenges.length,
   }
-  // 演示账户归属排名表中的「墨线工作台」（编号 1）。
-  const ownTeam = items.find((team) => team.id === 1) ?? null
+  const ownTeam = items.find((team) => team.id === mainTeamId)
   return { info, scoreboard, ownTeam, source, attachments }
 }
 
@@ -150,6 +152,117 @@ function courseFixtures(rows, exercises) {
     })
     return { ...course, createdAt, resources, labs }
   })
+}
+
+// 这些草稿只在本地管理题库中出现，未发布的题目不会进入公开练习或个人统计。
+const exerciseDrafts = [
+  {
+    id: 101, title: '展柜编号的进位规则', category: 'Misc', difficulty: 'Easy', type: 'StaticAttachment',
+    tags: ['进制转换', '校对'], content: '把展柜的八进制编号 127 写成十进制数。',
+  },
+  {
+    id: 102, title: '时区观察台', category: 'Forensics', difficulty: 'Normal', type: 'DynamicContainer',
+    tags: ['时间线', '日志阅读'], content: '将观察台上的三组记录换算到同一个时区，按时刻排序。',
+  },
+  {
+    id: 103, title: '点阵字模的行列', category: 'Hardware', difficulty: 'Medium', type: 'StaticContainer',
+    tags: ['编码', '点阵'], content: '对照两种扫描顺序，找出点阵字模中唯一不同的像素。',
+  },
+]
+
+function theoryBank(now) {
+  const reading = '数据与图表'
+  const timeline = '时间与编码'
+  return [
+    ...questions.map((item) => ({ ...item, bankName: '会话与身份', tags: ['Web', '会话'] })),
+    {
+      id: 4, bankName: reading, type: 'SingleChoice', title: '比较不同观测时长的客流',
+      content: '两个展厅的记录分别持续 20 分钟和 30 分钟。比较客流强度时应先计算哪项数据？',
+      options: ['累计人数', '每分钟平均人数', '记录条数'], answerIndexes: [1], tags: ['单位', '归一化'],
+    },
+    {
+      id: 5, bankName: reading, type: 'MultipleChoice', title: '检查图例和刻度',
+      content: '在比较两幅柱状图之前，需要确认哪些信息？',
+      options: ['纵轴的单位', '横轴覆盖的时段', '标题的字重'], answerIndexes: [0, 1], tags: ['数据素养', '坐标轴'],
+    },
+    {
+      id: 6, bankName: reading, type: 'TrueFalse', title: '缺失记录与零值',
+      content: '采集器断电造成的缺失时段可以直接记为客流量零。', options: ['正确', '错误'], answerIndexes: [1],
+      tags: ['缺失值'],
+    },
+    {
+      id: 7, bankName: timeline, type: 'SingleChoice', title: '跨时区的时间线',
+      content: '同一天的 09:30（UTC+8）对应哪个 UTC 时间？',
+      options: ['01:30', '09:30', '17:30'], answerIndexes: [0], tags: ['时区', '时间线'],
+    },
+    {
+      id: 8, bankName: timeline, type: 'SingleChoice', title: '单色点阵的存储量',
+      content: '8 × 8 的点阵中每个像素占一位，不计文件头时需要几个字节？',
+      options: ['1', '8', '64'], answerIndexes: [1], tags: ['字节', '点阵'],
+    },
+    {
+      id: 9, bankName: timeline, type: 'MultipleChoice', title: '辨认相等的整数',
+      content: '选出和十进制 16 相等的表示。',
+      options: ['十六进制 10', '八进制 20', '二进制 1000'], answerIndexes: [0, 1], tags: ['进制转换'],
+    },
+  ].map((row, index) => ({
+    ...row, createdAt: now - (26 - index) * day, updatedAt: now - (11 - index) * day,
+  }))
+}
+
+function createDemoBanks({ practice, now }) {
+  const rows = [
+    ...practice,
+    ...exerciseDrafts.map((draft) => ({
+      ...draft, credit: false, isEnabled: false, acceptedCount: 0, submissionCount: 0,
+      userAcceptedCount: 0, userSubmissionCount: 0, solved: false, poolSource: 'Exercise',
+    })),
+  ]
+  const theory = theoryBank(now)
+  const isContainer = (row) => row.type.endsWith('Container')
+  return ({ pathname, searchParams }) => {
+    const number = (name, fallback, min, max) => {
+      const value = Number(searchParams.get(name) ?? fallback)
+      return Number.isSafeInteger(value) ? Math.min(max, Math.max(min, value)) : fallback
+    }
+    if (pathname === '/api/admin/theory/questions') {
+      const keyword = searchParams.get('keyword')?.trim().toLowerCase() || ''
+      const results = theory.filter((row) =>
+        [row.bankName, row.title, row.content, ...row.tags].some((field) => field.toLowerCase().includes(keyword))
+      )
+      const skip = number('skip', 0, 0, results.length)
+      return Response.json(results.slice(skip, skip + number('count', 5000, 1, 5000)))
+    }
+    if (pathname === '/api/exercise/manage' || pathname === '/api/exercise/manage/page') {
+      const query = searchParams.get('Search')?.trim().toLowerCase() || ''
+      const results = rows.filter((row) =>
+        [row.title, row.category, row.difficulty, ...row.tags].some((field) => field.toLowerCase().includes(query))
+        || String(row.id) === query.replace(/^#/, '')
+      )
+      const info = results.map(({ content, attachment, ...row }) => row)
+      if (!pathname.endsWith('/page')) return Response.json(info)
+      const pageSize = number('PageSize', 20, 1, 100)
+      const page = number('Page', 1, 1, Math.max(1, Math.ceil(results.length / pageSize)))
+      return Response.json({
+        page, pageSize, total: results.length, items: info.slice((page - 1) * pageSize, page * pageSize),
+        enabledCount: results.filter((row) => row.isEnabled).length,
+        containerCount: results.filter(isContainer).length,
+        tags: [...new Set(results.flatMap((row) => row.tags))],
+      })
+    }
+    const match = /^\/api\/exercise\/(\d+)\/manage$/.exec(pathname)
+    if (!match) return null
+    const row = rows.find((item) => item.id === Number(match[1]))
+    if (!row) return fail(404, '练习题不存在。')
+    const container = isContainer(row)
+    return Response.json({
+      ...row, hints: [], submissionLimit: 0, environment: container ? 'Docker' : 'None',
+      imageTemplateId: container ? 1 : null, containerImage: null, networkMode: container ? 'Isolated' : null,
+      cpuCount: container ? 1 : null, storageLimit: container ? 256 : null, memoryLimit: container ? 128 : null,
+      exposePort: null, flagTemplate: null, flags: [],
+      attachment: { attachmentType: row.attachment ? 'Local' : 'None' },
+    })
+  }
 }
 
 export function createDemoApi() {
@@ -293,18 +406,50 @@ export function createDemoApi() {
   })
   const flagContext = { closeTime: null, instanceEntry: null, instanceEntryStatus: null, instanceEntryReadyAt: null, instanceEntryError: null, url: null, fileSize: null }
 
+  const adminContext = { now, game, profile, practice: practice.map(exerciseInfo) }
+  const directory = createDemoDirectory(adminContext)
+  const banks = createDemoBanks({
+    now,
+    practice: practice.map((e) => ({ ...exerciseInfo(e), content: e.content, attachment: e.attachment })),
+  })
+  const adminReaders = [
+    banks, createDemoEvents({ ...adminContext, directory }), createDemoPeople(directory), createDemoResources(adminContext),
+  ]
+  function readAdmin(url) {
+    if (url.pathname === '/api/teamlab/connection') return Response.json({ configured: false, projectName: '', endpoint: '' })
+    if (url.pathname === '/api/teamlab/workspace') return Response.json({ available: false, error: '本地演示未接入组网底座。' })
+    for (const read of adminReaders) {
+      const result = read(url)
+      if (result) return result
+    }
+    return fail(404, '本地演示没有对应的管理记录。')
+  }
+
   async function route(req, url, signedIn) {
     const method = req.method
     const path = url.pathname.replace(/\/$/, '')
     const json = (value) => Response.json(value)
 
+    const admin = /^\/api\/(?:admin|edit|v1|teamlab)(?:\/|$)/.test(path)
+      || /^\/api\/exercise\/(?:\d+\/)?manage(?:\/|$)/.test(path)
+      || /^\/api\/game\/\d+\/participations(?:\/|$)/.test(path)
+      || (method !== 'GET' && /^\/api\/exercise(?:\/\d+)?$/.test(path))
+    if (admin) {
+      if (!signedIn) return fail(401, '请先登录。')
+      // 管理端仅提供只读演示。两个搜索接口按原有契约使用 POST，查询条件在 URL 中。
+      const search = method === 'POST' && /^\/api\/admin\/(?:teams|users)\/search$/.test(path)
+      if (method !== 'GET' && !search) return fail(405, '本地演示中的管理数据只读，未执行此操作。')
+      url.pathname = path
+      return readAdmin(url)
+    }
+
     if (path === '/api/config')
       return json({
-        title: 'YINYU 本地演示',
-        slogan: '本地演示数据',
-        description: null,
-        footerInfo: null,
-        customTheme: null,
+        title: demoBrand.title,
+        slogan: demoBrand.slogan,
+        description: demoBrand.description,
+        footerInfo: demoBrand.footerInfo,
+        customTheme: demoBrand.customTheme,
         apiPublicKey: null,
         logoUrl: null,
         portMapping: 'Default',
@@ -404,7 +549,7 @@ export function createDemoApi() {
           division: null,
         })
       if (sub === 'scoreboard') return json(game.scoreboard)
-      if (sub === 'notices') return json([])
+      if (sub === 'notices') return json(gameNotices(game.info, now))
       if (sub === 'details') {
         if (!joined) return fail(403, '仅参赛队员可查看。')
         return json({

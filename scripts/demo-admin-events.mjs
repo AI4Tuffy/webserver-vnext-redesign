@@ -1,6 +1,6 @@
 // 仅供本地演示的后台只读快照。入口在确认登录且请求为 GET 后调用。
 import { questions } from './demo-seed-content.mjs'
-import { dossierMembers, exhibition } from './demo-seed-dossier.mjs'
+import { exhibition, gameNotices } from './demo-seed-dossier.mjs'
 
 const minute = 60_000
 const hour = 60 * minute
@@ -43,25 +43,11 @@ function phases({ id, start, end, gameType }) {
   }))
 }
 
-function notices({ id, start, end, gameType }, now) {
-  const theory = gameType === 'Theory'
-  const rows = [
-    [start - day, theory ? '试卷包含单选、多选与判断题。请在开考前确认参赛名单。' : '请队长核对报名赛区及成员名单，确认分工。'],
-    [start, theory ? '试卷已开放，请独立作答。交卷前可用题目索引检查遗漏。' : '赛题已开放，建议在解题记录中留存每一步判断的依据。'],
-    [end, theory ? '本场考试已结束，成绩按队伍最高个人得分统计。' : '本场比赛已结束，请各队整理题解并交流复盘。'],
-  ]
-  return rows
-    .map(([time, text], index) => ({ id: id * 10 + index + 1, time, type: 'Normal', values: [text] }))
-    .filter((notice) => notice.time <= now)
-    .reverse()
-}
-
-function team(id, name, people) {
-  const members = people.map((person, index) => ({
-    userId: person.id ?? 'ad000000-0000-4000-8000-' + String(id * 10 + index).padStart(12, '0'),
-    userName: person.userName ?? person,
-  }))
-  return { id, name, members, captainId: members[0].userId, locked: true }
+function team({ id, name, members }) {
+  return {
+    id, name, locked: true, captainId: members.find((member) => member.captain).id,
+    members: members.map(({ id: userId, userName }) => ({ userId, userName })),
+  }
 }
 
 function registrations(gameId, entries) {
@@ -138,17 +124,14 @@ function challengeResponse(rows, challengeId) {
   })
 }
 
-export function createDemoEvents({ now, game, profile, practice }) {
-  const roster = [{ id: profile.userId, userName: profile.userName }, ...dossierMembers]
-  const main = team(875010, '墨线工作台', roster)
-  const rival = team(875012, '回声读图小组', ['朝露', '夕照'])
+export function createDemoEvents({ now, game, directory, practice }) {
+  const byId = new Map(directory.teams.map((row) => [row.id, team(row)]))
+  const main = byId.get(game.ownTeam.id)
+  const rival = byId.get(875012)
   const archive = exhibition(main, rival, 879510, now)
-  const otherNames = [['星河', '晓曲'], ['千帆', '兰舟', '流萤'], ['南风', '青禾']]
-  const teams = game.scoreboard.items.map(({ id, name }, index) =>
-    team(id, name, id === game.ownTeam?.id ? roster : otherNames[index % otherNames.length])
-  )
-  const study = team(875013, '折页研习社', ['临川', '疏雨'])
-  const visiting = team(875014, '春潮观察站', ['云帆', '初阳', '水杉'])
+  const teams = game.scoreboard.items.map(({ id }) => byId.get(id))
+  const study = byId.get(875013)
+  const visiting = byId.get(875014)
   const start = Math.floor(now / hour) * hour
   // 额外的三场仅供后台查看，保持隐藏，不在选手目录中增加无法报名的入口。
   const games = [
@@ -204,7 +187,7 @@ export function createDemoEvents({ now, game, profile, practice }) {
     if (phase) return Response.json(phases(info))
     const [, , section, challengeId] = match
     if (!section) return Response.json(info)
-    if (section === 'notices') return Response.json(notices(info, now))
+    if (section === 'notices') return Response.json(gameNotices(info, now))
     if (section === 'divisions') return Response.json(divisions)
     if (section === 'challenges') return challengeResponse(challenges.get(id) ?? [], challengeId)
     const applicants = registrations(id, entries.get(id))

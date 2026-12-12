@@ -27,7 +27,7 @@ async function preview(t) {
   })
   assert.equal(login.status, 200)
   const cookie = login.headers.getSetCookie()[0].split(';')[0]
-  const member = (path) => fetch(origin + path, { headers: { cookie } })
+  const member = (path, method = 'GET') => fetch(origin + path, { method, headers: { cookie } })
   const get = async (path) => {
     const response = await member(path)
     assert.equal(response.status, 200, path)
@@ -154,4 +154,89 @@ test('演示管理员的首页、继续入口与四人战队档案可通过同�
   assert.deepEqual(await get(base + '/activity?from=' + slice[0].date + '&to=' + slice.at(-1).date), slice)
   assert.equal((await get(base + '/history?type=training')).items[0].route, resume.route)
   assert.deepEqual((await get(base + '/history?type=teaching')).items, [])
+})
+
+test('本地管理题库只读，公开题面不展示草稿，分类与标签搜索同步更新统计', async (t) => {
+  const { get, guest, member } = await preview(t)
+  const path = '/api/exercise/manage/page'
+  const questionPath = '/api/admin/theory/questions'
+  for (const url of [path, questionPath, '/api/exercise/1/manage', '/api/teamlab/connection']) {
+    assert.equal((await guest(url)).status, 401)
+  }
+  const catalog = await get(path)
+  const published = await get('/api/exercise')
+  assert.deepEqual(catalog.items.filter((item) => item.isEnabled), published)
+  assert.equal(catalog.enabledCount, published.length)
+  assert(catalog.total > published.length)
+  assert(catalog.containerCount > 0)
+  const byId = await get(path + '?Search=%23102')
+  assert.deepEqual([byId.total, byId.enabledCount, byId.containerCount], [1, 0, 1])
+  assert.equal((await get(path + '?Search=点阵')).items[0].id, 103)
+  assert.equal((await get(path + '?Page=99&PageSize=4')).page, Math.ceil(catalog.total / 4))
+  const exercise = await get('/api/exercise/102/manage')
+  assert.equal(exercise.isEnabled, false)
+  assert.equal(exercise.environment, 'Docker')
+  assert.deepEqual(exercise.flags, [])
+  assert.equal((await member('/api/exercise/102')).status, 404)
+  assert.equal((await member('/api/exercise/102', 'DELETE')).status, 405)
+  assert.equal((await get(path)).total, catalog.total)
+  const questions = await get(questionPath)
+  assert(new Set(questions.map((item) => item.bankName)).size >= 3)
+  assert(questions.every((item) => item.answerIndexes.every((i) => i >= 0 && i < item.options.length)))
+  assert.equal((await get(questionPath + '?keyword=会话&skip=2&count=1'))[0].id, 3)
+  assert.equal((await member(questionPath, 'POST')).status, 405)
+  assert.equal((await get('/api/teamlab/connection')).configured, false)
+  assert.equal((await get('/api/teamlab/workspace')).available, false)
+})
+
+test('管理数据经过同源登录校验，只读搜索之外的管理写请求不会改动数据', async (t) => {
+  const { get, guest, member } = await preview(t)
+  for (const path of [
+    '/api/edit/games', '/api/v1/nodes', '/api/v1/nodes/metrics/history', '/api/v1/deployment-targets',
+    '/api/admin/users', '/api/admin/teams', '/api/admin/student-groups', '/api/admin/config',
+    '/api/admin/logs', '/api/v1/image-templates', '/api/game/1/participations', '/api/v1/phases/1',
+  ]) {
+    assert.equal((await guest(path)).status, 401, path)
+    assert.equal((await member(path)).status, 200, path)
+  }
+
+  for (const collection of ['users', 'teams']) {
+    const root = '/api/admin/' + collection
+    const search = await member(root + '/search?hint=' + (collection === 'users' ? 'demo-admin' : '墨线'), 'POST')
+    assert.equal(search.status, 200)
+    assert.equal((await search.json()).data.length, 1)
+    assert.equal((await member(root + '/search', 'DELETE')).status, 405)
+    assert.equal((await member(root, 'POST')).status, 405)
+  }
+  const game = await get('/api/game/1')
+  assert.equal((await get('/api/edit/games/1')).title, game.title)
+  assert.equal((await member('/api/edit/games/1', 'PUT')).status, 405)
+  assert.equal((await get('/api/edit/games/1')).title, game.title)
+  assert.equal((await member('/api/v1/nodes/1', 'DELETE')).status, 405)
+  assert.equal((await member('/api/admin/unknown')).status, 404)
+})
+
+test('前台、后台、报名名单与积分榜使用同一支队伍及成员编号', async (t) => {
+  const { get } = await preview(t)
+  const directory = new Map((await get('/api/admin/teams?count=100')).data.map((team) => [team.id, team]))
+  const memberIds = (team) => team.members.map((member) => member.id)
+  const teams = await get('/api/team')
+  for (const team of teams) {
+    assert.equal(directory.get(team.id).name, team.name)
+    assert.deepEqual(memberIds(directory.get(team.id)), memberIds(team))
+  }
+  const home = teams.find((team) => team.name === '墨线工作台')
+  for (const game of (await get('/api/edit/games')).data) {
+    for (const { team, registeredMembers } of await get('/api/game/' + game.id + '/participations')) {
+      const listed = directory.get(team.id)
+      assert.equal(listed.name, team.name)
+      assert.deepEqual(memberIds(listed), registeredMembers)
+      assert.equal(listed.members.find((user) => user.captain).id, team.captainId)
+    }
+    if (game.hidden) continue
+    const board = await get('/api/game/' + game.id + '/scoreboard')
+    assert.ok(board.items.some((team) => team.id === home.id))
+    for (const team of board.items) assert.equal(directory.get(team.id).name, team.name)
+    assert.deepEqual(await get('/api/game/' + game.id + '/notices'), await get('/api/edit/games/' + game.id + '/notices'))
+  }
 })

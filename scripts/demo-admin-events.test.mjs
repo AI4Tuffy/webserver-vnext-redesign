@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { createDemoEvents } from './demo-admin-events.mjs'
+import { createDemoDirectory } from './demo-admin-people.mjs'
+import { mainTeamId } from './demo-seed-dossier.mjs'
 import { questions } from './demo-seed-content.mjs'
 
 const fixture = (file) => readFileSync(new URL('./demo-data/' + file, import.meta.url))
@@ -9,7 +11,7 @@ const source = JSON.parse(fixture('solve-journal-game.json'))
 const now = source.start + 86_400_000
 const game = {
   info: { ...source, id: 1, limit: 4 },
-  ownTeam: { id: 1 },
+  ownTeam: source.rankings.find((row) => row.id === mainTeamId),
   source,
   attachments: new Map([[3, fixture('route-postcards.csv')]]),
   scoreboard: {
@@ -21,10 +23,11 @@ const game = {
     },
   },
 }
-const events = createDemoEvents({
+const context = {
   now, game, practice: JSON.parse(fixture('practice.json')),
   profile: { userId: 'demo-user', userName: '演示用户', email: 'excluded', phone: 'excluded' },
-})
+}
+const events = createDemoEvents({ ...context, directory: createDemoDirectory(context) })
 const request = (path) => events(new URL(path, 'http://localhost'))
 async function get(path) {
   const response = request(path)

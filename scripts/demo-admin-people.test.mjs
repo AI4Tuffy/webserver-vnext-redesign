@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { createDemoPeople } from './demo-admin-people.mjs'
-import { clockworkCaptain, dossierMembers } from './demo-seed-dossier.mjs'
+import { createDemoDirectory, createDemoPeople } from './demo-admin-people.mjs'
+import { clockworkCaptain, dossierMembers, mainTeamId } from './demo-seed-dossier.mjs'
 
 const now = Date.UTC(2026, 11, 12, 12)
 const profile = {
@@ -19,15 +19,15 @@ const profile = {
 const source = JSON.parse(readFileSync(new URL('./demo-data/solve-journal-game.json', import.meta.url), 'utf8'))
 const game = {
   info: { title: source.title },
-  ownTeam: source.rankings.find((row) => row.id === 1),
+  ownTeam: source.rankings.find((row) => row.id === mainTeamId),
   scoreboard: { items: source.rankings },
 }
-const people = createDemoPeople({
+const people = createDemoPeople(createDemoDirectory({
   now,
   profile: { ...profile, privateField: 'not-public' },
   game,
   practice: [{ title: '读图练习', attachment: 'not-public' }, { title: '未公开练习', isEnabled: false }],
-})
+}))
 const request = (path) => people(new URL('/api/admin/' + path, 'https://demo.invalid'))
 
 async function read(path) {

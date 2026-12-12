@@ -1,17 +1,17 @@
 // 本地演示的只读治理目录。用户、战队与学员组引用同一批身份，所有地址均为保留示例地址。
 import { tracks } from './demo-seed-content.mjs'
-import { clockworkCaptain, dossierMembers } from './demo-seed-dossier.mjs'
+import { clockworkCaptain, dossierMembers, visitingStudents } from './demo-seed-dossier.mjs'
 
 const day = 86400000
 const memberNames = [
-  '朝露', '夕照', '阿澄', '岸芷', '知秋', '观澜', '时雨', '北辰', '青禾', '远帆',
+  '知秋', '观澜', '时雨', '北辰', '青禾', '远帆',
   '言舟', '竹笺', '墨池', '闻溪', '林深', '砚白', '稚夏', '新桐', '望舒', '汀兰',
   '方圆', '向晚', '星野', '晓川', '静远', '予安', '书禾', '秋实', '一帆', '疏影',
   '清晏', '南乔', '长风', '希声', '陆离', '云岫', '景明', '桑榆', '西窗', '逸青',
   '雪松', '月白', '乔木', '海棠', '白露', '晴岚', '南风', '一苇', '木樨', '松涛',
 ]
 const workshopNames = [
-  '坐标纸', '负片研究室', '半格胶卷', '午夜校对组', '小数点', '索引卡片', '复写纸',
+  '折页研习社', '春潮观察站', '半格胶卷', '午夜校对组', '小数点', '索引卡片', '复写纸',
   '蓝晒工房', '山谷信号站', '向北观测队', '录音带', '平行线', '晨间读图社', '铅字盒',
   '采样小站', '风向标', '光圈与快门', '田野笔记', '刻度之间', '解码手册', '叠印小组',
   '长波收音机', '行间批注', '留声机', '石墨实验桌', '观测日志', '横纵坐标', '资料室来信',
@@ -60,10 +60,12 @@ function makeDirectory(now, profile, practice) {
 
   const topics = practice.filter((row) => row.isEnabled !== false && row.title).map((row) => row.title)
   const surnames = '张陈林赵苏吴李周杨顾徐王何秦许江路沈陆陶'
-  memberNames.forEach((userName, index) => {
+  const learners = [...visitingStudents, ...memberNames.map((userName) => ({ userName }))]
+  learners.forEach((person, index) => {
+    const { userName } = person
     const realName = surnames[index % surnames.length] + userName
     const bio = topics.length ? '最近在整理《' + topics[index % topics.length] + '》的练习笔记。' : '参与每周研习。'
-    students.push(add({ userName, realName, bio }, 'Student'))
+    students.push(add({ realName, bio, ...person }, 'Student'))
   })
   return { users, admin, teachers, students }
 }
@@ -123,7 +125,7 @@ function makeTeams(game, admin, students) {
   add(875012, '回声读图小组', '公开招募对数字记录与可视化有兴趣的同学。', students.slice(4, 6))
   workshopNames.forEach((name, index) => {
     const track = tracks[index % tracks.length]
-    const roster = rosterAt(16 + index * 2, 1 + index % 4)
+    const roster = rosterAt(16 + index * 2, index < 2 ? index + 2 : 1 + index % 4)
     add(875013 + index, name, track.tags.join('、') + '方向的课后研讨。', roster, index % 6 === 3)
   })
   return teams
@@ -131,8 +133,8 @@ function makeTeams(game, admin, students) {
 
 const config = {
   globalConfig: {
-    title: 'YINYU 本地演示', slogan: '本地演示数据', description: '供本地预览练习、培训和赛事管理流程。',
-    footerInfo: '演示环境 · 仅供本地预览', customTheme: null, apiEncryption: false, logoHash: null, faviconHash: null,
+    title: 'YINYU 本地演示', slogan: '本地演示数据', description: '本地预览站，管理数据只读。',
+    footerInfo: '本地演示 · 管理数据只读', customTheme: null, apiEncryption: false, logoHash: null, faviconHash: null,
   },
   accountPolicy: {
     allowRegister: false, activeOnRegister: false, useCaptcha: false, emailConfirmationRequired: false, emailDomainList: '',
@@ -142,6 +144,8 @@ const config = {
   },
   trainingContainerPolicy: { maxContainerCountPerUser: 1 },
 }
+
+export const demoBrand = config.globalConfig
 
 function page(rows, query) {
   const skip = Number(query.get('skip') ?? 0)
@@ -156,11 +160,15 @@ function matches(term, ...fields) {
   return !term || fields.some((value) => value?.toLowerCase().includes(term))
 }
 
-// 由演示网关先验证登录状态与请求方法。两处 /search 为生成客户端定义的只读 POST。
-export function createDemoPeople({ now, game, profile, practice }) {
+export function createDemoDirectory({ now, game, profile, practice }) {
   const { users, admin, teachers, students } = makeDirectory(now, profile, practice)
   const groups = makeGroups(now, teachers, students)
   const teams = makeTeams(game, admin, students)
+  return { users, groups, teams }
+}
+
+// 由演示网关先验证登录状态与请求方法。两处 /search 为生成客户端定义的只读 POST。
+export function createDemoPeople({ users, groups, teams }) {
   return ({ pathname, searchParams: query }) => {
     if (pathname === '/api/admin/config') return Response.json(config)
     const term = (query.get('hint') ?? query.get('keyword') ?? '').trim().toLowerCase()
