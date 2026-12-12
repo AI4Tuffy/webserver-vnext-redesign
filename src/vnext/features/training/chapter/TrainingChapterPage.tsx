@@ -3,6 +3,7 @@ import { MotionConfig } from 'motion/react'
 import { memo, useEffect, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { DataState, MarkdownContent, PageShell, SectionHeader } from '../../../shared'
+import { useReadingSections } from '../../../shared/useReadingSections'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { TrainingChapterCompletionPanel } from './TrainingChapterCompletionPanel'
 import { TrainingChapterNavigation } from './TrainingChapterNavigation'
@@ -11,7 +12,6 @@ import styles from './TrainingChapterPage.module.css'
 import { TrainingChapterTheoryPanel } from './TrainingChapterTheoryPanel'
 import { TrainingChapterVideo } from './TrainingChapterVideo'
 import { TrainingLabCard } from './TrainingLabCard'
-import { useChapterSections } from './useChapterSections'
 import { useTrainingChapterController } from './useTrainingChapterController'
 
 const LectureMarkdown = memo(MarkdownContent)
@@ -29,7 +29,7 @@ function ChapterReader({ courseId, chapterId }: { courseId: number; chapterId: n
   const lecture = useRef<HTMLDivElement>(null)
   useVNextPageTitle(chapter?.title || '课程章节')
   const ready = Boolean(chapter && course && progress)
-  const active = useChapterSections(lecture, outline, chapterId, ready)
+  const active = useReadingSections(lecture, outline, chapterId, ready)
   useEffect(() => {
     if (ready && !hash && state?.focusChapterHeading) headingRef.current?.focus({ preventScroll: true })
   }, [ready, chapterId, hash, state])

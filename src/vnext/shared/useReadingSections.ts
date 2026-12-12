@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useLocation } from 'react-router'
-import type { MarkdownOutlineItem } from '../../../shared/MarkdownContent'
+import type { MarkdownOutlineItem } from './MarkdownContent'
 
-export function useChapterSections(
-  lecture: RefObject<HTMLDivElement | null>,
+/** 目录跟随正文滚动。主动跳转时锁定所选小节，直到读者再次操控滚动。 */
+export function useReadingSections(
+  container: RefObject<HTMLElement | null>,
   sections: MarkdownOutlineItem[],
-  chapterId: number,
+  documentId: string | number,
   ready: boolean
 ) {
   const { hash, key } = useLocation()
@@ -13,7 +14,7 @@ export function useChapterSections(
   const selectedAnchor = useRef<string | null>(null)
 
   useEffect(() => {
-    const body = lecture.current
+    const body = container.current
     if (!body || !ready) return
     selectedAnchor.current = null
     const headings = Array.from(body.querySelectorAll<HTMLElement>('article h2[id], article h3[id]'))
@@ -61,9 +62,10 @@ export function useChapterSections(
       window.removeEventListener('keydown', keyScroll)
       window.removeEventListener('scrollend', sync)
     }
-  }, [lecture, chapterId, sections, ready])
+  }, [container, documentId, sections, ready])
 
   useEffect(() => {
+    selectedAnchor.current = null
     if (!ready || !hash) return
     let id: string
     try {
@@ -72,7 +74,7 @@ export function useChapterSections(
       return
     }
     const target = document.getElementById(id)
-    if (!target || !lecture.current?.contains(target)) return
+    if (!target || !container.current?.contains(target)) return
     if (sections.some((section) => section.id === id)) {
       selectedAnchor.current = id
       setActive(id)
@@ -86,7 +88,7 @@ export function useChapterSections(
       })
     })
     return () => cancelAnimationFrame(frame)
-  }, [lecture, key, hash, sections, chapterId, ready])
+  }, [container, key, hash, sections, documentId, ready])
 
   return sections.some((section) => section.id === active) ? active : sections[0]?.id
 }
