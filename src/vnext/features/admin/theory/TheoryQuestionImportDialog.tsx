@@ -93,7 +93,6 @@ export function TheoryQuestionImportDialog({
 
   return (
     <VNextDialog
-      eyebrow="IMPORT THEORY JSON"
       footer={
         <>
           <ActionButton disabled={running} onClick={onClose} type="button">取消</ActionButton>

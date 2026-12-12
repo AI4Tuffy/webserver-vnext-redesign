@@ -10,7 +10,13 @@ import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameAdminApi } from '../../api'
 import { useAdminImages } from '../../images/useAdminImages'
-import { AdminEditorActionBar, AdminEditorSection, AdminPageHeader, StatusBadge } from '../../shared/AdminWorkbench'
+import {
+  AdminEditorActionBar,
+  AdminEditorSection,
+  AdminPageHeader,
+  PageShell,
+  StatusBadge,
+} from '../../shared/AdminWorkbench'
 import type { GameAdminOutletContext } from '../GameAdminShell'
 import {
   challengeConfigurationIssues,
@@ -203,7 +209,7 @@ export function AdminChallengeEditorPage() {
   const testContainer = challenge.testContainer
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <ActionButton
@@ -214,7 +220,7 @@ export function AdminChallengeEditorPage() {
             返回题目列表
           </ActionButton>
         }
-        eyebrow={`CHALLENGE #${challenge.id}`}
+        eyebrow={`题目 #${challenge.id}`}
         title={challenge.title}
       />
       <div className={styles.statusLine}>
@@ -571,6 +577,6 @@ export function AdminChallengeEditorPage() {
         open={deleteOpen}
         title="确认删除题目"
       />
-    </div>
+    </PageShell>
   )
 }

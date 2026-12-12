@@ -1,16 +1,18 @@
-import { Eye, Search, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
 import { instanceAdminApi, nodeAdminApi, type NodeResourceItem } from '../api'
 import {
-  DataTable,
+  AdminListTable,
+  AdminLoadError,
   DetailDrawer,
   FilterToolbar,
   MetricItem,
   MetricStrip,
   PaginationBar,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
   type AdminDataColumn,
@@ -97,22 +99,6 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
       visibility: 'desktop',
       render: (resource) => <span className={styles.mono}>{resource.duration || '—'}</span>,
     },
-    {
-      id: 'action',
-      header: '操作',
-      width: 'compact',
-      align: 'right',
-      render: (resource) => (
-        <button
-          aria-label={`查看 ${resource.name}`}
-          className={styles.iconButton}
-          onClick={() => setSelected(resource)}
-          type="button"
-        >
-          <Eye size={16} />
-        </button>
-      ),
-    },
   ]
 
   const destroy = async () => {
@@ -151,12 +137,8 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.filterMark}>
-            <Search size={15} />
-            资源筛选
-          </label>
-          <select
-            aria-label="资源类型"
+          <SelectField
+            hideLabel label="资源类型"
             onChange={(event) =>
               queryState.update({ type: event.currentTarget.value === 'all' ? null : event.currentTarget.value })
             }
@@ -167,9 +149,9 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
             <option value="vm">VM</option>
             <option value="pentest">渗透环境</option>
             <option value="teamlab">TeamLab</option>
-          </select>
-          <select
-            aria-label="资源状态"
+          </SelectField>
+          <SelectField
+            hideLabel label="资源状态"
             onChange={(event) =>
               queryState.update({ status: event.currentTarget.value === 'all' ? null : event.currentTarget.value })
             }
@@ -178,7 +160,7 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
             <option value="all">全部状态</option>
             <option value="active">运行中</option>
             <option value="history">历史记录</option>
-          </select>
+          </SelectField>
         </ToolbarGroup>
       </FilterToolbar>
 
@@ -187,10 +169,10 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
       {isLoading ? (
         <DataState description="正在汇总节点上的容器、VM 和场景资源。" loading title="资源加载中" />
       ) : error ? (
-        <DataState description="节点资源接口暂时不可用。" title="资源加载失败" />
+        <AdminLoadError error={error} retry={mutate} spot="node-cursor" title="资源加载失败" />
       ) : (
         <>
-          <DataTable
+          <AdminListTable
             caption="节点运行资源"
             columns={columns}
             emptyDescription="切换资源类型或状态后重试。"

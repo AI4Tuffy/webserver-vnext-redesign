@@ -1,19 +1,22 @@
-import { Eye, Plus, Search, Upload } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { GameInfoModel, GameType } from '@Api'
-import { ActionButton, InlineFeedback } from '../../../shared/Interaction'
+import { ActionButton } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
-import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import {
   AdminDataColumn,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
 } from '../shared/AdminWorkbench'
@@ -119,17 +122,6 @@ export function AdminGamesPage() {
       visibility: 'wide',
       render: (game) => `${game.teamMemberCountLimit || '不限'} 人 · ${game.containerCountLimit ?? 0} 实例`,
     },
-    {
-      id: 'action',
-      header: '操作',
-      width: 'compact',
-      align: 'right',
-      render: (game) => (
-        <button aria-label={`管理 ${game.title}`} className={styles.iconButton} onClick={() => navigate(`/admin/games/${game.id}/info`)} type="button">
-          <Eye size={16} />
-        </button>
-      ),
-    },
   ]
 
   const pageCount = Math.max(1, Math.ceil((gamesRequest.page?.total ?? 0) / PAGE_SIZE))
@@ -143,7 +135,7 @@ export function AdminGamesPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <>
@@ -151,44 +143,42 @@ export function AdminGamesPage() {
             <ActionButton icon={<Upload size={16} />} onClick={() => setImportOpen(true)} type="button">导入比赛</ActionButton>
           </>
         }
-        eyebrow="GAME OPERATIONS"
         title="赛事管理"
       />
-      <MetricStrip>
-        <MetricItem label="比赛总数" value={gamesRequest.page?.total ?? 0} />
-        <MetricItem detail="当前加载页" label="进行中" tone={metrics.running ? 'success' : 'neutral'} value={metrics.running} />
-        <MetricItem detail="当前加载页" label="待开始" tone={metrics.scheduled ? 'info' : 'neutral'} value={metrics.scheduled} />
-        <MetricItem detail="当前加载页" label="隐藏" value={metrics.hidden} />
-      </MetricStrip>
+      {gamesRequest.page ? (
+        <MetricStrip>
+          <MetricItem label="比赛总数" value={gamesRequest.page?.total ?? 0} />
+          <MetricItem detail="当前加载页" label="进行中" tone={metrics.running ? 'success' : 'neutral'} value={metrics.running} />
+          <MetricItem detail="当前加载页" label="待开始" tone={metrics.scheduled ? 'info' : 'neutral'} value={metrics.scheduled} />
+          <MetricItem detail="当前加载页" label="隐藏" value={metrics.hidden} />
+        </MetricStrip>
+      ) : null}
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input aria-label="搜索当前页比赛" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="名称、摘要或编号" type="search" value={query} />
-          </label>
-          <select aria-label="筛选赛制" onChange={(event) => queryState.update({ type: event.currentTarget.value || null })} value={type ?? ''}>
+          <SearchInput label="搜索当前页比赛" onValueChange={setQuery} placeholder="名称、摘要或编号" shape="rounded" value={query} />
+          <SelectField hideLabel label="筛选赛制" onChange={(event) => queryState.update({ type: event.currentTarget.value || null })} value={type ?? ''}>
             <option value="">全部赛制</option>
             {Object.values(GameType).map((value) => <option key={value} value={value}>{gameTypeLabel(value)}</option>)}
-          </select>
-          <select aria-label="筛选比赛状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}>
+          </SelectField>
+          <SelectField hideLabel label="筛选比赛状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}>
             <option value="">全部状态</option>
             <option value="scheduled">未开始</option>
             <option value="running">进行中</option>
             <option value="ended">已结束</option>
-          </select>
+          </SelectField>
         </ToolbarGroup>
       </FilterToolbar>
-      {gamesRequest.error ? <InlineFeedback tone="danger">{errorMessage(gamesRequest.error, '赛事列表加载失败。')}</InlineFeedback> : null}
+      <AdminLoadError cached={Boolean(gamesRequest.page)} error={gamesRequest.error} retry={gamesRequest.mutate} title="赛事列表加载失败" />
       {gamesRequest.isLoading ? (
         <DataState description="正在读取赛事配置。" loading title="赛事列表加载中" />
-      ) : (
+      ) : !gamesRequest.page ? null : (
         <>
-          <DataTable caption="赛事管理列表" columns={columns} emptyDescription="当前加载页没有符合筛选条件的比赛。" emptyTitle="没有匹配比赛" onRowClick={(game) => navigate(`/admin/games/${game.id}/info`)} rowKey={(game) => game.id ?? game.title} rows={rows} />
+          <AdminListTable caption="赛事管理列表" columns={columns} emptyDescription="当前加载页没有符合筛选条件的比赛。" emptyTitle="没有匹配比赛" onRowClick={(game) => navigate(`/admin/games/${game.id}/info`)} rowKey={(game) => game.id ?? game.title} rows={rows} />
           <PaginationBar onPageChange={queryState.setPage} page={queryState.page} pageCount={pageCount} total={gamesRequest.page?.total} />
         </>
       )}
       <GameCreateDialog onClose={() => setCreateOpen(false)} onCreated={openCreated} open={createOpen} />
       <GameImportDialog onClose={() => setImportOpen(false)} onImported={openImported} open={importOpen} />
-    </div>
+    </PageShell>
   )
 }

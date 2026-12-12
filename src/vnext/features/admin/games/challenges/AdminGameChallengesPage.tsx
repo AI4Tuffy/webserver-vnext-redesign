@@ -1,4 +1,4 @@
-import { Eye, Plus, RefreshCw, Search } from 'lucide-react'
+import { Plus, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { ChallengeCategory, ChallengeInfoModel, ChallengeType, GameType } from '@Api'
@@ -10,12 +10,16 @@ import { gameAdminApi } from '../../api'
 import { useAdminImages } from '../../images/useAdminImages'
 import {
   AdminDataColumn,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
 } from '../../shared/AdminWorkbench'
@@ -78,9 +82,9 @@ export function AdminGameChallengesPage() {
   const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   useEffect(() => {
-    if (queryState.page <= pageCount) return
+    if (!challengesRequest.challenges || queryState.page <= pageCount) return
     queryState.update({ page: pageCount <= 1 ? null : pageCount }, { replace: true, resetPage: false })
-  }, [pageCount, queryState])
+  }, [challengesRequest.challenges, pageCount, queryState])
 
   const metrics = useMemo(() => {
     const source = challengesRequest.challenges ?? []
@@ -144,13 +148,6 @@ export function AdminGameChallengesPage() {
         </button>
       ),
     },
-    {
-      id: 'action',
-      header: '操作',
-      width: 'compact',
-      align: 'right',
-      render: (challenge) => <button aria-label={`编辑 ${challenge.title}`} className={styles.iconButton} onClick={() => navigate(`/admin/games/${gameId}/challenges/${challenge.id}`)} type="button"><Eye size={16} /></button>,
-    },
   ]
 
   if (game.gameType !== GameType.Jeopardy && game.gameType !== GameType.Mixed) {
@@ -158,7 +155,7 @@ export function AdminGameChallengesPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <>
@@ -166,28 +163,29 @@ export function AdminGameChallengesPage() {
             <ActionButton icon={<RefreshCw size={16} />} onClick={() => setFlushOpen(true)} type="button">刷新积分榜</ActionButton>
           </>
         }
-        eyebrow="CTF CHALLENGES"
         title="题目管理"
       />
-      <MetricStrip>
-        <MetricItem detail="当前比赛" label="题目总数" value={metrics.total} />
-        <MetricItem detail="选手可见" label="已启用" tone={metrics.enabled ? 'success' : 'neutral'} value={metrics.enabled} />
-        <MetricItem detail="Docker / Windows" label="容器题" value={metrics.containers} />
-        <MetricItem detail="静态 / 动态" label="附件题" value={metrics.attachments} />
-      </MetricStrip>
+      {challengesRequest.challenges ? (
+        <MetricStrip>
+          <MetricItem detail="当前比赛" label="题目总数" value={metrics.total} />
+          <MetricItem detail="选手可见" label="已启用" tone={metrics.enabled ? 'success' : 'neutral'} value={metrics.enabled} />
+          <MetricItem detail="Docker / Windows" label="容器题" value={metrics.containers} />
+          <MetricItem detail="静态 / 动态" label="附件题" value={metrics.attachments} />
+        </MetricStrip>
+      ) : null}
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}><Search aria-hidden="true" size={16} /><input aria-label="搜索题目" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="名称、分类或编号" type="search" value={query} /></label>
-          <select aria-label="筛选题目分类" onChange={(event) => queryState.update({ category: event.currentTarget.value || null })} value={category ?? ''}><option value="">全部分类</option>{Object.values(ChallengeCategory).map((value) => <option key={value} value={value}>{value}</option>)}</select>
-          <select aria-label="筛选题目类型" onChange={(event) => queryState.update({ type: event.currentTarget.value || null })} value={type ?? ''}><option value="">全部类型</option>{Object.values(ChallengeType).map((value) => <option key={value} value={value}>{challengeTypeLabel(value)}</option>)}</select>
-          <select aria-label="筛选启用状态" onChange={(event) => queryState.update({ enabled: event.currentTarget.value || null })} value={enabled ?? ''}><option value="">全部状态</option><option value="true">已启用</option><option value="false">未启用</option></select>
+          <SearchInput label="搜索题目" onValueChange={setQuery} placeholder="名称、分类或编号" shape="rounded" value={query} />
+          <SelectField hideLabel label="筛选题目分类" onChange={(event) => queryState.update({ category: event.currentTarget.value || null })} value={category ?? ''}><option value="">全部分类</option>{Object.values(ChallengeCategory).map((value) => <option key={value} value={value}>{value}</option>)}</SelectField>
+          <SelectField hideLabel label="筛选题目类型" onChange={(event) => queryState.update({ type: event.currentTarget.value || null })} value={type ?? ''}><option value="">全部类型</option>{Object.values(ChallengeType).map((value) => <option key={value} value={value}>{challengeTypeLabel(value)}</option>)}</SelectField>
+          <SelectField hideLabel label="筛选启用状态" onChange={(event) => queryState.update({ enabled: event.currentTarget.value || null })} value={enabled ?? ''}><option value="">全部状态</option><option value="true">已启用</option><option value="false">未启用</option></SelectField>
         </ToolbarGroup>
       </FilterToolbar>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {challengesRequest.error ? <InlineFeedback tone="danger">{errorMessage(challengesRequest.error, '题目列表加载失败。')}</InlineFeedback> : null}
-      {challengesRequest.isLoading ? <DataState description="正在读取比赛题目。" loading title="题目列表加载中" /> : <><DataTable caption="CTF 题目管理列表" columns={columns} emptyDescription="当前条件下没有可展示的题目。" emptyTitle="没有匹配题目" onRowClick={(challenge) => navigate(`/admin/games/${gameId}/challenges/${challenge.id}`)} rowKey={(challenge) => challenge.id ?? challenge.title} rows={rows} /><PaginationBar onPageChange={queryState.setPage} page={page} pageCount={pageCount} total={filtered.length} /></>}
+      <AdminLoadError cached={Boolean(challengesRequest.challenges)} error={challengesRequest.error} retry={challengesRequest.mutate} title="题目列表加载失败" />
+      {challengesRequest.isLoading ? <DataState description="正在读取比赛题目。" loading title="题目列表加载中" /> : !challengesRequest.challenges ? null : <><AdminListTable caption="CTF 题目管理列表" columns={columns} emptyDescription="当前条件下没有可展示的题目。" emptyTitle="没有匹配题目" onRowClick={(challenge) => navigate(`/admin/games/${gameId}/challenges/${challenge.id}`)} rowKey={(challenge) => challenge.id ?? challenge.title} rows={rows} /><PaginationBar onPageChange={queryState.setPage} page={page} pageCount={pageCount} total={filtered.length} /></>}
       <ChallengeCreateDialog gameId={gameId} onClose={() => setCreateOpen(false)} onCreated={(challengeId) => { setCreateOpen(false); navigate(`/admin/games/${gameId}/challenges/${challengeId}`) }} open={createOpen} templates={imagesRequest.images ?? []} />
       <VNextConfirmDialog message="下次打开积分榜时将重新计算排名。" onClose={() => setFlushOpen(false)} onConfirm={flush} open={flushOpen} title="刷新积分榜缓存？" />
-    </div>
+    </PageShell>
   )
 }

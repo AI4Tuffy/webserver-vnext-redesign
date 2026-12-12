@@ -76,7 +76,6 @@ export function AwdpServiceDrawer({
   return (
     <VNextDrawer
       description="保存服务草稿后仍需在启动前补齐 Checker 和 Exp 配置。"
-      eyebrow="AWDP SERVICE"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">

@@ -1,21 +1,37 @@
-import { Activity, Boxes, Cpu, MemoryStick, Monitor, RefreshCw } from 'lucide-react'
-import { ActionButton, InlineFeedback } from '../../../shared/Interaction'
-import { NodeHistoryChart } from './NodeHistoryChart'
-import { useNodeMetricHistory } from './useNodeMetricHistory'
+import { RefreshCw } from 'lucide-react'
+import { ActionButton } from '../../../shared/Interaction'
+import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
 import type { NodeSummary } from '../api'
-import { ResourceMeter } from '../shared/AdminWorkbench'
+import { MetricItem, MetricStrip } from '../shared/AdminWorkbench'
+import { NodeHistoryChart } from './NodeHistoryChart'
 import styles from './NodeTelemetryPanel.module.css'
-import {
-  liveTelemetryNodes,
-  telemetrySample,
-} from './nodeTelemetry'
+import { liveTelemetryNodes, telemetrySample } from './nodeTelemetry'
+import { useNodeMetricHistory } from './useNodeMetricHistory'
 
-const percent = (value: number | undefined) => (value === undefined ? '—' : `${value.toFixed(1)}%`)
 const historyRanges = [
   ['1h', '1 小时'],
   ['24h', '24 小时'],
   ['7d', '7 天'],
 ] as const
+
+function CurrentLoad({ nodes }: { nodes: NodeSummary[] }) {
+  const now = Date.now()
+  const current = telemetrySample(nodes, now)
+  const live = liveTelemetryNodes(nodes, now)
+  const dockerUsed = nodes.reduce((sum, node) => sum + node.allocatedContainers + node.reservedContainers, 0)
+  const dockerMax = nodes.reduce((sum, node) => sum + node.maxContainers, 0)
+  const vmUsed = nodes.reduce((sum, node) => sum + node.allocatedVms + node.reservedVms, 0)
+  const vmMax = nodes.reduce((sum, node) => sum + node.maxVms, 0)
+  const sample = current ? (nodes.length > 1 ? `${live.length} 个节点平均` : '最近心跳') : '暂无读数'
+  return (
+    <MetricStrip>
+      <MetricItem label="CPU 使用率" value={current ? `${current.cpu.toFixed(1)}%` : '—'} detail={sample} />
+      <MetricItem label="内存使用率" value={current ? `${current.memory.toFixed(1)}%` : '—'} detail={sample} />
+      <MetricItem label="Docker 槽位" value={`${dockerUsed} / ${dockerMax}`} detail="已分配与已预留" />
+      <MetricItem label="VM 槽位" value={`${vmUsed} / ${vmMax}`} detail="已分配与已预留" />
+    </MetricStrip>
+  )
+}
 
 export function NodeTelemetryPanel({
   nodes,
@@ -28,98 +44,40 @@ export function NodeTelemetryPanel({
   failed?: boolean
   nodeId?: string
 }) {
-  const current = failed ? null : telemetrySample(nodes)
-  const live = failed ? [] : liveTelemetryNodes(nodes)
   const history = useNodeMetricHistory(nodeId)
-  const dockerUsed = nodes.reduce((sum, node) => sum + node.allocatedContainers + node.reservedContainers, 0)
-  const dockerMax = nodes.reduce((sum, node) => sum + node.maxContainers, 0)
-  const vmUsed = nodes.reduce((sum, node) => sum + node.allocatedVms + node.reservedVms, 0)
-  const vmMax = nodes.reduce((sum, node) => sum + node.maxVms, 0)
-  const missing = loading ? '读取中' : failed ? '读取失败' : '暂无读数'
+  const hasSamples = history.data?.points.some((point) => point.cpuLoad !== null || point.memoryLoad !== null)
 
   return (
     <section aria-label="节点实时监控" aria-busy={loading} className={styles.telemetry}>
-      <div className={styles.cards}>
-        <article className={styles.card}>
-          <span>
-            <Cpu size={16} /> CPU 使用率
-          </span>
-          <strong>{current ? percent(current.cpu) : '—'}</strong>
-          <small>{current ? `${live.length} 个节点平均` : missing}</small>
-          <ResourceMeter
-            label="CPU 使用率"
-            max={100}
-            value={current?.cpu ?? 0}
-            detail={current ? percent(current.cpu) : '未上报'}
-          />
-        </article>
-        <article className={styles.card} data-kind="memory">
-          <span>
-            <MemoryStick size={16} /> 内存使用率
-          </span>
-          <strong>{current ? percent(current.memory) : '—'}</strong>
-          <small>{current ? `${live.length} / ${nodes.length} 节点` : missing}</small>
-          <ResourceMeter
-            label="内存使用率"
-            max={100}
-            value={current?.memory ?? 0}
-            detail={current ? percent(current.memory) : '未上报'}
-          />
-        </article>
-        <article className={styles.card}>
-          <span>
-            <Boxes size={16} /> Docker 槽位
-          </span>
-          <strong>
-            {failed || loading ? '—' : dockerUsed}
-            <em> / {failed || loading ? '—' : dockerMax}</em>
-          </strong>
-          <small>已分配 + 已预留</small>
-          <ResourceMeter label="Docker 槽位" max={dockerMax} value={dockerUsed} />
-        </article>
-        <article className={styles.card}>
-          <span>
-            <Monitor size={16} /> VM 槽位
-          </span>
-          <strong>
-            {failed || loading ? '—' : vmUsed}
-            <em> / {failed || loading ? '—' : vmMax}</em>
-          </strong>
-          <small>已分配 + 已预留</small>
-          <ResourceMeter label="VM 槽位" max={vmMax} value={vmUsed} />
-        </article>
-      </div>
+      {!failed && !loading && nodes.length > 0 ? <CurrentLoad nodes={nodes} /> : null}
       <article className={styles.trend}>
-        <header>
-          <h2>
-            <Activity size={17} /> 负载趋势
-          </h2>
-          <div className={styles.legend}>
-            <span>
-              CPU <b>{percent(current?.cpu)}</b>
-            </span>
-            <span>
-              内存 <b>{percent(current?.memory)}</b>
-            </span>
-          </div>
+        <header className={styles.trendHeader}>
+          <h2 className={styles.trendTitle}>负载趋势</h2>
+          {hasSamples && !history.error ? (
+            <div className={styles.legend}>
+              <span className={styles.cpu}>CPU</span>
+              <span className={styles.memory}>内存</span>
+            </div>
+          ) : null}
           <div className={styles.rangeControls}>
-            <div className={styles.rangeSegments} role="group" aria-label="历史时间范围">
+            <SegmentedControl activeKey={history.range} aria-label="历史时间范围" role="group" size="sm">
               {historyRanges.map(([range, label]) => (
                 <button
                   key={range}
                   aria-label={`近 ${label}`}
                   aria-pressed={history.range === range}
+                  className={segmentedItemClassName}
                   onClick={() => history.setRange(range)}
                   type="button"
                 >
                   {label}
                 </button>
               ))}
-            </div>
+            </SegmentedControl>
             <ActionButton
               aria-label="刷新趋势"
               className={styles.refreshHistory}
-              icon={<RefreshCw aria-hidden="true" size={14} />}
+              icon={<RefreshCw aria-hidden="true" size={16} />}
               loading={history.isValidating}
               onClick={() => history.mutate()}
               title="刷新趋势"
@@ -128,11 +86,19 @@ export function NodeTelemetryPanel({
             />
           </div>
         </header>
-        {history.error ? <InlineFeedback tone="danger">历史负载读取失败，请重试。</InlineFeedback> :
-          history.isLoading ? <p className={styles.emptyHistory} role="status">正在加载历史负载…</p> :
-          history.data?.points.some(point => point.cpuLoad !== null || point.memoryLoad !== null) ?
-            <NodeHistoryChart key={JSON.stringify([nodeId, history.range])} history={history.data} /> :
-            <p className={styles.emptyHistory}>该时段暂无记录</p>}
+        {history.error ? (
+          <p className={styles.historyError} role="alert">
+            历史负载读取失败，请重试。
+          </p>
+        ) : history.isLoading ? (
+          <p className={styles.emptyHistory} role="status">
+            正在加载历史负载…
+          </p>
+        ) : hasSamples && history.data ? (
+          <NodeHistoryChart key={JSON.stringify([nodeId, history.range])} history={history.data} />
+        ) : (
+          <p className={styles.emptyHistory}>该时段暂无记录</p>
+        )}
       </article>
     </section>
   )

@@ -1,4 +1,4 @@
-import { Calculator, RefreshCw, Search } from 'lucide-react'
+import { Calculator, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import {
@@ -8,7 +8,7 @@ import {
   TheoryScoreboardItemModel,
 } from '@Api'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
-import { DataState } from '../../../shared/Primitives'
+import { DataState, SectionHeader } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { theoryPaperTotalScore } from '../../theory/paperModel'
@@ -16,12 +16,16 @@ import { theoryAdminApi } from '../api'
 import type { GameAdminOutletContext } from '../games/GameAdminShell'
 import {
   AdminDataColumn,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
 } from '../shared/AdminWorkbench'
@@ -89,9 +93,9 @@ export function AdminTheoryResultsPage() {
   const maximumScore = scoreboard.reduce((maximum, item) => Math.max(maximum, item.maxScore ?? 0), paperMaximumScore)
 
   useEffect(() => {
-    if (queryState.page <= pageCount) return
+    if (!results || queryState.page <= pageCount) return
     queryState.update({ page: pageCount <= 1 ? null : pageCount }, { replace: true, resetPage: false })
-  }, [pageCount, queryState])
+  }, [results, pageCount, queryState])
 
   const refresh = async () => {
     setFeedback(null)
@@ -167,7 +171,7 @@ export function AdminTheoryResultsPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <>
@@ -175,31 +179,28 @@ export function AdminTheoryResultsPage() {
             <ActionButton disabled={recalculating} icon={<Calculator size={16} />} onClick={() => setRecalculateOpen(true)} tone="primary" type="button">重新判分</ActionButton>
           </>
         }
-        eyebrow="THEORY RESULTS"
         title="理论成绩"
       />
-      <MetricStrip density="comfortable">
-        <MetricItem detail="已审核参赛队伍" label="榜单队伍" value={scoreboard.length} />
-        <MetricItem detail="最终提交不可修改" label="已提交答卷" tone={submittedCount ? 'success' : 'neutral'} value={submittedCount} />
-        <MetricItem detail="尚未计入队伍成绩" label="草稿答卷" tone={draftCount ? 'warning' : 'neutral'} value={draftCount} />
-        <MetricItem detail="一队取成员最高分" label="试卷满分" value={maximumScore || '—'} />
-      </MetricStrip>
+      {results ? (
+        <MetricStrip>
+          <MetricItem detail="已审核参赛队伍" label="榜单队伍" value={scoreboard.length} />
+          <MetricItem detail="最终提交不可修改" label="已提交答卷" tone={submittedCount ? 'success' : 'neutral'} value={submittedCount} />
+          <MetricItem detail="尚未计入队伍成绩" label="草稿答卷" tone={draftCount ? 'warning' : 'neutral'} value={draftCount} />
+          <MetricItem detail="一队取成员最高分" label="试卷满分" value={maximumScore || '—'} />
+        </MetricStrip>
+      ) : null}
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {request.error ? <InlineFeedback tone="danger">{errorMessage(request.error, '理论成绩加载失败。')}</InlineFeedback> : null}
+      <AdminLoadError cached={Boolean(results)} error={request.error} title="理论成绩加载失败" />
       {paperRequest.error ? <InlineFeedback tone="danger">{errorMessage(paperRequest.error, '试卷满分读取失败。')}</InlineFeedback> : null}
       {request.isLoading && !results ? (
         <DataState description="正在读取队伍榜单和个人答卷。" loading title="理论成绩加载中" />
-      ) : (
+      ) : !results ? null : (
         <>
           <section className={styles.section}>
-            <header className={styles.sectionHeader}>
-              <div><span>TEAM SCOREBOARD</span><h2>队伍榜单</h2></div>
-              <p>每支队伍只计入成员最终提交中的最高分；同分时较早提交优先。</p>
-            </header>
-            <DataTable
+            <SectionHeader title="队伍榜单" description="每队取成员最终提交的最高分，同分时较早提交优先。" />
+            <AdminListTable
               caption="理论考试队伍榜单"
               columns={scoreboardColumns}
-              density="comfortable"
               emptyDescription={keyword ? '当前搜索条件没有匹配队伍。' : '暂无已审核参赛队伍。'}
               emptyTitle="没有榜单数据"
               rowKey={(item) => item.teamId ?? item.teamName ?? 'unknown-team'}
@@ -207,26 +208,20 @@ export function AdminTheoryResultsPage() {
             />
           </section>
           <section className={styles.section}>
-            <header className={styles.sectionHeader}>
-              <div><span>ANSWER SHEETS</span><h2>个人答卷摘要</h2></div>
-            </header>
+            <SectionHeader title="个人答卷摘要" />
             <FilterToolbar>
               <ToolbarGroup grow>
-                <label className={styles.searchBox}>
-                  <Search aria-hidden="true" size={16} />
-                  <input aria-label="搜索理论答卷" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="队伍、用户或答卷编号" type="search" value={query} />
-                </label>
-                <select aria-label="筛选答卷状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}>
+                <SearchInput label="搜索理论答卷" onValueChange={setQuery} placeholder="队伍、用户或答卷编号" shape="rounded" value={query} />
+                <SelectField hideLabel label="筛选答卷状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}>
                   <option value="">全部状态</option>
                   <option value={TheoryAnswerSheetStatus.Draft}>草稿</option>
                   <option value={TheoryAnswerSheetStatus.Submitted}>已提交</option>
-                </select>
+                </SelectField>
               </ToolbarGroup>
             </FilterToolbar>
-            <DataTable
+            <AdminListTable
               caption="理论考试个人答卷摘要"
               columns={submissionColumns}
-              density="comfortable"
               emptyDescription="当前条件下没有个人答卷。"
               emptyTitle="没有匹配答卷"
               rowKey={(item) => item.id ?? `${item.userId}-${item.participationId}`}
@@ -245,6 +240,6 @@ export function AdminTheoryResultsPage() {
         title="重新判定理论成绩？"
         tone="primary"
       />
-    </div>
+    </PageShell>
   )
 }

@@ -1,4 +1,4 @@
-import { Save, Search, Trash2 } from 'lucide-react'
+import { Save, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { type AdminTeamModel, type TeamInfoModel } from '@Api'
 import { TextAreaField, TextField, ToggleField } from '../../../shared/FormControls'
@@ -8,16 +8,19 @@ import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { commonAdminApi } from '../api'
 import {
-  type AdminDataColumn,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   DetailDrawer,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
   StatusBadge,
   ToolbarGroup,
+  type AdminDataColumn,
 } from '../shared/AdminWorkbench'
 import { useAdminQueryState } from '../shared/useAdminQueryState'
 import styles from './AdminTeamsPage.module.css'
@@ -152,30 +155,29 @@ export function AdminTeamsPage() {
   const pageCount = teamsRequest.page?.searchResult ? 1 : Math.max(1, Math.ceil((teamsRequest.page?.total ?? 0) / PAGE_SIZE))
 
   return (
-    <div className={styles.page}>
-      <AdminPageHeader eyebrow="TEAM GOVERNANCE" title="战队管理" />
-      <MetricStrip>
-        <MetricItem detail={keyword ? '搜索结果' : '服务器记录'} label="战队总数" value={teamsRequest.page?.total ?? 0} />
-        <MetricItem detail="当前加载页" label="开放" tone={metrics.open ? 'success' : 'neutral'} value={metrics.open} />
-        <MetricItem detail="当前加载页" label="锁定" tone={metrics.locked ? 'danger' : 'neutral'} value={metrics.locked} />
-        <MetricItem detail="当前加载页" label="成员" value={metrics.members} />
-      </MetricStrip>
+    <PageShell variant="studio">
+      <AdminPageHeader title="战队管理" />
+      {teamsRequest.page ? (
+        <MetricStrip>
+          <MetricItem detail={keyword ? '搜索结果' : '服务器记录'} label="战队总数" value={teamsRequest.page?.total ?? 0} />
+          <MetricItem detail="当前加载页" label="开放" tone={metrics.open ? 'success' : 'neutral'} value={metrics.open} />
+          <MetricItem detail="当前加载页" label="锁定" tone={metrics.locked ? 'danger' : 'neutral'} value={metrics.locked} />
+          <MetricItem detail="当前加载页" label="成员" value={metrics.members} />
+        </MetricStrip>
+      ) : null}
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input aria-label="搜索战队" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="输入战队名称" type="search" value={query} />
-          </label>
+          <SearchInput label="搜索战队" onValueChange={setQuery} placeholder="输入战队名称" shape="rounded" value={query} />
         </ToolbarGroup>
       </FilterToolbar>
       {keyword ? <InlineFeedback>搜索由服务器返回最多一组匹配结果，清空关键字后恢复常规分页。</InlineFeedback> : null}
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {teamsRequest.error ? <InlineFeedback tone="danger">{errorMessage(teamsRequest.error, '战队列表加载失败。')}</InlineFeedback> : null}
+      <AdminLoadError cached={Boolean(teamsRequest.page)} error={teamsRequest.error} retry={teamsRequest.mutate} title="战队列表加载失败" />
       {teamsRequest.isLoading ? (
         <DataState description="正在读取战队与成员信息。" loading title="战队列表加载中" />
-      ) : (
+      ) : !teamsRequest.page ? null : (
         <>
-          <DataTable caption="平台战队管理列表" columns={columns} onRowClick={setSelected} rowKey={(team) => team.id ?? team.name ?? 'unknown'} rows={source} />
+          <AdminListTable caption="平台战队管理列表" columns={columns} onRowClick={setSelected} rowKey={(team) => team.id ?? team.name ?? 'unknown'} rows={source} />
           <PaginationBar onPageChange={queryState.setPage} page={teamsRequest.page?.searchResult ? 1 : queryState.page} pageCount={pageCount} total={teamsRequest.page?.total} />
         </>
       )}
@@ -210,6 +212,6 @@ export function AdminTeamsPage() {
         open={Boolean(deleteTarget)}
         title="删除战队"
       />
-    </div>
+    </PageShell>
   )
 }

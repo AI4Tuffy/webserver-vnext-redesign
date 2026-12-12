@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router'
@@ -58,7 +59,7 @@ beforeEach(() => {
   window.scrollTo = vi.fn()
 })
 describe('Admin logs reading workflow', () => {
-  it('shows localized facts and opens the drawer with keyboard row activation', () => {
+  it('shows localized facts and opens the drawer with one accessible event title', async () => {
     page()
     expect(screen.getAllByText('实时已连接')).toHaveLength(1)
     expect(screen.getByText('本页 1 条 · 异常 0 · 警告 0')).toBeVisible()
@@ -66,7 +67,11 @@ describe('Admin logs reading workflow', () => {
     expect(screen.getByText('节点 · 训练节点一')).toBeVisible()
     expect(screen.getByText('关键词、操作人和结果仅筛选当前页；级别与关联条件查询全部历史。')).toBeVisible()
     const row = screen.getByText('节点能力变化').closest('tr')!
-    fireEvent.keyDown(row, { key: 'Enter' })
+    expect(row).not.toHaveAttribute('tabindex')
+    const event = within(row).getByRole('button', { name: /^查看日志详情.*节点能力变化/ })
+    expect(within(row).getAllByRole('button')).toHaveLength(1)
+    event.focus()
+    await userEvent.setup().keyboard('{Enter}')
     const drawer = screen.getByRole('dialog')
     expect(within(drawer).getByRole('heading', { name: '节点能力变化' })).toBeVisible()
     expect(within(drawer).queryByText('异常诊断')).toBeNull()

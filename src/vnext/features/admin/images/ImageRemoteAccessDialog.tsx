@@ -72,7 +72,6 @@ export function ImageRemoteAccessDialog({
 
   return (
     <VNextDialog
-      eyebrow="REMOTE OPERATIONS"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">

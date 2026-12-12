@@ -1,4 +1,4 @@
-import { FileUp, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { FileUp, Pencil, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { TheoryQuestionBankItemModel, TheoryQuestionEditModel, TheoryQuestionType } from '@Api'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
@@ -15,12 +15,15 @@ import {
 import { theoryAdminApi } from '../api'
 import {
   AdminDataColumn,
+  AdminIconAction,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
-  MetricItem,
-  MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
 } from '../shared/AdminWorkbench'
@@ -86,9 +89,9 @@ export function AdminTheoryBankPage() {
   const page = Math.min(queryState.page, pageCount)
   const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
   const typeCounts = useMemo(() => ({
-    single: questions.filter((question) => question.type === TheoryQuestionType.SingleChoice).length,
-    multiple: questions.filter((question) => question.type === TheoryQuestionType.MultipleChoice).length,
-    trueFalse: questions.filter((question) => question.type === TheoryQuestionType.TrueFalse).length,
+    [TheoryQuestionType.SingleChoice]: questions.filter((question) => question.type === TheoryQuestionType.SingleChoice).length,
+    [TheoryQuestionType.MultipleChoice]: questions.filter((question) => question.type === TheoryQuestionType.MultipleChoice).length,
+    [TheoryQuestionType.TrueFalse]: questions.filter((question) => question.type === TheoryQuestionType.TrueFalse).length,
   }), [questions])
 
   const openEditor = (question: TheoryQuestionBankItemModel | null) => {
@@ -164,15 +167,15 @@ export function AdminTheoryBankPage() {
       align: 'right',
       render: (question) => (
         <span className={styles.rowActions}>
-          <button aria-label={`编辑 ${question.title}`} className={styles.iconButton} onClick={() => openEditor(question)} type="button"><Pencil size={16} /></button>
-          <button aria-label={`删除 ${question.title}`} className={styles.iconButton} data-danger onClick={() => setDeleteTarget(question)} type="button"><Trash2 size={16} /></button>
+          <AdminIconAction label={`编辑 ${question.title}`} onClick={() => openEditor(question)}><Pencil size={16} /></AdminIconAction>
+          <AdminIconAction label={`删除 ${question.title}`} danger onClick={() => setDeleteTarget(question)}><Trash2 size={16} /></AdminIconAction>
         </span>
       ),
     },
   ]
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <>
@@ -181,76 +184,47 @@ export function AdminTheoryBankPage() {
             <ActionButton icon={<Plus size={16} />} onClick={() => openEditor(null)} tone="primary" type="button">新建题目</ActionButton>
           </>
         }
-        eyebrow="THEORY QUESTION BANK"
+        description="筛选仅限本次加载的题目，最多 5,000 道。"
         title="理论题库"
       />
-      <MetricStrip density="comfortable">
-        <MetricItem detail="最多加载 5000 条" label="当前题目" value={questions.length} />
-        <MetricItem detail="共享题库" label="题库数量" value={banks.length} />
-        <MetricItem detail={`多选 ${typeCounts.multiple}`} label="单选题" value={typeCounts.single} />
-        <MetricItem detail={`标签 ${tags.length}`} label="判断题" value={typeCounts.trueFalse} />
-      </MetricStrip>
-      <div className={styles.catalog}>
-        <aside className={styles.filterPanel}>
-          <header>
-            <span>QUESTION FILTERS</span>
-            <h2>筛选范围</h2>
-          </header>
-          <section>
-            <strong>题型</strong>
-            <div className={styles.filterOptions}>
-              <button data-active={!type || undefined} onClick={() => queryState.update({ type: null })} type="button">全部题型 <small>{questions.length}</small></button>
-              {Object.values(TheoryQuestionType).map((value) => (
-                <button data-active={type === value || undefined} key={value} onClick={() => queryState.update({ type: value })} type="button">
-                  {theoryQuestionTypeLabel(value)}
-                  <small>{value === TheoryQuestionType.SingleChoice ? typeCounts.single : value === TheoryQuestionType.MultipleChoice ? typeCounts.multiple : typeCounts.trueFalse}</small>
-                </button>
-              ))}
-            </div>
-          </section>
-          <section>
-            <strong>题库</strong>
-            <div className={styles.filterOptions}>
-              <button data-active={!bank || undefined} onClick={() => queryState.update({ bank: null })} type="button">全部题库 <small>{banks.length}</small></button>
-              {banks.map((value) => <button data-active={bank === value || undefined} key={value} onClick={() => queryState.update({ bank: value })} type="button">{value}</button>)}
-            </div>
-          </section>
-          {tags.length ? (
-            <section>
-              <strong>标签</strong>
-              <div className={styles.filterOptions}>
-                <button data-active={!tag || undefined} onClick={() => queryState.update({ tag: null })} type="button">全部标签 <small>{tags.length}</small></button>
-                {tags.map((value) => <button data-active={tag === value || undefined} key={value} onClick={() => queryState.update({ tag: value })} type="button">{value}</button>)}
-              </div>
-            </section>
+      <FilterToolbar>
+        <ToolbarGroup grow>
+          <SearchInput label="搜索理论题目" onValueChange={setQuery} placeholder="题干、解析、题库、标签或编号" shape="rounded" value={query} />
+          <SelectField hideLabel label="筛选题型" onValueChange={(value) => queryState.update({ type: value || null })} value={type ?? ''}>
+            <option value="">全部题型{request.questions && `（${questions.length}）`}</option>
+            {Object.values(TheoryQuestionType).map((value) => (
+              <option key={value} value={value}>
+                {theoryQuestionTypeLabel(value)}{request.questions && `（${typeCounts[value]}）`}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField hideLabel label="筛选题库" onValueChange={(value) => queryState.update({ bank: value || null })} value={bank ?? ''}>
+            <option value="">全部题库{request.questions && `（${banks.length}）`}</option>
+            {banks.map((value) => <option key={value} value={value}>{value}</option>)}
+          </SelectField>
+          {tags.length || tag ? (
+            <SelectField hideLabel label="筛选标签" onValueChange={(value) => queryState.update({ tag: value || null })} value={tag ?? ''}>
+              <option value="">全部标签{request.questions && `（${tags.length}）`}</option>
+              {tags.map((value) => <option key={value} value={value}>{value}</option>)}
+            </SelectField>
           ) : null}
-          <button className={styles.clearFilters} disabled={!type && !bank && !tag} onClick={() => queryState.update({ type: null, bank: null, tag: null })} type="button">
-            <RotateCcw size={15} />
-            重置筛选
-          </button>
-        </aside>
-        <main className={styles.tableColumn}>
-          <InlineFeedback>当前接口没有结构化筛选和总数；题型、题库与标签筛选作用于本次加载的最多 5000 条服务器记录。</InlineFeedback>
-          <FilterToolbar>
-            <ToolbarGroup grow>
-              <label className={styles.searchBox}>
-                <Search aria-hidden="true" size={17} />
-                <input aria-label="搜索理论题目" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="搜索题干、解析、题库、标签或编号" type="search" value={query} />
-              </label>
-            </ToolbarGroup>
-          </FilterToolbar>
-          {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-          {request.error ? <InlineFeedback tone="danger">{errorMessage(request.error, '理论题库加载失败。')}</InlineFeedback> : null}
-          {request.isLoading ? (
-            <DataState description="正在读取全平台理论题库。" loading title="理论题库加载中" />
-          ) : (
-            <>
-              <DataTable caption="理论题库管理列表" columns={columns} density="comfortable" emptyDescription="当前筛选条件下没有可展示的理论题目。" emptyTitle="没有匹配题目" onRowClick={openEditor} rowKey={(question) => question.id ?? question.title} rows={rows} />
-              <PaginationBar onPageChange={queryState.setPage} page={page} pageCount={pageCount} total={filtered.length} />
-            </>
-          )}
-        </main>
-      </div>
+          {type || bank || tag ? (
+            <ActionButton icon={<RotateCcw size={15} />} onClick={() => queryState.update({ type: null, bank: null, tag: null })} tone="ghost" type="button">
+              重置筛选
+            </ActionButton>
+          ) : null}
+        </ToolbarGroup>
+      </FilterToolbar>
+      {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
+      <AdminLoadError cached={Boolean(request.questions)} error={request.error} title="理论题库加载失败" />
+      {request.isLoading ? (
+        <DataState description="正在读取全平台理论题库。" loading title="理论题库加载中" />
+      ) : request.questions ? (
+        <>
+          <AdminListTable caption="理论题库管理列表" columns={columns} emptyDescription="当前筛选条件下没有可展示的理论题目。" emptyTitle="没有匹配题目" rowKey={(question) => question.id ?? question.title} rows={rows} />
+          <PaginationBar onPageChange={queryState.setPage} page={page} pageCount={pageCount} total={filtered.length} />
+        </>
+      ) : null}
       <TheoryQuestionDialog
         loading={saving}
         onClose={() => { setEditorOpen(false); setActiveQuestion(null) }}
@@ -274,6 +248,6 @@ export function AdminTheoryBankPage() {
         open={Boolean(deleteTarget)}
         title="删除理论题目？"
       />
-    </div>
+    </PageShell>
   )
 }

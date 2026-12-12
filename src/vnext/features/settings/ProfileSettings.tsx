@@ -1,173 +1,124 @@
-import { ImagePlus, Save, UserRound } from 'lucide-react'
-import { ChangeEvent, FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { Save } from 'lucide-react'
+import { ChangeEvent, FormEvent, useState } from 'react'
 import { ProfileUpdateModel } from '@Api'
 import { DataState, SectionHeader, TextAreaField, TextField } from '../../shared'
 import { ActionButton, InlineFeedback } from '../../shared/Interaction'
 import { errorMessage } from '../../shared/errors'
 import { useCurrentAccount } from '../account/useCurrentAccount'
+import { ProfileAvatar } from './ProfileAvatar'
 import styles from './SettingsPage.module.css'
 import { settingsApi } from './settingsApi'
 
+type ProfileSection = 'avatar' | 'profile' | 'email'
+
 export function ProfileSettings() {
   const account = useCurrentAccount()
-  const [model, setModel] = useState<ProfileUpdateModel>({})
-  const [email, setEmail] = useState('')
-  const imageInput = useRef<HTMLInputElement>(null)
-  const avatarHintId = useId()
+  const [draft, setDraft] = useState<ProfileUpdateModel>({})
+  const [emailDraft, setEmail] = useState<string>()
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null)
-
-  useEffect(() => {
-    if (!account.user) return
-    setModel({
-      userName: account.user.userName,
-      bio: account.user.bio,
-      phone: account.user.phone,
-      realName: account.user.realName,
-      stdNumber: account.user.stdNumber,
-    })
-    setEmail(account.user.email ?? '')
-  }, [account.user])
-
-  useEffect(() => {
-    if (!avatarFile) {
-      setAvatarPreview(null)
-      return undefined
-    }
-    const url = URL.createObjectURL(avatarFile)
-    setAvatarPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [avatarFile])
+  const [saving, setSaving] = useState<ProfileSection | null>(null)
+  const [feedback, setFeedback] = useState<{
+    target: ProfileSection
+    tone: 'success' | 'danger'
+    message: string
+  } | null>(null)
 
   if (!account.user && !account.error) return <DataState loading title="资料加载中" />
   if (!account.user) return <DataState description="请先登录后再修改账户资料。" title="需要登录" />
 
+  // 上传头像也会刷新账户信息，已输入的资料和邮箱草稿应继续保留。
+  const model: ProfileUpdateModel = {
+    userName: account.user.userName,
+    bio: account.user.bio,
+    phone: account.user.phone,
+    realName: account.user.realName,
+    stdNumber: account.user.stdNumber,
+    ...draft,
+  }
+  const email = emailDraft ?? account.user.email ?? ''
   const updateField =
     (field: keyof ProfileUpdateModel) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const value = event.currentTarget.value
-      setModel((current) => ({ ...current, [field]: value }))
+      setDraft((current) => ({ ...current, [field]: value }))
     }
 
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
+    if (saving) return
+    setSaving('profile')
     setFeedback(null)
     try {
       await settingsApi.updateProfile(model)
       await account.mutate()
-      setFeedback({ tone: 'success', message: '个人资料已保存。' })
+      setDraft((current) => (current === draft ? {} : current))
+      setFeedback({ target: 'profile', tone: 'success', message: '个人资料已保存。' })
     } catch (error) {
-      setFeedback({ tone: 'danger', message: errorMessage(error, '个人资料保存失败。') })
+      setFeedback({ target: 'profile', tone: 'danger', message: errorMessage(error, '个人资料保存失败。') })
     } finally {
-      setSaving(false)
+      setSaving(null)
     }
   }
 
   const uploadAvatar = async () => {
     if (!avatarFile) return
-    setSaving(true)
+    setSaving('avatar')
     setFeedback(null)
     try {
       await settingsApi.uploadAvatar(avatarFile)
       await account.mutate()
       setAvatarFile(null)
-      setFeedback({ tone: 'success', message: '头像已更新。' })
+      setFeedback({ target: 'avatar', tone: 'success', message: '头像已更新。' })
     } catch (error) {
-      setFeedback({ tone: 'danger', message: errorMessage(error, '头像上传失败。') })
+      setFeedback({ target: 'avatar', tone: 'danger', message: errorMessage(error, '头像上传失败。') })
     } finally {
-      setSaving(false)
+      setSaving(null)
     }
   }
 
-  const changeEmail = async () => {
-    if (!email.trim() || email === account.user?.email) return
-    setSaving(true)
+  const changeEmail = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving || !email.trim() || email.trim() === account.user?.email) return
+    setSaving('email')
     setFeedback(null)
     try {
       const confirmationSent = await settingsApi.changeEmail(email.trim())
       setFeedback({
+        target: 'email',
         tone: 'success',
         message: confirmationSent ? '确认邮件已发送，请完成邮箱验证。' : '邮箱变更请求已提交。',
       })
     } catch (error) {
-      setFeedback({ tone: 'danger', message: errorMessage(error, '邮箱变更请求失败。') })
+      setFeedback({ target: 'email', tone: 'danger', message: errorMessage(error, '邮箱变更请求失败。') })
     } finally {
-      setSaving(false)
+      setSaving(null)
     }
   }
 
+  const feedbackFor = (target: ProfileSection) =>
+    feedback?.target === target ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null
+
   return (
     <div className={styles.settingsContent}>
-      <SectionHeader title="个人资料" description="公开资料用于平台内展示，真实姓名、学号和手机号仅用于内部管理。" />
-      {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      <section className={styles.avatarSection} aria-label="头像">
-        <div className={styles.avatarPreview}>
-          {avatarPreview || account.user.avatar ? (
-            <img className={styles.avatarImage} alt="头像预览" src={avatarPreview || account.user.avatar || ''} />
-          ) : (
-            <UserRound size={28} />
-          )}
-        </div>
-        <div className={styles.avatarControls}>
-          <p className={styles.avatarHint} id={avatarHintId}>支持常见图片格式，文件不超过 3MB。</p>
-          <div className={styles.avatarActions}>
-            <input
-              accept="image/*"
-              aria-label="选择头像图片"
-              hidden
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0]
-                if (file) setAvatarFile(file)
-                event.currentTarget.value = ''
-              }}
-              ref={imageInput}
-              type="file"
-            />
-            <ActionButton
-              aria-describedby={avatarHintId}
-              disabled={saving}
-              icon={<ImagePlus size={16} />}
-              onClick={() => imageInput.current?.click()}
-              shape="pill"
-              type="button"
-            >
-              选择图片
-            </ActionButton>
-            <ActionButton disabled={!avatarFile || saving} onClick={uploadAvatar} shape="pill" type="button">
-              上传头像
-            </ActionButton>
-          </div>
-          {avatarFile && <span className={styles.selectedImage} role="status">{avatarFile.name}</span>}
-        </div>
-      </section>
+      <SectionHeader title="公开资料" description="头像、用户名和个人简介会在平台内展示。" />
+      <ProfileAvatar
+        avatar={account.user.avatar}
+        avatarFile={avatarFile}
+        disabled={Boolean(saving)}
+        loading={saving === 'avatar'}
+        onSelect={setAvatarFile}
+        onUpload={uploadAvatar}
+      />
+      {feedbackFor('avatar')}
       <form className={styles.form} onSubmit={(event) => void saveProfile(event)}>
-        <div className={styles.formGrid}>
-          <TextField
-            label="用户名"
-            maxLength={15}
-            minLength={3}
-            onChange={updateField('userName')}
-            required
-            value={model.userName ?? ''}
-          />
-          <TextField
-            label="真实姓名"
-            hint="内部资料"
-            maxLength={128}
-            onChange={updateField('realName')}
-            value={model.realName ?? ''}
-          />
-          <TextField
-            label="学号"
-            hint="内部资料"
-            maxLength={64}
-            onChange={updateField('stdNumber')}
-            value={model.stdNumber ?? ''}
-          />
-          <TextField label="手机号" hint="内部资料" onChange={updateField('phone')} value={model.phone ?? ''} />
-        </div>
+        <TextField
+          autoComplete="username"
+          label="用户名"
+          maxLength={15}
+          minLength={3}
+          onChange={updateField('userName')}
+          required
+          value={model.userName ?? ''}
+        />
         <TextAreaField
           label="个人简介"
           maxLength={128}
@@ -175,30 +126,53 @@ export function ProfileSettings() {
           rows={4}
           value={model.bio ?? ''}
         />
+        <fieldset className={styles.privateFields}>
+          <legend className={styles.legend}>内部资料</legend>
+          <div className={styles.formGrid}>
+            <TextField
+              autoComplete="name"
+              label="真实姓名"
+              maxLength={128}
+              onChange={updateField('realName')}
+              value={model.realName ?? ''}
+            />
+            <TextField label="学号" maxLength={64} onChange={updateField('stdNumber')} value={model.stdNumber ?? ''} />
+            <TextField
+              autoComplete="tel"
+              label="手机号"
+              onChange={updateField('phone')}
+              type="tel"
+              value={model.phone ?? ''}
+            />
+          </div>
+        </fieldset>
+        {feedbackFor('profile')}
         <div className={styles.formActions}>
-          <ActionButton loading={saving} disabled={saving} icon={<Save size={16} />} tone="primary" type="submit">
+          <ActionButton
+            loading={saving === 'profile'}
+            disabled={Boolean(saving)}
+            icon={<Save size={16} />}
+            tone="primary"
+            type="submit"
+          >
             保存资料
           </ActionButton>
         </div>
       </form>
-      <section className={styles.emailSection}>
+      <form className={styles.emailSection} onSubmit={(event) => void changeEmail(event)}>
         <div className={styles.emailControl}>
-          <TextField
-            label="登录邮箱"
-            hint="修改后需要通过新邮箱完成确认。"
-            onValueChange={setEmail}
-            type="email"
-            value={email}
-          />
+          <TextField autoComplete="email" label="登录邮箱" onValueChange={setEmail} type="email" value={email} />
           <ActionButton
-            disabled={saving || !email.trim() || email === account.user.email}
-            onClick={() => changeEmail()}
-            type="button"
+            disabled={Boolean(saving) || !email.trim() || email.trim() === account.user.email}
+            loading={saving === 'email'}
+            type="submit"
           >
             申请变更
           </ActionButton>
         </div>
-      </section>
+        <p className={styles.avatarHint}>修改后需要通过新邮箱完成确认。</p>
+        {feedbackFor('email')}
+      </form>
     </div>
   )
 }

@@ -9,23 +9,19 @@ import styles from './ImageActionDialog.module.css'
 
 export type ImageActionMode = 'docker-register' | 'docker-upload' | 'local-import' | 'vm-upload'
 
-const actionMeta: Record<ImageActionMode, { eyebrow: string; title: string; description?: string }> = {
+const actionMeta: Record<ImageActionMode, { title: string; description?: string }> = {
   'docker-register': {
-    eyebrow: 'DOCKER REFERENCE',
     title: '注册 Docker 镜像',
   },
   'docker-upload': {
-    eyebrow: 'DOCKER ARCHIVE',
     title: '上传 Docker Archive',
     description: '使用 docker save 生成的归档包。',
   },
   'vm-upload': {
-    eyebrow: 'VM ARTIFACT',
     title: '上传 VM 镜像',
     description: '上传原始磁盘镜像，或包含受支持镜像的压缩包。',
   },
   'local-import': {
-    eyebrow: 'SERVER IMPORT',
     title: '导入服务器文件',
     description: '请选择允许导入目录下的 VM 镜像文件。',
   },
@@ -127,7 +123,6 @@ export function ImageActionDialog({
   return (
     <VNextDialog
       description={meta.description}
-      eyebrow={meta.eyebrow}
       footer={
         <>
           <ActionButton disabled={submitting && !uploadMode} onClick={close} type="button">

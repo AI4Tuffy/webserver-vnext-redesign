@@ -1,16 +1,19 @@
-import { Eye, RefreshCw, Search } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { deploymentQueueAdminApi, type DeploymentTask } from '../api'
 import {
   AdminPageHeader,
   CursorPaginationBar,
-  DataTable,
+  AdminListTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
   type AdminDataColumn,
@@ -148,22 +151,6 @@ export function AdminQueuePage() {
       visibility: 'desktop',
       render: (task) => <span className={styles.mono}>{formatDeploymentDuration(task)}</span>,
     },
-    {
-      id: 'action',
-      header: '操作',
-      width: 'compact',
-      align: 'right',
-      render: (task) => (
-        <button
-          aria-label={`查看 ${task.requestLabel}`}
-          className={styles.iconButton}
-          onClick={() => setSelectedId(task.id)}
-          type="button"
-        >
-          <Eye size={16} />
-        </button>
-      ),
-    },
   ]
 
   const cancel = async () => {
@@ -190,39 +177,31 @@ export function AdminQueuePage() {
   const numberPage = Math.min(queryState.page, numberPageCount)
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <ActionButton icon={<RefreshCw size={16} />} onClick={() => queueRequest.mutate()} type="button">
             刷新状态
           </ActionButton>
         }
-        eyebrow="RUNTIME ORCHESTRATION"
         title="部署队列"
       />
 
-      <MetricStrip>
-        <MetricItem detail="当前加载范围" label="任务" value={metrics.total} />
-        <MetricItem detail="等待或执行中" label="活跃" tone={metrics.active ? 'info' : 'neutral'} value={metrics.active} />
-        <MetricItem detail="当前页需要处理" label="失败" tone={metrics.failed ? 'danger' : 'neutral'} value={metrics.failed} />
-        <MetricItem detail="当前页任务占用" label="Docker 槽位" value={metrics.dockerSlots} />
-        <MetricItem detail="当前页任务占用" label="VM 槽位" value={metrics.vmSlots} />
-      </MetricStrip>
+      {queueRequest.queue && !queueRequest.error ? (
+        <MetricStrip>
+          <MetricItem detail="当前加载范围" label="任务" value={metrics.total} />
+          <MetricItem detail="等待或执行中" label="活跃" tone={metrics.active ? 'info' : 'neutral'} value={metrics.active} />
+          <MetricItem detail="当前页需要处理" label="失败" tone={metrics.failed ? 'danger' : 'neutral'} value={metrics.failed} />
+          <MetricItem detail="当前页任务占用" label="Docker 槽位" value={metrics.dockerSlots} />
+          <MetricItem detail="当前页任务占用" label="VM 槽位" value={metrics.vmSlots} />
+        </MetricStrip>
+      ) : null}
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label="搜索当前页部署任务"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder="搜索当前页请求、节点或镜像"
-              type="search"
-              value={query}
-            />
-          </label>
-          <select
-            aria-label="部署状态"
+          <SearchInput label="搜索当前页部署任务" onValueChange={setQuery} placeholder="搜索当前页请求、节点或镜像" shape="rounded" value={query} />
+          <SelectField
+            hideLabel label="部署状态"
             onChange={(event) => {
               cursorState.reset()
               queryState.update({ status: event.currentTarget.value || null })
@@ -237,7 +216,7 @@ export function AdminQueuePage() {
             <option value="completed">已完成</option>
             <option value="failed">失败</option>
             <option value="cancelled">已取消</option>
-          </select>
+          </SelectField>
         </ToolbarGroup>
       </FilterToolbar>
 
@@ -249,7 +228,7 @@ export function AdminQueuePage() {
         <DataState description="请检查平台服务连接后重试。" title="部署队列加载失败" />
       ) : (
         <>
-          <DataTable
+          <AdminListTable
             caption="部署任务列表"
             columns={columns}
             emptyDescription="调整状态筛选或当前页关键词后重试。"
@@ -295,6 +274,6 @@ export function AdminQueuePage() {
         open={Boolean(cancelTarget)}
         title={`取消 ${cancelTarget?.requestLabel ?? '部署任务'}？`}
       />
-    </div>
+    </PageShell>
   )
 }

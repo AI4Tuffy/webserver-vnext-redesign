@@ -1,4 +1,4 @@
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { StudentGroupBriefModel } from '@Api'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
@@ -7,14 +7,17 @@ import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { commonAdminApi } from '../api'
 import {
-  type AdminDataColumn,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
+  SearchInput,
   StatusBadge,
   ToolbarGroup,
+  type AdminDataColumn,
 } from '../shared/AdminWorkbench'
 import { formatAdminDate } from '../shared/adminFormat'
 import { useAdminQueryState } from '../shared/useAdminQueryState'
@@ -59,24 +62,22 @@ export function AdminStudentGroupsPage() {
   ]
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={<ActionButton icon={<Plus size={16} />} onClick={() => setCreateOpen(true)} tone="primary" type="button">新建学员组</ActionButton>}
-        eyebrow="TRAINING GOVERNANCE"
         title="学员组管理"
       />
-      <MetricStrip>
-        <MetricItem detail={includeArchived ? '包含归档' : '当前可用'} label="学员组" value={source.length} />
-        <MetricItem detail="当前筛选结果" label="学员关系" value={metrics.members} />
-        <MetricItem detail="当前筛选结果" label="教师关系" value={metrics.managers} />
-        <MetricItem detail="当前筛选结果" label="归档" tone={metrics.archived ? 'warning' : 'neutral'} value={metrics.archived} />
-      </MetricStrip>
+      {groupsRequest.groups ? (
+        <MetricStrip>
+          <MetricItem detail={includeArchived ? '包含归档' : '当前可用'} label="学员组" value={source.length} />
+          <MetricItem detail="当前筛选结果" label="学员关系" value={metrics.members} />
+          <MetricItem detail="当前筛选结果" label="教师关系" value={metrics.managers} />
+          <MetricItem detail="当前筛选结果" label="归档" tone={metrics.archived ? 'warning' : 'neutral'} value={metrics.archived} />
+        </MetricStrip>
+      ) : null}
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input aria-label="搜索学员组" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="名称或用途说明" type="search" value={query} />
-          </label>
+          <SearchInput label="搜索学员组" onValueChange={setQuery} placeholder="名称或用途说明" shape="rounded" value={query} />
           <label className={styles.archiveToggle}>
             <input checked={includeArchived} onChange={(event) => queryState.update({ archived: event.currentTarget.checked ? '1' : null })} type="checkbox" />
             <span>包含归档记录</span>
@@ -84,11 +85,11 @@ export function AdminStudentGroupsPage() {
         </ToolbarGroup>
       </FilterToolbar>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {groupsRequest.error ? <InlineFeedback tone="danger">{errorMessage(groupsRequest.error, '学员组列表加载失败。')}</InlineFeedback> : null}
+      <AdminLoadError cached={Boolean(groupsRequest.groups)} error={groupsRequest.error} retry={groupsRequest.mutate} title="学员组列表加载失败" />
       {groupsRequest.isLoading ? (
         <DataState description="正在读取学员组关系。" loading title="学员组列表加载中" />
-      ) : (
-        <DataTable caption="培训学员组管理列表" columns={columns} emptyDescription="当前筛选条件下没有学员组。" emptyTitle="没有匹配学员组" onRowClick={setSelected} rowKey={(group) => group.id ?? group.name ?? 'unknown'} rows={source} />
+      ) : !groupsRequest.groups ? null : (
+        <AdminListTable caption="培训学员组管理列表" columns={columns} emptyDescription="当前筛选条件下没有学员组。" emptyTitle="没有匹配学员组" onRowClick={setSelected} rowKey={(group) => group.id ?? group.name ?? 'unknown'} rows={source} />
       )}
       <StudentGroupCreateDialog
         onClose={() => setCreateOpen(false)}
@@ -125,6 +126,6 @@ export function AdminStudentGroupsPage() {
         open={Boolean(archiveTarget)}
         title="归档学员组"
       />
-    </div>
+    </PageShell>
   )
 }

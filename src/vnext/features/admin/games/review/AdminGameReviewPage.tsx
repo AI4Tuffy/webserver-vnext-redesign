@@ -1,4 +1,3 @@
-import { Eye, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { ParticipationEditModel, ParticipationInfoModel, ParticipationStatus } from '@Api'
@@ -7,7 +6,21 @@ import { DataState } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameOperationsAdminApi } from '../../api'
-import { AdminDataColumn, AdminPageHeader, DataTable, FilterToolbar, MetricItem, MetricStrip, PaginationBar, StatusBadge, ToolbarGroup } from '../../shared/AdminWorkbench'
+import {
+  AdminDataColumn,
+  AdminListTable,
+  AdminLoadError,
+  AdminPageHeader,
+  FilterToolbar,
+  MetricItem,
+  MetricStrip,
+  PageShell,
+  PaginationBar,
+  SearchInput,
+  SelectField,
+  StatusBadge,
+  ToolbarGroup,
+} from '../../shared/AdminWorkbench'
 import { useAdminQueryState } from '../../shared/useAdminQueryState'
 import type { GameAdminOutletContext } from '../GameAdminShell'
 import styles from '../GameOperations.module.css'
@@ -53,9 +66,9 @@ export function AdminGameReviewPage() {
   const divisionMap = useMemo(() => new Map((divisionsRequest.divisions ?? []).map((division) => [division.id, division.name])), [divisionsRequest.divisions])
 
   useEffect(() => {
-    if (queryState.page <= pageCount) return
+    if (!participationsRequest.participations || queryState.page <= pageCount) return
     queryState.update({ page: pageCount <= 1 ? null : pageCount }, { replace: true, resetPage: false })
-  }, [pageCount, queryState])
+  }, [participationsRequest.participations, pageCount, queryState])
 
   const metrics = useMemo(() => {
     const source = participationsRequest.participations ?? []
@@ -85,32 +98,39 @@ export function AdminGameReviewPage() {
     { id: 'members', header: '成员', width: 'compact', render: (participation) => <span className={styles.mono}>{participation.registeredMembers.length} / {participation.team.members?.length ?? 0}</span> },
     { id: 'division', header: '赛区', width: 'medium', visibility: 'desktop', render: (participation) => participation.divisionId ? divisionMap.get(participation.divisionId) ?? `未知赛区 #${participation.divisionId}` : '未分配' },
     { id: 'status', header: '状态', width: 'compact', render: (participation) => { const meta = participationStatusMeta(participation.status); return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge> } },
-    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (participation) => <button aria-label={`查看 ${participation.team.name ?? '战队'} 报名详情`} className={styles.iconButton} onClick={() => setSelected(participation)} type="button"><Eye size={16} /></button> },
   ]
 
   const loading = participationsRequest.isLoading || divisionsRequest.isLoading
   const loadError = participationsRequest.error || divisionsRequest.error
 
   return (
-    <div className={styles.page}>
-      <AdminPageHeader eyebrow="PARTICIPATION REVIEW" title="报名审核" />
-      <MetricStrip>
-        <MetricItem detail="当前比赛" label="报名总数" value={metrics.total} />
-        <MetricItem detail="需要处理" label="待审核" tone={metrics.pending ? 'warning' : 'neutral'} value={metrics.pending} />
-        <MetricItem detail="有效参赛" label="已通过" tone={metrics.accepted ? 'success' : 'neutral'} value={metrics.accepted} />
-        <MetricItem detail="拒绝或暂停" label="受限" tone={metrics.blocked ? 'danger' : 'neutral'} value={metrics.blocked} />
-      </MetricStrip>
+    <PageShell variant="studio">
+      <AdminPageHeader title="报名审核" />
+      {participationsRequest.participations ? (
+        <MetricStrip>
+          <MetricItem detail="当前比赛" label="报名总数" value={metrics.total} />
+          <MetricItem detail="需要处理" label="待审核" tone={metrics.pending ? 'warning' : 'neutral'} value={metrics.pending} />
+          <MetricItem detail="有效参赛" label="已通过" tone={metrics.accepted ? 'success' : 'neutral'} value={metrics.accepted} />
+          <MetricItem detail="拒绝或暂停" label="受限" tone={metrics.blocked ? 'danger' : 'neutral'} value={metrics.blocked} />
+        </MetricStrip>
+      ) : null}
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}><Search aria-hidden="true" size={16} /><input aria-label="搜索报名战队或成员" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="战队、成员或报名编号" type="search" value={query} /></label>
-          <select aria-label="筛选报名状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}><option value="">全部状态</option>{Object.values(ParticipationStatus).map((value) => <option key={value} value={value}>{participationStatusMeta(value).label}</option>)}</select>
-          <select aria-label="筛选报名赛区" onChange={(event) => queryState.update({ division: event.currentTarget.value || null })} value={divisionId ?? ''}><option value="">全部赛区</option>{(divisionsRequest.divisions ?? []).map((division) => <option key={division.id} value={division.id}>{division.name}</option>)}</select>
+          <SearchInput label="搜索报名战队或成员" onValueChange={setQuery} placeholder="战队、成员或报名编号" shape="rounded" value={query} />
+          <SelectField hideLabel label="筛选报名状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}><option value="">全部状态</option>{Object.values(ParticipationStatus).map((value) => <option key={value} value={value}>{participationStatusMeta(value).label}</option>)}</SelectField>
+          <SelectField hideLabel label="筛选报名赛区" onChange={(event) => queryState.update({ division: event.currentTarget.value || null })} value={divisionId ?? ''}><option value="">全部赛区</option>{(divisionsRequest.divisions ?? []).map((division) => <option key={division.id} value={division.id}>{division.name}</option>)}</SelectField>
         </ToolbarGroup>
       </FilterToolbar>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {loadError ? <InlineFeedback tone="danger">{errorMessage(loadError, '报名审核数据加载失败。')}</InlineFeedback> : null}
-      {loading ? <DataState description="正在读取战队、成员和赛区。" loading title="报名数据加载中" /> : <><DataTable caption="比赛报名审核列表" columns={columns} emptyDescription="当前筛选条件下没有报名记录。" emptyTitle="没有匹配报名" onRowClick={setSelected} rowKey={(participation) => participation.id} rows={rows} /><PaginationBar onPageChange={queryState.setPage} page={page} pageCount={pageCount} total={filtered.length} /></>}
+      <AdminLoadError
+        cached={Boolean(participationsRequest.error ? participationsRequest.participations : divisionsRequest.divisions)}
+        inline={Boolean(participationsRequest.participations)}
+        error={loadError}
+        retry={() => Promise.all([participationsRequest.mutate(), divisionsRequest.mutate()])}
+        title={participationsRequest.error ? '报名审核数据加载失败' : '赛区列表加载失败'}
+      />
+      {loading ? <DataState description="正在读取战队、成员和赛区。" loading title="报名数据加载中" /> : !participationsRequest.participations ? null : <><AdminListTable caption="比赛报名审核列表" columns={columns} emptyDescription="当前筛选条件下没有报名记录。" emptyTitle="没有匹配报名" onRowClick={setSelected} rowKey={(participation) => participation.id} rows={rows} /><PaginationBar onPageChange={queryState.setPage} page={page} pageCount={pageCount} total={filtered.length} /></>}
       <ParticipationDetailDrawer divisions={divisionsRequest.divisions ?? []} onClose={() => setSelected(null)} onSave={save} open={Boolean(selected)} participation={selected} />
-    </div>
+    </PageShell>
   )
 }

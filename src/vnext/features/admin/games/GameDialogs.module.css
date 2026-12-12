@@ -37,7 +37,12 @@
   color: var(--yn-color-text);
 }
 
-.stepper li[data-active] span,
+.stepper li[data-active] span {
+  border-color: var(--yn-color-control-strong);
+  background: var(--yn-color-control-strong);
+  color: var(--yn-color-control-strong-text);
+}
+
 .stepper li[data-complete] span {
   border-color: var(--yn-color-brand);
   background: var(--yn-color-brand-soft);

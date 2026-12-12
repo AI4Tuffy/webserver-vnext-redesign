@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Dice5, Plus, Save, Send, Trash2 } from 'lucide-reac
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { GameType, TheoryPaperEditModel, TheoryPaperQuestionEditModel, TheoryQuestionBankItemModel, TheoryQuestionType } from '@Api'
-import { TextAreaField, TextField } from '../../../shared/FormControls'
+import { SelectField, TextAreaField, TextField } from '../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -20,9 +20,12 @@ import { DEFAULT_THEORY_BANK, theoryQuestionTypeLabel } from '../../theory/quest
 import {
   AdminEditorActionBar,
   AdminEditorSection,
+  AdminIconAction,
+  AdminLoadError,
   AdminPageHeader,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
   StatusBadge,
 } from '../shared/AdminWorkbench'
@@ -202,19 +205,18 @@ export function AdminTheoryPaperPage() {
   if (!paperRequest.paper || !draft || questionsRequest.questions === undefined) {
     const failed = paperRequest.error || questionsRequest.error
     return failed ? (
-      <DataState description="理论试卷或共享题库读取失败。" title="无法打开理论试卷" />
+      <AdminLoadError error={failed} retry={() => Promise.all([paperRequest.mutate(), questionsRequest.mutate()])} title="无法打开理论试卷" />
     ) : (
       <DataState description="正在读取比赛试卷和共享题库。" loading title="理论试卷加载中" />
     )
   }
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
-        eyebrow="THEORY PAPER"
         title="理论试卷"
       />
-      <MetricStrip density="comfortable">
+      <MetricStrip>
         <MetricItem detail="当前试卷" label="题目数量" value={questions.length} />
         <MetricItem detail="不含部分分" label="试卷总分" value={totalScore} />
         <MetricItem detail={`题库 ${banks.length} 个`} label="可用题目" value={bankQuestions.length} />
@@ -225,49 +227,11 @@ export function AdminTheoryPaperPage() {
       ) : null}
       {feedback ? <InlineFeedback tone={feedback.tone === 'neutral' ? undefined : feedback.tone}>{feedback.message}</InlineFeedback> : null}
       <div className={styles.workspace}>
-        <main className={styles.paperColumn}>
-          <AdminEditorSection title="试卷配置">
-            <div className={styles.formGrid}>
-              <TextField label="试卷名称" onValueChange={(value) => setDraft((current) => current ? { ...current, title: value } : current)} required value={draft.title} />
-              <TextAreaField label="试卷说明" onValueChange={(value) => setDraft((current) => current ? { ...current, description: value } : current)} rows={5} value={draft.description ?? ''} />
-            </div>
-          </AdminEditorSection>
-          <section className={styles.selectedSection}>
-            <header>
-              <div><span>PAPER STRUCTURE</span><h2>已选题目</h2></div>
-              <div className={styles.bulkScore}>
-                <TextField label="统一分值" min={1} onValueChange={(value) => setUniformScore(Math.max(1, Number(value) || 1))} type="number" value={uniformScore} />
-                <ActionButton disabled={!questions.length} onClick={() => setQuestions(questions.map((question) => ({ ...question, score: uniformScore })))} type="button">应用全部</ActionButton>
-              </div>
-            </header>
-            {questions.length ? (
-              <div className={styles.selectedList}>
-                {questions.map((question, index) => (
-                  <article key={`${question.sourceQuestionId ?? question.id ?? question.title}-${index}`}>
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                    <div>
-                      <strong>{question.title}</strong>
-                      <small>
-                        {theoryQuestionTypeLabel(question.type)} · {question.bankName || (question.sourceQuestionId ? sourceQuestionsById.get(question.sourceQuestionId)?.bankName : null) || DEFAULT_THEORY_BANK}
-                      </small>
-                    </div>
-                    <TextField aria-label={`第 ${index + 1} 题分值`} label="分值" min={1} onValueChange={(value) => setQuestions(questions.map((item, itemIndex) => itemIndex === index ? { ...item, score: Math.max(1, Number(value) || 1) } : item))} type="number" value={question.score ?? uniformScore} />
-                    <div className={styles.itemActions}>
-                      <button aria-label={`上移第 ${index + 1} 题`} disabled={index === 0} onClick={() => setQuestions(reorderTheoryPaperQuestions(questions, index, -1))} type="button"><ArrowUp size={15} /></button>
-                      <button aria-label={`下移第 ${index + 1} 题`} disabled={index === questions.length - 1} onClick={() => setQuestions(reorderTheoryPaperQuestions(questions, index, 1))} type="button"><ArrowDown size={15} /></button>
-                      <button aria-label={`移除第 ${index + 1} 题`} data-danger onClick={() => setQuestions(questions.filter((_, itemIndex) => itemIndex !== index))} type="button"><Trash2 size={15} /></button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : <DataState description="从左侧共享题库指定题目，或按当前筛选条件随机抽取。" title="试卷尚无题目" />}
-          </section>
-        </main>
         <aside className={styles.bankColumn}>
-          <header><div><span>QUESTION SOURCE</span><h2>共享题库</h2></div><StatusBadge tone="info">最多 5000 条</StatusBadge></header>
+          <header><div><h2>共享题库</h2></div><StatusBadge tone="info">最多 5000 条</StatusBadge></header>
           <TextField label="搜索题目" onValueChange={setKeyword} value={keyword} />
           <div className={styles.filterRow}>
-            <label><span>题型</span><select aria-label="筛选组卷题型" onChange={(event) => setTypeFilter(event.currentTarget.value as TheoryQuestionType | '')} value={typeFilter}><option value="">全部题型</option>{Object.values(TheoryQuestionType).map((type) => <option key={type} value={type}>{theoryQuestionTypeLabel(type)}</option>)}</select></label>
+            <SelectField label="题型" aria-label="筛选组卷题型" onChange={(event) => setTypeFilter(event.currentTarget.value as TheoryQuestionType | '')} value={typeFilter}><option value="">全部题型</option>{Object.values(TheoryQuestionType).map((type) => <option key={type} value={type}>{theoryQuestionTypeLabel(type)}</option>)}</SelectField>
             <TextField label="随机数量" min={1} onValueChange={(value) => setRandomCount(Math.max(1, Number(value) || 1))} type="number" value={randomCount} />
             <ActionButton icon={<Dice5 size={16} />} onClick={addRandom} type="button">随机抽取</ActionButton>
           </div>
@@ -295,12 +259,50 @@ export function AdminTheoryPaperPage() {
           <PaginationBar onPageChange={setBankPage} page={currentBankPage} pageCount={bankPageCount} total={filteredQuestions.length} />
           <ActionButton disabled={!selectedIds.size} icon={<Plus size={16} />} onClick={() => addQuestions(bankQuestions.filter((question) => question.id && selectedIds.has(question.id)))} tone="primary" type="button">加入选中题目</ActionButton>
         </aside>
+        <div className={styles.paperColumn}>
+          <AdminEditorSection title="试卷配置">
+            <div className={styles.formGrid}>
+              <TextField label="试卷名称" onValueChange={(value) => setDraft((current) => current ? { ...current, title: value } : current)} required value={draft.title} />
+              <TextAreaField label="试卷说明" onValueChange={(value) => setDraft((current) => current ? { ...current, description: value } : current)} rows={5} value={draft.description ?? ''} />
+            </div>
+          </AdminEditorSection>
+          <section className={styles.selectedSection}>
+            <header>
+              <div><h2>已选题目</h2></div>
+              <div className={styles.bulkScore}>
+                <TextField label="统一分值" min={1} onValueChange={(value) => setUniformScore(Math.max(1, Number(value) || 1))} type="number" value={uniformScore} />
+                <ActionButton disabled={!questions.length} onClick={() => setQuestions(questions.map((question) => ({ ...question, score: uniformScore })))} type="button">应用全部</ActionButton>
+              </div>
+            </header>
+            {questions.length ? (
+              <div className={styles.selectedList}>
+                {questions.map((question, index) => (
+                  <article key={`${question.sourceQuestionId ?? question.id ?? question.title}-${index}`}>
+                    <span>{String(index + 1).padStart(2, '0')}</span>
+                    <div>
+                      <strong>{question.title}</strong>
+                      <small>
+                        {theoryQuestionTypeLabel(question.type)} · {question.bankName || (question.sourceQuestionId ? sourceQuestionsById.get(question.sourceQuestionId)?.bankName : null) || DEFAULT_THEORY_BANK}
+                      </small>
+                    </div>
+                    <TextField aria-label={`第 ${index + 1} 题分值`} label="分值" min={1} onValueChange={(value) => setQuestions(questions.map((item, itemIndex) => itemIndex === index ? { ...item, score: Math.max(1, Number(value) || 1) } : item))} type="number" value={question.score ?? uniformScore} />
+                    <div className={styles.itemActions}>
+                      <AdminIconAction label={`上移第 ${index + 1} 题`} disabled={index === 0} onClick={() => setQuestions(reorderTheoryPaperQuestions(questions, index, -1))}><ArrowUp size={15} /></AdminIconAction>
+                      <AdminIconAction label={`下移第 ${index + 1} 题`} disabled={index === questions.length - 1} onClick={() => setQuestions(reorderTheoryPaperQuestions(questions, index, 1))}><ArrowDown size={15} /></AdminIconAction>
+                      <AdminIconAction label={`移除第 ${index + 1} 题`} danger onClick={() => setQuestions(questions.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={15} /></AdminIconAction>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : <DataState description="从共享题库选择题目，或按当前条件随机抽取。" title="试卷尚无题目" />}
+          </section>
+        </div>
       </div>
       <AdminEditorActionBar status={dirty ? `有未保存更改 · ${questions.length} 题 / ${totalScore} 分` : `已与服务器同步 · ${questions.length} 题 / ${totalScore} 分`}>
         <ActionButton disabled={saving || !dirty} icon={<Save size={16} />} onClick={() => save()} type="button">{saving ? '正在保存' : '保存草稿'}</ActionButton>
         <ActionButton disabled={saving || !questions.length} icon={<Send size={16} />} onClick={() => setPublishOpen(true)} tone="primary" type="button">保存并发布</ActionButton>
       </AdminEditorActionBar>
       <VNextConfirmDialog description="发布后选手可按比赛时间与权限访问；已有答卷后将无法再编辑试卷。" message={`将保存并发布“${draft.title || game.title}”，共 ${questions.length} 题、${totalScore} 分。`} onClose={() => setPublishOpen(false)} onConfirm={publish} open={publishOpen} title="发布理论试卷？" />
-    </div>
+    </PageShell>
   )
 }

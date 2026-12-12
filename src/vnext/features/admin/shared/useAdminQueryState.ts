@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router'
+import { scrollToAdminPageStart } from './adminScroll'
 
 export function positiveInteger(value: string | null, fallback: number) {
   const parsed = Number(value)
@@ -44,7 +45,7 @@ export function useAdminQueryState(defaultPageSize = 20) {
   const setPage = useCallback(
     (nextPage: number) => {
       update({ page: nextPage <= 1 ? null : nextPage }, { resetPage: false })
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      scrollToAdminPageStart()
     },
     [update]
   )

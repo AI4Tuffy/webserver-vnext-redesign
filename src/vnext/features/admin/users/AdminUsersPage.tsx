@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Role, type UserInfoModel } from '@Api'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
@@ -9,15 +9,19 @@ import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { useCurrentAccount } from '../../account/useCurrentAccount'
 import { commonAdminApi } from '../api'
 import {
-  type AdminDataColumn,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
+  type AdminDataColumn,
 } from '../shared/AdminWorkbench'
 import { formatAdminDate } from '../shared/adminFormat'
 import { positiveInteger, useAdminQueryState } from '../shared/useAdminQueryState'
@@ -90,42 +94,44 @@ export function AdminUsersPage() {
   const pageCount = Math.max(1, Math.ceil((usersRequest.page?.total ?? 0) / PAGE_SIZE))
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={<ActionButton icon={<Plus size={16} />} onClick={() => setCreateOpen(true)} tone="primary" type="button">新建用户</ActionButton>}
-        eyebrow="IDENTITY GOVERNANCE"
         title="用户管理"
       />
-      <MetricStrip>
-        <MetricItem label="用户总数" value={usersRequest.page?.total ?? 0} />
-        <MetricItem detail="当前加载页" label="可登录" tone={metrics.active ? 'success' : 'neutral'} value={metrics.active} />
-        <MetricItem detail="当前加载页" label="停用" tone={metrics.disabled ? 'danger' : 'neutral'} value={metrics.disabled} />
-        <MetricItem detail="管理员与超级管理员" label="高权限" tone={metrics.privileged ? 'warning' : 'neutral'} value={metrics.privileged} />
-      </MetricStrip>
+      {usersRequest.page ? (
+        <MetricStrip>
+          <MetricItem label="用户总数" value={usersRequest.page?.total ?? 0} />
+          <MetricItem detail="当前加载页" label="可登录" tone={metrics.active ? 'success' : 'neutral'} value={metrics.active} />
+          <MetricItem detail="当前加载页" label="停用" tone={metrics.disabled ? 'danger' : 'neutral'} value={metrics.disabled} />
+          <MetricItem detail="管理员与超级管理员" label="高权限" tone={metrics.privileged ? 'warning' : 'neutral'} value={metrics.privileged} />
+        </MetricStrip>
+      ) : null}
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input aria-label="搜索用户" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="用户名、实名、邮箱、学号或用户 ID" type="search" value={query} />
-          </label>
-          <select aria-label="筛选角色" onChange={(event) => queryState.update({ role: event.currentTarget.value || null })} value={role ?? ''}>
+          <SearchInput label="搜索用户" onValueChange={setQuery} placeholder="用户名、实名、邮箱、学号或用户 ID" shape="rounded" value={query} />
+          <SelectField hideLabel label="筛选角色" onChange={(event) => queryState.update({ role: event.currentTarget.value || null })} value={role ?? ''}>
             <option value="">全部角色</option>
             {[Role.Student, Role.Teacher, Role.Admin, Role.SuperAdmin, Role.Banned].map((value) => <option key={value} value={value}>{adminRoleLabel(value)}</option>)}
-          </select>
-          <select aria-label="筛选学员组" onChange={(event) => queryState.update({ groupId: event.currentTarget.value || null })} value={groupId ?? ''}>
+          </SelectField>
+          <SelectField hideLabel label="筛选学员组" onChange={(event) => queryState.update({ groupId: event.currentTarget.value || null })} value={groupId ?? ''}>
             <option value="">全部学员组</option>
             {groupRequest.groups.map((group) => group.id ? <option key={group.id} value={group.id}>{group.name}</option> : null)}
-          </select>
+          </SelectField>
         </ToolbarGroup>
       </FilterToolbar>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {usersRequest.error ? <InlineFeedback tone="danger">{errorMessage(usersRequest.error, '用户列表加载失败。')}</InlineFeedback> : null}
-      {groupRequest.error ? <InlineFeedback tone="danger">{errorMessage(groupRequest.error, '学员组选项加载失败。')}</InlineFeedback> : null}
+      <AdminLoadError cached={Boolean(usersRequest.page)} error={usersRequest.error} retry={() => Promise.all([usersRequest.mutate(), groupRequest.mutate()])} title={usersRequest.error && groupRequest.error ? '用户与学员组加载失败' : '用户列表加载失败'} />
+      {groupRequest.error && !usersRequest.error ? (
+        <InlineFeedback tone="danger">学员组选项加载失败。{errorMessage(groupRequest.error, '请重试。')}
+          <ActionButton onClick={() => groupRequest.mutate()} size="sm" type="button">重试</ActionButton>
+        </InlineFeedback>
+      ) : null}
       {usersRequest.isLoading ? (
         <DataState description="正在读取用户和权限信息。" loading title="用户列表加载中" />
-      ) : (
+      ) : !usersRequest.page ? null : (
         <>
-          <DataTable caption="平台用户管理列表" columns={columns} onRowClick={setSelected} rowKey={(user) => user.id ?? user.userName ?? 'unknown'} rows={source} />
+          <AdminListTable caption="平台用户管理列表" columns={columns} onRowClick={setSelected} rowKey={(user) => user.id ?? user.userName ?? 'unknown'} rows={source} />
           <PaginationBar onPageChange={queryState.setPage} page={queryState.page} pageCount={pageCount} total={usersRequest.page?.total} />
         </>
       )}
@@ -194,6 +200,6 @@ export function AdminUsersPage() {
         title="重置用户密码"
       />
       <PasswordResultDialog onClose={() => setPasswordResult(null)} password={passwordResult} />
-    </div>
+    </PageShell>
   )
 }

@@ -2,7 +2,14 @@ import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ActionButton, VNextConfirmDialog } from '../../../shared/Interaction'
 import { AwdpService } from '../../awdp/awdpDomain'
-import { AdminDataColumn, DataTable, FilterToolbar, StatusBadge, ToolbarGroup } from '../shared/AdminWorkbench'
+import {
+  AdminDataColumn,
+  AdminIconAction,
+  AdminListTable,
+  FilterToolbar,
+  StatusBadge,
+  ToolbarGroup,
+} from '../shared/AdminWorkbench'
 import styles from './AdminAwdp.module.css'
 import { AwdpServiceDrawer } from './AwdpServiceDrawer'
 import { awdpServiceWarnings } from './awdpServiceForm'
@@ -92,21 +99,12 @@ export function AwdpServicePanel({
         width: 'compact',
         render: (service) => (
           <span className={styles.rowActions}>
-            <button
-              aria-label={`编辑 ${service.name}`}
-              onClick={() => setEditor({ open: true, service })}
-              type="button"
-            >
+            <AdminIconAction label={`编辑 ${service.name}`} onClick={() => setEditor({ open: true, service })}>
               <Pencil size={16} />
-            </button>
-            <button
-              aria-label={`删除 ${service.name}`}
-              data-danger
-              onClick={() => setDeleteTarget(service)}
-              type="button"
-            >
+            </AdminIconAction>
+            <AdminIconAction label={`删除 ${service.name}`} danger onClick={() => setDeleteTarget(service)}>
               <Trash2 size={16} />
-            </button>
+            </AdminIconAction>
           </span>
         ),
       },
@@ -138,12 +136,11 @@ export function AwdpServicePanel({
             : '未读取到就绪 Docker 模板，可手动填写 Registry 地址'}
         </span>
       </FilterToolbar>
-      <DataTable
+      <AdminListTable
         caption="AWDP 服务配置"
         columns={columns}
         emptyDescription="创建至少一个带 Checker 和 Exp 的服务后才能开始完整 AWDP 流程。"
         emptyTitle="尚未配置 AWDP 服务"
-        onRowClick={(service) => setEditor({ open: true, service })}
         rowKey={(service) => service.id}
         rows={services}
       />

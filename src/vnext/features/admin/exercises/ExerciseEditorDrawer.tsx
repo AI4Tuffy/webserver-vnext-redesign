@@ -151,7 +151,6 @@ export function ExerciseEditorDrawer({
 
   return (
     <VNextDrawer
-      eyebrow="EXERCISE MANAGEMENT"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">取消</ActionButton>

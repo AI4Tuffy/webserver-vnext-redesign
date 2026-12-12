@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { scrollToAdminPageStart } from './adminScroll'
 
 export function useAdminCursorState(resetKey: string) {
   const [state, setState] = useState(() => ({ resetKey, cursorStack: [] as string[] }))
@@ -11,7 +12,7 @@ export function useAdminCursorState(resetKey: string) {
       resetKey,
       cursorStack: current.resetKey === resetKey ? [...current.cursorStack, cursor] : [cursor],
     }))
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollToAdminPageStart()
   }, [resetKey])
 
   const previous = useCallback(() => {
@@ -19,7 +20,7 @@ export function useAdminCursorState(resetKey: string) {
       resetKey,
       cursorStack: (current.resetKey === resetKey ? current.cursorStack : []).slice(0, -1),
     }))
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollToAdminPageStart()
   }, [resetKey])
 
   const reset = useCallback(() => setState({ resetKey, cursorStack: [] }), [resetKey])

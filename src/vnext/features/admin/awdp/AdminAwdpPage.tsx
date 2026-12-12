@@ -3,11 +3,18 @@ import { useMemo, useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
+import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { awdpPhase, patchMeta, phaseMeta } from '../../awdp/awdpDomain'
 import type { GameAdminOutletContext } from '../games/GameAdminShell'
-import { AdminPageHeader, MetricItem, MetricStrip, StatusBadge } from '../shared/AdminWorkbench'
+import {
+  AdminPageHeader,
+  MetricItem,
+  MetricStrip,
+  PageShell,
+  StatusBadge,
+} from '../shared/AdminWorkbench'
 import styles from './AdminAwdp.module.css'
 import { AwdpAttackLogPanel, AwdpPatchLogPanel, AwdpScoreboardPanel } from './AwdpAuditPanels'
 import { AwdpRuntimePanel } from './AwdpRuntimePanel'
@@ -71,7 +78,7 @@ export function AdminAwdpPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <>
@@ -103,7 +110,6 @@ export function AdminAwdpPage() {
             </ActionButton>
           </>
         }
-        eyebrow="AWDP CONTROL"
         title="AWDP 管理"
       />
       <MetricStrip>
@@ -162,10 +168,11 @@ export function AdminAwdpPage() {
       {!running && !readyToStart ? (
         <InlineFeedback>开始 AWDP 前至少需要一个服务，并为每个服务配置 Checker 与 Exp 脚本。</InlineFeedback>
       ) : null}
-      <nav aria-label="AWDP 管理视图" className={styles.tabs}>
+      <SegmentedControl activeKey={tab} aria-label="AWDP 管理视图" as="nav" size="sm">
         {tabs.map((item) => (
           <button
-            className={tab === item.id ? styles.tabActive : styles.tab}
+            aria-current={tab === item.id ? 'page' : undefined}
+            className={segmentedItemClassName}
             key={item.id}
             onClick={() => setTab(item.id)}
             type="button"
@@ -173,8 +180,8 @@ export function AdminAwdpPage() {
             {item.label}
           </button>
         ))}
-      </nav>
-      <section className={styles.workspace}>
+      </SegmentedControl>
+      <section className={styles.workspace} key={tab}>
         {tab === 'services' ? (
           <AwdpServicePanel
             images={controller.images}
@@ -209,6 +216,6 @@ export function AdminAwdpPage() {
         open={Boolean(lifecycleAction)}
         title={lifecycleAction === 'start' ? '开始 AWDP？' : '停止当前 AWDP？'}
       />
-    </div>
+    </PageShell>
   )
 }

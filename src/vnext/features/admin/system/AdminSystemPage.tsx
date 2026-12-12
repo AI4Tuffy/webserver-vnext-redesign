@@ -7,7 +7,12 @@ import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { commonAdminApi } from '../api'
-import { AdminEditorSection, AdminPageHeader } from '../shared/AdminWorkbench'
+import {
+  AdminEditorSection,
+  AdminLoadError,
+  AdminPageHeader,
+  PageShell,
+} from '../shared/AdminWorkbench'
 import styles from './AdminSystemPage.module.css'
 import { useAdminSystem } from './useAdminSystem'
 import { TrainingContainerQuotaPanel } from './TrainingContainerQuotaPanel'
@@ -82,15 +87,25 @@ export function AdminSystemPage() {
     ? `/assets/${request.config.globalConfig.logoHash}/logo`
     : null
 
-  if (request.isLoading) return <DataState description="正在读取平台、账号和容器策略。" loading title="系统设置加载中" />
+  if (!request.config) {
+    return (
+      <PageShell variant="studio">
+        <AdminPageHeader title="系统设置" />
+        {request.isLoading ? (
+          <DataState description="正在读取平台、账号和容器策略。" loading title="系统设置加载中" />
+        ) : (
+          <AdminLoadError error={request.error} retry={request.mutate} title="系统配置加载失败" />
+        )}
+      </PageShell>
+    )
+  }
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
-        eyebrow="PLATFORM SETTINGS"
         title="系统设置"
       />
-      {request.error ? <InlineFeedback tone="danger">{errorMessage(request.error, '系统配置加载失败。')}</InlineFeedback> : null}
+      <AdminLoadError cached error={request.error} retry={request.mutate} title="系统配置刷新失败" />
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       <div className={styles.settingsLayout}>
         <AdminEditorSection title="平台身份">
@@ -228,6 +243,6 @@ export function AdminSystemPage() {
         open={resetLogoOpen}
         title="恢复默认 Logo"
       />
-    </div>
+    </PageShell>
   )
 }

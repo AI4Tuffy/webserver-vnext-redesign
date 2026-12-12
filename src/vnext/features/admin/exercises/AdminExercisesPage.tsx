@@ -1,4 +1,4 @@
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { CatalogPagination } from '../../../shared/CatalogPagination'
@@ -9,11 +9,15 @@ import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import {
   AdminDataColumn,
+  AdminIconAction,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
+  SearchInput,
   StatusBadge,
   ToolbarGroup,
 } from '../shared/AdminWorkbench'
@@ -33,6 +37,13 @@ export function AdminExercisesPage() {
   const [deleting, setDeleting] = useState<{ id: number; title: string } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
+  const setQuery = (value: string) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set('q', value)
+    else next.delete('q')
+    next.delete('page')
+    setParams(next, { replace: true })
+  }
   const rows = request.data?.items ?? []
 
   const columns: AdminDataColumn<(typeof rows)[number]>[] = [
@@ -70,8 +81,8 @@ export function AdminExercisesPage() {
       align: 'right',
       render: (exercise) => (
         <div className={styles.rowActions}>
-          <button aria-label={`编辑 ${exercise.title}`} onClick={() => { setEditingId(exercise.id); setEditorOpen(true) }} title="编辑题目" type="button"><Pencil size={16} /></button>
-          <button aria-label={`删除 ${exercise.title}`} onClick={() => setDeleting({ id: exercise.id, title: exercise.title })} title="删除题目" type="button"><Trash2 size={16} /></button>
+          <AdminIconAction label={`编辑 ${exercise.title}`} onClick={() => { setEditingId(exercise.id); setEditorOpen(true) }} title="编辑题目"><Pencil size={16} /></AdminIconAction>
+          <AdminIconAction danger label={`删除 ${exercise.title}`} onClick={() => setDeleting({ id: exercise.id, title: exercise.title })} title="删除题目"><Trash2 size={16} /></AdminIconAction>
         </div>
       ),
     },
@@ -91,36 +102,29 @@ export function AdminExercisesPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={<ActionButton icon={<Plus size={16} />} onClick={() => { setEditingId(null); setEditorOpen(true) }} tone="primary" type="button">创建练习题</ActionButton>}
-        eyebrow="EXERCISE OPERATIONS"
         title="练习题库"
       />
-      <MetricStrip>
-        <MetricItem detail="符合筛选的公共题目" label="题目总数" value={request.data?.total ?? '—'} />
-        <MetricItem detail="符合筛选的启用题目" label="已启用" tone="success" value={request.data?.enabledCount ?? '—'} />
-        <MetricItem detail="符合筛选的容器题型" label="动态环境" value={request.data?.containerCount ?? '—'} />
-      </MetricStrip>
+      {request.data ? (
+        <MetricStrip>
+          <MetricItem detail="符合筛选的公共题目" label="题目总数" value={request.data?.total ?? '—'} />
+          <MetricItem detail="符合筛选的启用题目" label="已启用" tone="success" value={request.data?.enabledCount ?? '—'} />
+          <MetricItem detail="符合筛选的容器题型" label="动态环境" value={request.data?.containerCount ?? '—'} />
+        </MetricStrip>
+      ) : null}
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search size={16} />
-            <input aria-label="搜索练习题" onChange={(event) => {
-              const next = new URLSearchParams(params)
-              next.set('q', event.currentTarget.value)
-              next.delete('page')
-              setParams(next, { replace: true })
-            }} placeholder="名称、分类、标签或编号" type="search" value={query} />
-          </label>
+          <SearchInput label="搜索练习题" onValueChange={setQuery} placeholder="名称、分类、标签或编号" shape="rounded" value={query} />
         </ToolbarGroup>
       </FilterToolbar>
       {failure ? <InlineFeedback tone="danger">{failure}</InlineFeedback> : null}
-      {request.error ? <InlineFeedback tone="danger">{errorMessage(request.error, '练习题列表加载失败。')}</InlineFeedback> : null}
+      <AdminLoadError cached={Boolean(request.data)} error={request.error} retry={request.mutate} title="练习题列表加载失败" />
       {!request.data && !request.error ? (
         <DataState description="正在读取公共练习题库。" loading title="练习题加载中" />
-      ) : (
-        <DataTable caption="公共练习题管理列表" columns={columns} emptyDescription="当前没有符合条件的公共练习题。" emptyTitle="没有练习题" rowKey={(exercise) => exercise.id} rows={rows} />
+      ) : !request.data ? null : (
+        <AdminListTable caption="公共练习题管理列表" columns={columns} emptyDescription="当前没有符合条件的公共练习题。" emptyTitle="没有练习题" rowKey={(exercise) => exercise.id} rows={rows} />
       )}
       {request.data ? <CatalogPagination page={request.data.page} pageSize={pagination.pageSize} total={request.data.total} disabled={request.isValidating} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} /> : null}
       <ExerciseEditorDrawer
@@ -138,6 +142,6 @@ export function AdminExercisesPage() {
         open={Boolean(deleting)}
         title="删除练习题"
       />
-    </div>
+    </PageShell>
   )
 }

@@ -62,7 +62,6 @@ export function PhaseEditorDialog({
   return (
     <VNextDialog
       description="阶段时间必须位于比赛时间内，且不能与其他阶段重叠。"
-      eyebrow="GAME PHASE"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">取消</ActionButton>

@@ -107,7 +107,6 @@ export function ChallengeCreateDialog({
   return (
     <VNextDialog
       description="题型创建后不可更改。"
-      eyebrow="CHALLENGE CREATION"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">取消</ActionButton>

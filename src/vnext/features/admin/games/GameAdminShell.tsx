@@ -11,10 +11,12 @@ import {
   Swords,
   UserCheck,
 } from 'lucide-react'
-import { NavLink, Outlet, useParams } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { GameInfoModel, GameType } from '@Api'
 import { DataState } from '../../../shared/Primitives'
-import { StatusBadge } from '../shared/AdminWorkbench'
+import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
+import { useMediaQuery } from '../../../shared/useMediaQuery'
+import { SelectField, StatusBadge } from '../shared/AdminWorkbench'
 import styles from './GameAdminShell.module.css'
 import { gameLifecycle, gameLifecycleMeta, gameTypeLabel } from './gamePresentation'
 import { useAdminGame } from './useAdminGames'
@@ -38,6 +40,9 @@ export function supportsTeamLabGame(gameType: GameInfoModel['gameType']) {
 
 export function GameAdminShell() {
   const { gameId } = useParams()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const narrow = useMediaQuery('(max-width: 780px)')
   const id = Number(gameId)
   const request = useAdminGame(id)
 
@@ -65,9 +70,7 @@ export function GameAdminShell() {
     ...(request.game.gameType === GameType.AWDP || request.game.gameType === GameType.Mixed
       ? [{ label: 'AWDP 管理', route: 'awdp-services', icon: Swords }]
       : []),
-    ...(supportsTeamLabGame(request.game.gameType)
-      ? [{ label: 'TeamLab 编排', route: 'teamlab', icon: Network }]
-      : []),
+    ...(supportsTeamLabGame(request.game.gameType) ? [{ label: 'TeamLab 编排', route: 'teamlab', icon: Network }] : []),
   ]
   return (
     <div className={styles.shell}>
@@ -77,9 +80,9 @@ export function GameAdminShell() {
           返回赛事管理
         </NavLink>
         <div className={styles.identity}>
-          <div>
-            <span>GAME #{request.game.id}</span>
+          <div className={styles.gameName}>
             <strong>{request.game.title}</strong>
+            <span className={styles.resourceId}>game:{request.game.id}</span>
           </div>
           <div className={styles.badges}>
             <StatusBadge tone={lifecycle.tone}>{lifecycle.label}</StatusBadge>
@@ -87,21 +90,31 @@ export function GameAdminShell() {
             <StatusBadge tone={request.game.hidden ? 'warning' : 'success'}>
               {request.game.hidden ? '隐藏' : '公开'}
             </StatusBadge>
-            <StatusBadge tone="neutral">API 资源 game:{request.game.id}</StatusBadge>
           </div>
         </div>
-        <nav aria-label="比赛管理页面" className={styles.tabs}>
-          {tabs.map((tab) => (
-            <NavLink
-              className={({ isActive }) => (isActive ? styles.activeTab : styles.tab)}
-              key={tab.route}
-              to={tab.route}
-            >
-              <tab.icon size={16} />
-              {tab.label}
-            </NavLink>
-          ))}
-        </nav>
+        {narrow ? (
+          <SelectField
+            hideLabel
+            label="切换比赛管理页面"
+            value={tabs.find((tab) => pathname.split('/').includes(tab.route))?.route ?? 'info'}
+            onValueChange={(route) => navigate(route)}
+          >
+            {tabs.map((tab) => (
+              <option key={tab.route} value={tab.route}>
+                {tab.label}
+              </option>
+            ))}
+          </SelectField>
+        ) : (
+          <SegmentedControl activeKey={pathname} aria-label="比赛管理页面" as="nav" className={styles.tabs} size="sm">
+            {tabs.map((tab) => (
+              <NavLink className={segmentedItemClassName} key={tab.route} to={tab.route}>
+                <tab.icon aria-hidden="true" className={styles.tabIcon} size={16} />
+                {tab.label}
+              </NavLink>
+            ))}
+          </SegmentedControl>
+        )}
       </header>
       <div className={styles.workspace}>
         <Outlet context={{ game: request.game, mutateGame: request.mutate }} />

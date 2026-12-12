@@ -117,7 +117,6 @@ export function UserCreateDialog({
 
   return (
     <VNextDialog
-      eyebrow="USER CREATE"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">取消</ActionButton>
@@ -270,7 +269,6 @@ export function PasswordResultDialog({ password, onClose }: { password: string |
   return (
     <VNextDialog
       description="该随机密码只在本次操作结果中展示，请通过安全渠道交付给用户。"
-      eyebrow="PASSWORD RESET"
       footer={<ActionButton onClick={onClose} tone="primary" type="button">完成</ActionButton>}
       onClose={onClose}
       open={Boolean(password)}

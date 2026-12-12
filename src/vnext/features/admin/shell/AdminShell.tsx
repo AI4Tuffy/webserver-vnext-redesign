@@ -1,49 +1,61 @@
-import { ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { PanelLeft } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { VNextDrawer } from '../../../shared/Interaction'
-import { DataState } from '../../../shared/Primitives'
+import { ActionButton, DataState, VNextDrawer } from '../../../shared'
 import { useCurrentAccount } from '../../account/useCurrentAccount'
-import { MobileAdminMenuButton } from '../shared/AdminWorkbench'
 import styles from './AdminShell.module.css'
 import { adminNavigation } from './adminNavigation'
 
 function AdminNavigation({ onNavigate }: { onNavigate?: (route: string) => void }) {
+  const navigation = useRef<HTMLElement>(null)
+
+  // 路由切换会重新挂载管理壳层。仅滚动导航本身，保证短屏也能看到当前分组。
+  useLayoutEffect(() => {
+    const current = navigation.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    const parent = navigation.current
+    if (current && parent && parent.scrollHeight > parent.clientHeight) {
+      const bottom = current.getBoundingClientRect().bottom - parent.getBoundingClientRect().bottom
+      if (bottom > 0) parent.scrollTop += bottom + 12
+    }
+  }, [])
+
   return (
-    <nav aria-label="管理工作台导航" className={styles.navigation}>
+    <nav
+      aria-label="管理工作台导航"
+      className={styles.navigation}
+      data-mobile={Boolean(onNavigate) || undefined}
+      ref={navigation}
+    >
       {adminNavigation.map((group) => (
-        <section key={group.label}>
-          <h2>{group.label}</h2>
-          <div>
-            {group.items.map((item) => {
-              const Icon = item.icon
-              if (!item.implemented) {
-                return (
-                  <span className={styles.pendingLink} key={item.id}>
-                    <Icon aria-hidden="true" size={17} />
-                    <span>{item.label}</span>
-                    <small>待建设</small>
-                  </span>
-                )
-              }
-              return (
-                <NavLink
-                  className={({ isActive }) => (isActive ? styles.activeLink : styles.navLink)}
-                  key={item.id}
-                  onClick={(event) => {
-                    if (!onNavigate) return
-                    event.preventDefault()
-                    onNavigate(item.route)
-                  }}
-                  to={item.route}
-                >
-                  <Icon aria-hidden="true" size={17} />
-                  <span>{item.label}</span>
-                  <ChevronRight aria-hidden="true" size={15} />
-                </NavLink>
-              )
-            })}
-          </div>
+        <section className={styles.group} key={group.label}>
+          {group.items.length > 1 ? <h2 className={styles.groupHeading}>{group.label}</h2> : null}
+          {group.items.map((item) => {
+            const Icon = item.icon
+            if (!item.implemented) return null
+            return (
+              <NavLink
+                className={styles.navLink}
+                key={item.id}
+                onClick={(event) => {
+                  if (
+                    !onNavigate ||
+                    event.button !== 0 ||
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return
+                  event.preventDefault()
+                  onNavigate(item.route)
+                }}
+                to={item.route}
+              >
+                <Icon aria-hidden="true" className={styles.navIcon} size={16} strokeWidth={1.65} />
+                {item.label}
+              </NavLink>
+            )
+          })}
         </section>
       ))}
     </nav>
@@ -52,17 +64,11 @@ function AdminNavigation({ onNavigate }: { onNavigate?: (route: string) => void 
 
 export function AdminShell() {
   const account = useCurrentAccount()
-  const location = useLocation()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const wide = pathname.startsWith('/admin/teamlab') || pathname.endsWith('/teamlab')
   const [navigationOpen, setNavigationOpen] = useState(false)
-  const activeLabel = useMemo(
-    () =>
-      adminNavigation
-        .flatMap((group) => group.items)
-        .find((item) => location.pathname === item.route || location.pathname.startsWith(`${item.route}/`))?.label ??
-      '管理工作台',
-    [location.pathname]
-  )
+  const workspace = useRef<HTMLDivElement>(null)
 
   if (!account.user && !account.error) {
     return <DataState description="正在确认管理权限与账户状态。" loading title="管理工作台加载中" />
@@ -73,26 +79,34 @@ export function AdminShell() {
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-wide={wide || undefined}>
       <aside className={styles.sidebar}>
-        <header>
-          <span>OPERATIONS</span>
-          <strong>管理工作台</strong>
-        </header>
+        <button className={styles.skip} onClick={() => workspace.current?.focus()} type="button">
+          跳过管理导航
+        </button>
         <AdminNavigation />
       </aside>
 
-      <div className={styles.workspace}>
+      <div className={styles.workspace} ref={workspace} tabIndex={-1}>
         <div className={styles.mobileContext}>
-          <MobileAdminMenuButton onClick={() => setNavigationOpen(true)} />
-          <strong>{activeLabel}</strong>
+          <ActionButton
+            aria-expanded={navigationOpen}
+            aria-haspopup="dialog"
+            aria-label="打开管理导航"
+            icon={<PanelLeft aria-hidden="true" size={17} />}
+            onClick={() => setNavigationOpen(true)}
+            size="sm"
+            tone="ghost"
+            type="button"
+          >
+            管理导航
+          </ActionButton>
         </div>
         <Outlet />
       </div>
 
       <VNextDrawer
         bodyPadding="none"
-        eyebrow="OPERATIONS"
         onClose={() => setNavigationOpen(false)}
         open={navigationOpen}
         side="left"

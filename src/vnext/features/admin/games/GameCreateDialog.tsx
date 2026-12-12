@@ -68,7 +68,6 @@ export function GameCreateDialog({
   return (
     <VNextDialog
       description="新比赛以隐藏状态创建，完成题目、赛制和报名配置后再公开。"
-      eyebrow="GAME CREATION"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">

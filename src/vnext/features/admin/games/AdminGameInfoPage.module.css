@@ -1,13 +1,3 @@
-.page {
-  width: min(1420px, 100%);
-  margin: 0 auto;
-  padding: var(--yn-space-7) var(--yn-page-gutter) 72px;
-}
-
-.page > div[role] {
-  margin-top: var(--yn-space-4);
-}
-
 .form,
 .stack {
   display: grid;
@@ -103,9 +93,6 @@
 }
 
 @media (max-width: 680px) {
-  .page {
-    padding-top: var(--yn-space-5);
-  }
 
   .fieldGrid,
   .toggleGrid {

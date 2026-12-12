@@ -1,5 +1,5 @@
-import { Eye, ListPlus, RefreshCw, RotateCw, Search } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { ChevronRight, ListPlus, RefreshCw, RotateCw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActionButton, InlineFeedback } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
@@ -7,8 +7,11 @@ import type { AdminLogEntry } from '../api'
 import {
   AdminPageHeader,
   CursorPaginationBar,
-  DataTable,
+  AdminListTable,
   FilterToolbar,
+  PageShell,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
   type AdminDataColumn,
@@ -167,7 +170,16 @@ export function AdminLogsPage() {
         const result = adminLogResult(log, text)
         return (
           <div className={styles.eventCell}>
-            <strong>{adminLogTitle(log, text)}</strong>
+            <button
+              aria-haspopup="dialog"
+              aria-label={`${text('details')}: ${adminLogTitle(log, text)}`}
+              className={styles.eventTitle}
+              onClick={() => setSelected(log)}
+              type="button"
+            >
+              {adminLogTitle(log, text)}
+              <ChevronRight aria-hidden="true" className={styles.eventArrow} size={15} />
+            </button>
             <span>{adminLogObject(log, text)}</span>
             <div className={styles.mobileContext}>
               <time>{formatAdminDate(log.time)}</time>
@@ -187,22 +199,6 @@ export function AdminLogsPage() {
         const result = adminLogResult(log, text)
         return <StatusBadge tone={result.tone}>{result.label}</StatusBadge>
       },
-    },
-    {
-      id: 'action',
-      header: text('details_column'),
-      width: 'compact',
-      align: 'right',
-      render: (log) => (
-        <button
-          aria-label={`${text('details')}: ${adminLogTitle(log, text)}`}
-          className={styles.iconButton}
-          onClick={() => setSelected(log)}
-          type="button"
-        >
-          <Eye size={16} />
-        </button>
-      ),
     },
   ]
 
@@ -231,7 +227,7 @@ export function AdminLogsPage() {
   )
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <>
@@ -245,29 +241,27 @@ export function AdminLogsPage() {
             </ActionButton>
           </>
         }
-        eyebrow={text('eyebrow')}
         title={text('title')}
       />
 
       <div className={styles.summaryLine}>
-        <span>
-          {t('logs.summary_counts', { count: metrics.visible, errors: metrics.errors, warnings: metrics.warnings })}
-        </span>
+        {logsRequest.logs && !logsRequest.error ? (
+          <span>
+            {t('logs.summary_counts', { count: metrics.visible, errors: metrics.errors, warnings: metrics.warnings })}
+          </span>
+        ) : null}
         <StatusBadge tone={connection.tone}>{connection.label}</StatusBadge>
       </div>
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label={text('search')}
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder={text('search_placeholder')}
-              type="search"
-              value={query}
-            />
-          </label>
+          <SearchInput
+            label={text('search')}
+            onValueChange={setQuery}
+            placeholder={text('search_placeholder')}
+            shape="rounded"
+            value={query}
+          />
           <input
             aria-label={text('identity')}
             className={styles.compactInput}
@@ -275,8 +269,9 @@ export function AdminLogsPage() {
             placeholder={text('identity_placeholder')}
             value={identity}
           />
-          <select
-            aria-label={text('level_label')}
+          <SelectField
+            hideLabel
+            label={text('level_label')}
             onChange={(event) => {
               cursorState.reset()
               queryState.update({ level: event.currentTarget.value === 'All' ? null : event.currentTarget.value })
@@ -287,9 +282,10 @@ export function AdminLogsPage() {
             <option value="Information">{text('level.information')}</option>
             <option value="Warning">{text('level.warning')}</option>
             <option value="Error">{text('level.error')}</option>
-          </select>
-          <select
-            aria-label={text('result_filter')}
+          </SelectField>
+          <SelectField
+            hideLabel
+            label={text('result_filter')}
             onChange={(event) => queryState.update({ status: event.currentTarget.value || null }, { resetPage: false })}
             value={statusFilter}
           >
@@ -301,7 +297,7 @@ export function AdminLogsPage() {
                 </option>
               )
             )}
-          </select>
+          </SelectField>
         </ToolbarGroup>
       </FilterToolbar>
 
@@ -330,8 +326,8 @@ export function AdminLogsPage() {
       {stream.dropped ? (
         <InlineFeedback tone="danger">{t('logs.dropped', { count: stream.dropped })}</InlineFeedback>
       ) : null}
-      {stream.connectionState === 'disconnected' ? (
-        <InlineFeedback tone="danger">{text('offline')}</InlineFeedback>
+      {stream.connectionState === 'disconnected' && logsRequest.logs && !logsRequest.error ? (
+        <InlineFeedback>{text('offline')}</InlineFeedback>
       ) : null}
 
       {logsRequest.isLoading ? (
@@ -340,12 +336,11 @@ export function AdminLogsPage() {
         <DataState description={text('load_failed_description')} title={text('load_failed')} />
       ) : (
         <>
-          <DataTable
+          <AdminListTable
             caption={text('list')}
             columns={columns}
             emptyDescription={text('empty_description')}
             emptyTitle={text('empty')}
-            onRowClick={setSelected}
             rowKey={adminLogKey}
             rows={rows}
           />
@@ -369,6 +364,6 @@ export function AdminLogsPage() {
       )}
 
       <AdminLogDrawer log={selected} onClose={() => setSelected(null)} />
-    </div>
+    </PageShell>
   )
 }

@@ -4,13 +4,14 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useSWRConfig } from 'swr'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
+import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { nodeAdminApi, type NodeSummary } from '../api'
 import {
+  AdminLoadError,
   AdminPageHeader,
-  MetricItem,
-  MetricStrip,
+  PageShell,
   ResourceMeter,
   StatusBadge,
 } from '../shared/AdminWorkbench'
@@ -46,9 +47,9 @@ function Facts({ children }: { children: React.ReactNode }) {
   return <dl className={styles.facts}>{children}</dl>
 }
 
-function Fact({ label, value, wide = false }: { label: string; value: React.ReactNode; wide?: boolean }) {
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className={wide ? styles.factWide : undefined}>
+    <div>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>
@@ -67,7 +68,6 @@ function CapacityPanel({
   return (
     <section className={styles.panel}>
       <header>
-        <span>CAPACITY</span>
         <h2>容量与负载</h2>
       </header>
       <div className={styles.capacityGrid}>
@@ -75,13 +75,13 @@ function CapacityPanel({
           detail={`${node.allocatedContainers} 已分配 · ${node.reservedContainers} 已预留`}
           label="Docker 槽位"
           max={node.maxContainers}
-          value={node.allocatedContainers}
+          value={node.allocatedContainers + node.reservedContainers}
         />
         <ResourceMeter
           detail={`${node.allocatedVms} 已分配 · ${node.reservedVms} 已预留`}
           label="VM 槽位"
           max={node.maxVms}
-          value={node.allocatedVms}
+          value={node.allocatedVms + node.reservedVms}
         />
         <ResourceMeter
           detail={`${formatCpuUnits(node.usedCpuUnits)} / ${formatCpuUnits(node.totalCpuUnits)}`}
@@ -95,18 +95,10 @@ function CapacityPanel({
           max={node.totalMemoryMiB}
           value={node.usedMemoryMiB}
         />
-        <ResourceMeter
-          detail={`${node.portPoolStart}-${node.portPoolEnd}`}
-          label="公网端口池"
-          max={node.totalPorts}
-          value={node.usedPorts}
-        />
       </div>
       <Facts>
         <Fact label="当前容器" value={node.currentContainers} />
         <Fact label="当前虚拟机" value={node.currentVms} />
-        <Fact label="CPU" value={`${formatCpuUnits(node.usedCpuUnits)} / ${formatCpuUnits(node.totalCpuUnits)}`} />
-        <Fact label="内存" value={`${formatMemoryMiB(node.usedMemoryMiB)} / ${formatMemoryMiB(node.totalMemoryMiB)}`} />
       </Facts>
       <NodeCapacitySettings disabled={disabled} node={node} onSave={onSave} />
     </section>
@@ -186,12 +178,12 @@ export function AdminNodeDetailPage() {
 
   if (!nodeId) return <DataState description="节点标识缺失。" title="无法打开节点" />
   if (isLoading) return <DataState description="正在读取节点状态、容量和 Agent 心跳。" loading title="节点详情加载中" />
-  if (!node) return <DataState description="节点不存在或当前账户没有管理权限。" title="节点详情加载失败" />
+  if (!node) return <AdminLoadError error={error ?? new Error('节点不存在或当前账户没有管理权限。')} retry={mutate} spot="node-cursor" title="节点详情加载失败" />
 
   const status = nodeStatusMeta(node.status)
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <Link className={styles.backLink} to="/admin/nodes">
         <ArrowLeft size={16} />
         返回节点列表
@@ -208,14 +200,16 @@ export function AdminNodeDetailPage() {
             >
               {isRefreshing ? '正在刷新…' : '刷新节点'}
             </ActionButton>
-            <ActionButton
-              loading={working === 'schedule'}
-              disabled={Boolean(working)}
-              onClick={toggleScheduling}
-              type="button"
-            >
-              {working === 'schedule' ? '正在更新' : node.isSchedulable ? '暂停调度' : '恢复调度'}
-            </ActionButton>
+            {activeTab !== 'capacity' ? (
+              <ActionButton
+                loading={working === 'schedule'}
+                disabled={Boolean(working)}
+                onClick={toggleScheduling}
+                type="button"
+              >
+                {working === 'schedule' ? '正在更新' : node.isSchedulable ? '暂停调度' : '恢复调度'}
+              </ActionButton>
+            ) : null}
             <ActionButton
               loading={working === 'agent'}
               disabled={Boolean(working) || node.isLocal}
@@ -237,29 +231,13 @@ export function AdminNodeDetailPage() {
           </>
         }
         description={`${node.hostAddress}:${node.agentPort} · ${node.isLocal ? '本地平台节点' : '远程运行节点'}`}
-        eyebrow="NODE CONTROL"
         title={node.name}
       />
 
-      <NodeTelemetryPanel nodeId={node.id} nodes={[node]} failed={Boolean(error)} />
-
-      <MetricStrip>
-        <MetricItem
-          detail={node.isSchedulable ? '参与新任务调度' : '不接收新任务'}
-          label="运行状态"
-          tone={status.tone}
-          value={status.label}
-        />
-        <MetricItem
-          detail={`${node.portPoolStart}-${node.portPoolEnd}`}
-          label="公网端口"
-          value={`${node.usedPorts} / ${node.totalPorts}`}
-        />
-      </MetricStrip>
-
       <div className={styles.statusLine}>
         <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-        <span>{formatHeartbeat(node.lastHeartbeat)}</span>
+        <span>{node.isSchedulable ? '参与新任务调度' : '不接收新任务'}</span>
+        <span>最后心跳 {formatHeartbeat(node.lastHeartbeat)}</span>
       </div>
 
       {error ? (
@@ -270,11 +248,13 @@ export function AdminNodeDetailPage() {
         <InlineFeedback tone="danger">{node.unschedulableReasons.join('；')}</InlineFeedback>
       ) : null}
 
-      <nav aria-label="节点详情视图" className={styles.tabs}>
+      <NodeTelemetryPanel nodeId={node.id} nodes={[node]} failed={Boolean(error)} />
+
+      <SegmentedControl activeKey={activeTab} aria-label="节点详情视图" as="nav">
         {tabs.map((tab) => (
           <button
             aria-current={activeTab === tab.id ? 'page' : undefined}
-            data-active={activeTab === tab.id || undefined}
+            className={segmentedItemClassName}
             key={tab.id}
             onClick={() => {
               const next = new URLSearchParams(searchParams)
@@ -290,9 +270,9 @@ export function AdminNodeDetailPage() {
             {tab.label}
           </button>
         ))}
-      </nav>
+      </SegmentedControl>
 
-      <div className={styles.tabContent}>
+      <div className={styles.tabContent} key={activeTab}>
         {activeTab === 'resources' ? <NodeResourceTab nodeId={node.id} onMutated={refresh} /> : null}
         {activeTab === 'capacity' ? (
           <CapacityPanel disabled={Boolean(working)} node={node} onSave={saveCapacity} />
@@ -300,41 +280,25 @@ export function AdminNodeDetailPage() {
         {activeTab === 'network' ? (
           <section className={styles.panel}>
             <header>
-              <span>NETWORK</span>
               <h2>网络与端口</h2>
             </header>
             <Facts>
-              <Fact label="节点地址" value={node.hostAddress} />
-              <Fact label="Agent 端口" value={node.agentPort} />
               <Fact label="端口池模式" value={node.portPoolMode} />
               <Fact label="公网端口范围" value={`${node.portPoolStart}-${node.portPoolEnd}`} />
-              <Fact label="已占用端口" value={`${node.usedPorts} / ${node.totalPorts}`} />
             </Facts>
+            <ResourceMeter label="公网端口占用" max={node.totalPorts} value={node.usedPorts} />
           </section>
         ) : null}
         {activeTab === 'agent' ? (
           <section className={styles.panel}>
             <header>
-              <span>AGENT</span>
-              <h2>Agent 与心跳</h2>
+              <h2>Agent 信息</h2>
             </header>
             <Facts>
               <Fact label="Agent 版本" value={node.agentVersion || '未上报'} />
               <Fact label="能力清单版本" value={node.capabilityManifestSchemaVersion || '—'} />
-              <Fact label="最后心跳" value={formatHeartbeat(node.lastHeartbeat)} />
               <Fact label="能力上报" value={formatHeartbeat(node.capabilityObservedAt)} />
             </Facts>
-            <div className={styles.panelActions}>
-              <ActionButton
-                loading={working === 'agent'}
-                disabled={Boolean(working) || node.isLocal}
-                icon={<RefreshCw size={16} />}
-                onClick={syncAgent}
-                type="button"
-              >
-                同步 Agent
-              </ActionButton>
-            </div>
           </section>
         ) : null}
         {activeTab === 'events' ? (
@@ -352,6 +316,6 @@ export function AdminNodeDetailPage() {
         open={deleteOpen}
         title={`注销 ${node.name}？`}
       />
-    </div>
+    </PageShell>
   )
 }

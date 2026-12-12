@@ -8,10 +8,13 @@ import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { AdminGamePhase, gameOperationsAdminApi } from '../../api'
 import {
   AdminDataColumn,
+  AdminIconAction,
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   MetricItem,
   MetricStrip,
+  PageShell,
   StatusBadge,
 } from '../../shared/AdminWorkbench'
 import { formatAdminDate } from '../../shared/adminFormat'
@@ -68,28 +71,29 @@ export function AdminGamePhasesPage() {
 
   const columns: AdminDataColumn<AdminGamePhase>[] = [
     { id: 'name', header: '阶段', width: 'wide', render: (phase) => <div className={styles.identity}><strong>{phase.name}</strong><small>#{phase.id} · {phaseDurationLabel(phase)}</small></div> },
-    { id: 'start', header: '开始', width: 'medium', render: (phase) => <div className={styles.timeIdentity}><time>{formatAdminDate(phase.startTime, false)}</time><small>本地时间</small></div> },
-    { id: 'end', header: '结束', width: 'medium', visibility: 'desktop', render: (phase) => <div className={styles.timeIdentity}><time>{formatAdminDate(phase.endTime, false)}</time><small>本地时间</small></div> },
+    { id: 'start', header: '开始（本地）', width: 'medium', render: (phase) => <div className={styles.timeIdentity}><time>{formatAdminDate(phase.startTime, false)}</time></div> },
+    { id: 'end', header: '结束（本地）', width: 'medium', render: (phase) => <div className={styles.timeIdentity}><time>{formatAdminDate(phase.endTime, false)}</time></div> },
     { id: 'ctf', header: 'CTF', width: 'compact', render: (phase) => <StatusBadge tone={phase.ctfEnabled ? 'success' : 'neutral'}>{phase.ctfEnabled ? '启用' : '关闭'}</StatusBadge> },
     { id: 'status', header: '状态', width: 'compact', render: (phase) => { const meta = phaseStatusMeta(phase); return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge> } },
-    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (phase) => <span className={styles.rowActions}><button aria-label={`编辑 ${phase.name}`} className={styles.iconButton} onClick={() => openEditor(phase)} type="button"><Pencil size={16} /></button><button aria-label={`删除 ${phase.name}`} className={styles.iconButton} data-danger onClick={() => setDeleteTarget(phase)} type="button"><Trash2 size={16} /></button></span> },
+    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (phase) => <span className={styles.rowActions}><AdminIconAction label={`编辑 ${phase.name}`} onClick={() => openEditor(phase)}><Pencil size={16} /></AdminIconAction><AdminIconAction label={`删除 ${phase.name}`} danger onClick={() => setDeleteTarget(phase)}><Trash2 size={16} /></AdminIconAction></span> },
   ]
 
   return (
-    <div className={styles.page}>
-      <AdminPageHeader actions={<ActionButton icon={<Plus size={16} />} onClick={() => openEditor(null)} tone="primary" type="button">新建阶段</ActionButton>} eyebrow="GAME PHASES" title="比赛阶段" />
-      <MetricStrip>
-        <MetricItem detail="当前比赛" label="阶段总数" value={metrics.total} />
-        <MetricItem detail="当前时刻" label="进行中" tone={metrics.active ? 'success' : 'neutral'} value={metrics.active} />
-        <MetricItem detail="尚未开始" label="待执行" tone={metrics.scheduled ? 'info' : 'neutral'} value={metrics.scheduled} />
-        <MetricItem detail="阶段级限制" label="关闭 CTF" tone={metrics.ctfDisabled ? 'warning' : 'neutral'} value={metrics.ctfDisabled} />
-      </MetricStrip>
-      {phases.length ? <ol aria-label="比赛阶段时间轴" className={styles.timeline}>{phases.map((phase) => <li className={styles.timelineItem} data-state={phaseLifecycle(phase)} key={phase.id}><strong>{phase.name}</strong><small>{formatAdminDate(phase.startTime, false)}</small><StatusBadge tone={phaseStatusMeta(phase).tone}>{phaseStatusMeta(phase).label}</StatusBadge></li>)}</ol> : null}
+    <PageShell variant="studio">
+      <AdminPageHeader actions={<ActionButton icon={<Plus size={16} />} onClick={() => openEditor(null)} tone="primary" type="button">新建阶段</ActionButton>} title="比赛阶段" />
+      {request.phases ? (
+        <MetricStrip>
+          <MetricItem detail="当前比赛" label="阶段总数" value={metrics.total} />
+          <MetricItem detail="当前时刻" label="进行中" tone={metrics.active ? 'success' : 'neutral'} value={metrics.active} />
+          <MetricItem detail="尚未开始" label="待执行" tone={metrics.scheduled ? 'info' : 'neutral'} value={metrics.scheduled} />
+          <MetricItem detail="阶段级限制" label="关闭 CTF" tone={metrics.ctfDisabled ? 'warning' : 'neutral'} value={metrics.ctfDisabled} />
+        </MetricStrip>
+      ) : null}
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {request.error ? <InlineFeedback tone="danger">{errorMessage(request.error, '比赛阶段加载失败。')}</InlineFeedback> : null}
-      {request.isLoading ? <DataState description="正在读取比赛阶段。" loading title="阶段加载中" /> : <DataTable caption="比赛阶段管理列表" columns={columns} emptyDescription="创建阶段后可按时间控制 CTF 操作。" emptyTitle="尚未配置比赛阶段" onRowClick={openEditor} rowKey={(phase) => phase.id} rows={phases} />}
+      <AdminLoadError cached={Boolean(request.phases)} error={request.error} retry={request.mutate} title="比赛阶段加载失败" />
+      {request.isLoading ? <DataState description="正在读取比赛阶段。" loading title="阶段加载中" /> : !request.phases ? null : <AdminListTable caption="比赛阶段管理列表" columns={columns} emptyDescription="创建阶段后可按时间控制 CTF 操作。" emptyTitle="尚未配置比赛阶段" rowKey={(phase) => phase.id} rows={phases} />}
       <PhaseEditorDialog game={game} onClose={() => { setEditorOpen(false); setActivePhase(null) }} onSaved={request.mutate} open={editorOpen} phase={activePhase} phases={phases} />
       <VNextConfirmDialog confirmationText={deleteTarget?.name} description={deleteTarget && phaseLifecycle(deleteTarget) === 'active' ? '该阶段当前正在进行，删除后无法恢复。' : '删除后无法恢复。'} message={deleteTarget ? `将永久删除阶段“${deleteTarget.name}”。` : ''} onClose={() => setDeleteTarget(null)} onConfirm={remove} open={Boolean(deleteTarget)} title="删除比赛阶段？" />
-    </div>
+    </PageShell>
   )
 }

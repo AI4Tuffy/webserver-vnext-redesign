@@ -7,7 +7,17 @@ import { DataState } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameOperationsAdminApi } from '../../api'
-import { AdminDataColumn, AdminPageHeader, DataTable, MetricItem, MetricStrip, StatusBadge } from '../../shared/AdminWorkbench'
+import {
+  AdminDataColumn,
+  AdminIconAction,
+  AdminListTable,
+  AdminLoadError,
+  AdminPageHeader,
+  MetricItem,
+  MetricStrip,
+  PageShell,
+  StatusBadge,
+} from '../../shared/AdminWorkbench'
 import type { GameAdminOutletContext } from '../GameAdminShell'
 import styles from '../GameOperations.module.css'
 import { useAdminGameChallenges } from '../useAdminGames'
@@ -70,26 +80,34 @@ export function AdminGameDivisionsPage() {
     { id: 'review', header: '报名审核', width: 'medium', render: (division) => <StatusBadge tone={hasGamePermission(division.defaultPermissions, GamePermission.RequireReview) ? 'warning' : 'success'}>{hasGamePermission(division.defaultPermissions, GamePermission.RequireReview) ? '需要审核' : '自动处理'}</StatusBadge> },
     { id: 'permissions', header: '默认权限', width: 'wide', visibility: 'desktop', render: (division) => <span className={styles.noticeText}>{divisionPermissionSummary(division.defaultPermissions)}</span> },
     { id: 'overrides', header: '题目覆盖', width: 'compact', render: (division) => <span className={styles.mono}>{division.challengeConfigs?.length ?? 0}</span> },
-    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (division) => <span className={styles.rowActions}>{division.inviteCode ? <button aria-label={`复制 ${division.name} 邀请码`} className={styles.iconButton} onClick={() => void copyInviteCode(division)} type="button"><Copy size={16} /></button> : null}<button aria-label={`编辑 ${division.name}`} className={styles.iconButton} onClick={() => openEditor(division)} type="button"><Pencil size={16} /></button><button aria-label={`删除 ${division.name}`} className={styles.iconButton} data-danger onClick={() => setDeleteTarget(division)} type="button"><Trash2 size={16} /></button></span> },
+    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (division) => <span className={styles.rowActions}>{division.inviteCode ? <AdminIconAction label={`复制 ${division.name} 邀请码`} onClick={() => void copyInviteCode(division)}><Copy size={16} /></AdminIconAction> : null}<AdminIconAction label={`编辑 ${division.name}`} onClick={() => openEditor(division)}><Pencil size={16} /></AdminIconAction><AdminIconAction label={`删除 ${division.name}`} danger onClick={() => setDeleteTarget(division)}><Trash2 size={16} /></AdminIconAction></span> },
   ]
 
   const loading = divisionsRequest.isLoading || (ctf && challengesRequest.isLoading)
   const loadError = divisionsRequest.error || (ctf ? challengesRequest.error : null)
 
   return (
-    <div className={styles.page}>
-      <AdminPageHeader actions={<ActionButton icon={<Plus size={16} />} onClick={() => openEditor(null)} tone="primary" type="button">新建赛区</ActionButton>} eyebrow="GAME DIVISIONS" title="赛区管理" />
-      <MetricStrip>
-        <MetricItem detail="当前比赛" label="赛区总数" value={metrics.total} />
-        <MetricItem detail="管理员处理" label="需要审核" tone={metrics.review ? 'warning' : 'neutral'} value={metrics.review} />
-        <MetricItem detail="赛区级入口" label="配置邀请码" value={metrics.invite} />
-        <MetricItem detail="CTF 特例" label="题目覆盖" value={metrics.overrides} />
-      </MetricStrip>
+    <PageShell variant="studio">
+      <AdminPageHeader actions={<ActionButton icon={<Plus size={16} />} onClick={() => openEditor(null)} tone="primary" type="button">新建赛区</ActionButton>} title="赛区管理" />
+      {divisionsRequest.divisions ? (
+        <MetricStrip>
+          <MetricItem detail="当前比赛" label="赛区总数" value={metrics.total} />
+          <MetricItem detail="管理员处理" label="需要审核" tone={metrics.review ? 'warning' : 'neutral'} value={metrics.review} />
+          <MetricItem detail="赛区级入口" label="配置邀请码" value={metrics.invite} />
+          <MetricItem detail="CTF 特例" label="题目覆盖" value={metrics.overrides} />
+        </MetricStrip>
+      ) : null}
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {loadError ? <InlineFeedback tone="danger">{errorMessage(loadError, '赛区配置加载失败。')}</InlineFeedback> : null}
-      {loading ? <DataState description="正在读取赛区和题目权限。" loading title="赛区加载中" /> : <DataTable caption="比赛赛区管理列表" columns={columns} emptyDescription="创建赛区后可配置报名和题目访问策略。" emptyTitle="尚未配置赛区" onRowClick={openEditor} rowKey={(division) => division.id} rows={divisions} />}
+      <AdminLoadError
+        cached={Boolean(divisionsRequest.error ? divisionsRequest.divisions : challengesRequest.challenges)}
+        inline={Boolean(divisionsRequest.divisions)}
+        error={loadError}
+        retry={() => Promise.all([divisionsRequest.mutate(), ctf && challengesRequest.mutate()])}
+        title={divisionsRequest.error ? '赛区配置加载失败' : '赛区题目列表加载失败'}
+      />
+      {loading ? <DataState description="正在读取赛区和题目权限。" loading title="赛区加载中" /> : !divisionsRequest.divisions ? null : <AdminListTable caption="比赛赛区管理列表" columns={columns} emptyDescription="创建赛区后可配置报名和题目访问策略。" emptyTitle="尚未配置赛区" rowKey={(division) => division.id} rows={divisions} />}
       <DivisionEditorDrawer challenges={challengesRequest.challenges ?? []} division={activeDivision} game={game} onClose={() => { setEditorOpen(false); setActiveDivision(null) }} onSaved={divisionsRequest.mutate} open={editorOpen} />
       <VNextConfirmDialog confirmationText={deleteTarget?.name} description="已报名队伍引用该赛区时，服务端可能拒绝删除。" message={deleteTarget ? `将永久删除赛区“${deleteTarget.name}”及其题目权限配置。` : ''} onClose={() => setDeleteTarget(null)} onConfirm={remove} open={Boolean(deleteTarget)} title="删除比赛赛区？" />
-    </div>
+    </PageShell>
   )
 }

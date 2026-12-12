@@ -62,7 +62,6 @@ export function GameImportDialog({
   return (
     <VNextDialog
       description="当前服务器会直接执行导入；确认前请核对文件来自可信的赛事导出包。"
-      eyebrow="GAME PACKAGE"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">取消</ActionButton>

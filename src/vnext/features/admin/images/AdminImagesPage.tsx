@@ -1,5 +1,5 @@
-import { Box, Eye, FileArchive, FolderInput, Search, Trash2, Upload, Wrench } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { Box, FileArchive, FolderInput, Trash2, Upload, Wrench } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import useSWR from 'swr'
 import { Link } from 'react-router'
 import { ImageStatus, ImageType, OSType } from '@Api'
@@ -9,13 +9,17 @@ import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { imageTemplateAdminApi, type ImageTemplateSummary } from '../api'
 import {
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   DetailDrawer,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
   type AdminDataColumn,
@@ -51,7 +55,9 @@ export function AdminImagesPage() {
   const [remoteAccessTarget, setRemoteAccessTarget] = useState<ImageTemplateSummary | null>(null)
   const [actionFailure, setActionFailure] = useState<string | null>(null)
   const { images, error, isLoading, mutate } = useAdminImages({})
-  const { registry } = useDockerRegistry()
+  const { registry, error: registryError, mutate: refreshRegistry } = useDockerRegistry()
+  const showMetrics = Boolean(images && !error)
+  const registryStatus = registryError ? undefined : registry
   const detail = useSWR(
     selectedId === null ? null : ['vnext:admin:image-detail', selectedId],
     () => imageTemplateAdminApi.detail(selectedId as number),
@@ -109,9 +115,9 @@ export function AdminImagesPage() {
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   useEffect(() => {
-    if (queryState.page <= pageCount) return
+    if (!images || queryState.page <= pageCount) return
     queryState.update({ page: pageCount <= 1 ? null : pageCount }, { replace: true, resetPage: false })
-  }, [pageCount, queryState])
+  }, [images, pageCount, queryState])
 
   const metrics = useMemo(() => {
     const source = images ?? []
@@ -183,22 +189,6 @@ export function AdminImagesPage() {
       visibility: 'desktop',
       render: (template) => <time className={styles.mono}>{formatAdminTime(template.uploadedAt)}</time>,
     },
-    {
-      id: 'action',
-      header: '操作',
-      width: 'compact',
-      align: 'right',
-      render: (template) => (
-        <button
-          aria-label={`查看 ${template.name}`}
-          className={styles.iconButton}
-          onClick={() => setSelectedId(template.id)}
-          type="button"
-        >
-          <Eye size={16} />
-        </button>
-      ),
-    },
   ]
 
   const completed = async () => {
@@ -224,7 +214,7 @@ export function AdminImagesPage() {
   const selected = detail.data ?? images?.find((item) => item.id === selectedId) ?? null
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       {returnTo?.startsWith('/admin/teamlab/') ? <Link className={styles.returnLink} to={returnTo}>返回运行环境</Link> : null}
       {images && Number.isInteger(templateId) && templateId > 0 && !images.some(item => item.id === templateId)
         ? <InlineFeedback tone="danger">找不到指定的镜像模板，可能已删除或当前账号无权查看。</InlineFeedback> : null}
@@ -252,51 +242,43 @@ export function AdminImagesPage() {
             </ActionButton>
           </>
         }
-        eyebrow="RESOURCE CATALOG"
         title="环境模板"
       />
 
-      <MetricStrip>
-        <MetricItem
-          detail={registry?.enabled ? registry.address : 'Registry 未启用'}
-          label="Registry"
-          tone={registry?.enabled ? 'success' : 'warning'}
-          value={registry?.enabled ? '在线' : '未知'}
-        />
-        <MetricItem detail="当前可见模板" label="模板总数" value={metrics.total} />
-        <MetricItem
-          detail="导入或分发中"
-          label="处理中"
-          tone={metrics.importing ? 'info' : 'neutral'}
-          value={metrics.importing}
-        />
-        <MetricItem
-          detail="需要检查"
-          label="异常"
-          tone={metrics.errors ? 'danger' : 'neutral'}
-          value={metrics.errors}
-        />
-        <MetricItem
-          detail={registry ? `单次上限 ${registry.maxUploadSizeGb} GB` : undefined}
-          label="登记大小"
-          value={formatBytes(metrics.bytes)}
-        />
-      </MetricStrip>
+      {showMetrics || registryStatus ? (
+        <MetricStrip>
+          <MetricItem
+            detail={registryStatus?.enabled ? registryStatus.address : undefined}
+            label="Registry"
+            tone={registryStatus?.enabled ? 'success' : 'neutral'}
+            value={registryStatus ? (registryStatus.enabled ? '已启用' : '未启用') : registryError ? '读取失败' : '—'}
+          />
+          <MetricItem detail="当前可见模板" label="模板总数" value={showMetrics ? metrics.total : '—'} />
+          <MetricItem
+            detail="导入或分发中"
+            label="处理中"
+            tone={showMetrics && metrics.importing ? 'info' : 'neutral'}
+            value={showMetrics ? metrics.importing : '—'}
+          />
+          <MetricItem
+            detail="需要检查"
+            label="异常"
+            tone={showMetrics && metrics.errors ? 'danger' : 'neutral'}
+            value={showMetrics ? metrics.errors : '—'}
+          />
+          <MetricItem
+            detail={registryStatus ? `单次上限 ${registryStatus.maxUploadSizeGb} GB` : undefined}
+            label="登记大小"
+            value={showMetrics ? formatBytes(metrics.bytes) : '—'}
+          />
+        </MetricStrip>
+      ) : null}
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label="搜索环境模板"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder="搜索名称、Registry 或 Hash"
-              type="search"
-              value={query}
-            />
-          </label>
-          <select
-            aria-label="镜像类型"
+          <SearchInput label="搜索环境模板" onValueChange={setQuery} placeholder="搜索名称、Registry 或 Hash" shape="rounded" value={query} />
+          <SelectField
+            hideLabel label="镜像类型"
             onChange={(event) => queryState.update({ type: event.currentTarget.value || null })}
             value={queryState.params.get('type') ?? ''}
           >
@@ -305,18 +287,18 @@ export function AdminImagesPage() {
             <option value={ImageType.Qcow2}>QCOW2</option>
             <option value={ImageType.Ova}>OVA</option>
             <option value={ImageType.Vmdk}>VMDK</option>
-          </select>
-          <select
-            aria-label="操作系统"
+          </SelectField>
+          <SelectField
+            hideLabel label="操作系统"
             onChange={(event) => queryState.update({ os: event.currentTarget.value || null })}
             value={queryState.params.get('os') ?? ''}
           >
             <option value="">全部系统</option>
             <option value={OSType.Linux}>Linux</option>
             <option value={OSType.Windows}>Windows</option>
-          </select>
-          <select
-            aria-label="模板状态"
+          </SelectField>
+          <SelectField
+            hideLabel label="模板状态"
             onChange={(event) => queryState.update({ status: event.currentTarget.value || null })}
             value={queryState.params.get('status') ?? ''}
           >
@@ -325,7 +307,7 @@ export function AdminImagesPage() {
             <option value={ImageStatus.Importing}>处理中</option>
             <option value={ImageStatus.Error}>异常</option>
             <option value={ImageStatus.Deleting}>删除中</option>
-          </select>
+          </SelectField>
         </ToolbarGroup>
       </FilterToolbar>
 
@@ -334,10 +316,10 @@ export function AdminImagesPage() {
       {isLoading ? (
         <DataState description="正在读取 Registry、镜像类型和分发状态。" loading title="环境模板加载中" />
       ) : error ? (
-        <DataState description="环境模板接口暂时不可用，请检查服务端连接。" title="环境模板加载失败" />
+        <AdminLoadError error={error} retry={() => Promise.all([mutate(), refreshRegistry()])} spot="node-cursor" title="环境模板加载失败" />
       ) : (
         <>
-          <DataTable
+          <AdminListTable
             caption="环境模板列表"
             columns={columns}
             emptyDescription="调整关键词、类型或状态筛选后重试。"
@@ -451,6 +433,6 @@ export function AdminImagesPage() {
         open={Boolean(deleteTarget)}
         title={`删除 ${deleteTarget?.name ?? '环境模板'}？`}
       />
-    </div>
+    </PageShell>
   )
 }

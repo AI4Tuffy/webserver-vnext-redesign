@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { CartesianGrid, Dot, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useMediaQuery } from '../../../shared/useMediaQuery'
 import type { NodeMetricHistory } from '../api/nodeMetricHistoryApi'
 import styles from './NodeTelemetryPanel.module.css'
 
@@ -13,8 +14,9 @@ const historyDateTime = new Intl.DateTimeFormat('zh-CN', {
 const dateTime = (value: number) => historyDateTime.format(value)
 
 type TimeWindow = [start: number, end: number]
-const margin = { top: 12, right: 12, bottom: 12, left: 0 }
-const yAxisWidth = 40
+// 为居中的首尾日期各留半个标签的宽度。滚轮锚点也使用相同的边距。
+const margin = { top: 12, right: 44, bottom: 12, left: 0 }
+const yAxisWidth = 44
 const xAxisHeight = 30
 
 function fitWindow(start: number, duration: number, from: number, to: number): TimeWindow {
@@ -43,6 +45,7 @@ function IsolatedSampleDot({
 
 export function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
   const chart = useRef<HTMLDivElement>(null)
+  const tickCount = useMediaQuery('(max-width: 560px)') ? 3 : 4
   const [zoomed, setZoomed] = useState<TimeWindow | null>(null)
   const { fromUtc, toUtc, intervalSeconds } = history
   const fullDuration = toUtc - fromUtc
@@ -125,7 +128,8 @@ export function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
             domain={[start, end]}
             scale="time"
             allowDataOverflow
-            ticks={[0, 1, 2, 3].map((index) => start + ((end - start) * index) / 3)}
+            ticks={Array.from({ length: tickCount }, (_, index) => start + ((end - start) * index) / (tickCount - 1))}
+            interval="preserveStartEnd"
             height={xAxisHeight}
             className={styles.chartAxis}
             tickFormatter={dateTime}
@@ -163,7 +167,7 @@ export function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
           <Line
             dataKey="cpu"
             name="CPU"
-            stroke="var(--yn-color-brand)"
+            stroke="var(--yn-color-text)"
             strokeWidth={2}
             type="linear"
             dot={<IsolatedSampleDot />}

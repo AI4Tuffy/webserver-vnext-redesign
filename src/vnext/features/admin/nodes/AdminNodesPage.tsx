@@ -1,5 +1,5 @@
-import { ArrowRight, Plus, Search, Server } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { Plus, Server } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { NodeCapability, NodeStatus } from '@Api'
 import { ActionButton } from '../../../shared/Interaction'
@@ -7,13 +7,17 @@ import { DataState } from '../../../shared/Primitives'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import type { NodeSummary } from '../api'
 import {
+  AdminListTable,
+  AdminLoadError,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
   ResourceMeter,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
   type AdminDataColumn,
@@ -76,9 +80,9 @@ export function AdminNodesPage() {
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   useEffect(() => {
-    if (queryState.page <= pageCount) return
+    if (!nodes || queryState.page <= pageCount) return
     queryState.update({ page: pageCount <= 1 ? null : pageCount }, { replace: true, resetPage: false })
-  }, [pageCount, queryState])
+  }, [nodes, pageCount, queryState])
 
   const metrics = useMemo(() => {
     const source = nodes ?? []
@@ -135,7 +139,7 @@ export function AdminNodesPage() {
     },
     {
       id: 'capacity',
-      header: '容量',
+      header: '已分配容量',
       width: 'wide',
       visibility: 'desktop',
       render: (node) => (
@@ -168,75 +172,51 @@ export function AdminNodesPage() {
       visibility: 'wide',
       render: (node) => <span className={styles.mono}>{formatHeartbeat(node.lastHeartbeat)}</span>,
     },
-    {
-      id: 'action',
-      header: '操作',
-      width: 'compact',
-      align: 'right',
-      render: (node) => (
-        <button
-          aria-label={`打开 ${node.name}`}
-          className={styles.iconButton}
-          onClick={() => navigate(`/admin/nodes/${node.id}`)}
-          type="button"
-        >
-          <ArrowRight size={16} />
-        </button>
-      ),
-    },
   ]
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={<>
           <ActionButton icon={<Plus size={16} />} onClick={() => setRegisterOpen(true)} tone="primary" type="button">
             添加节点
           </ActionButton>
         </>}
-        eyebrow="RUNTIME FLEET"
         title="节点管理"
       />
 
-      <MetricStrip>
-        <MetricItem
-          detail={`共 ${nodes?.length ?? 0} 个节点`}
-          label="在线节点"
-          tone={metrics.online ? 'success' : 'warning'}
-          value={metrics.online}
-        />
-        <MetricItem
-          detail={`${metrics.dockerUsed} 个槽位已占用`}
-          label="Docker 容量"
-          value={`${metrics.dockerUsed} / ${metrics.dockerMax}`}
-        />
-        <MetricItem
-          detail={`${metrics.vmUsed} 个槽位已占用`}
-          label="VM 容量"
-          value={`${metrics.vmUsed} / ${metrics.vmMax}`}
-        />
-        <MetricItem
-          detail="离线、异常或不可调度"
-          label="运行告警"
-          tone={metrics.alerts ? 'danger' : 'neutral'}
-          value={metrics.alerts}
-        />
-      </MetricStrip>
+      {nodes && !error ? (
+        <MetricStrip>
+          <MetricItem
+            detail={`共 ${nodes?.length ?? 0} 个节点`}
+            label="在线节点"
+            tone={metrics.online ? 'success' : 'warning'}
+            value={metrics.online}
+          />
+          <MetricItem
+            detail="已分配 / 总槽位"
+            label="Docker 容量"
+            value={`${metrics.dockerUsed} / ${metrics.dockerMax}`}
+          />
+          <MetricItem
+            detail="已分配 / 总槽位"
+            label="VM 容量"
+            value={`${metrics.vmUsed} / ${metrics.vmMax}`}
+          />
+          <MetricItem
+            detail="离线、异常或不可调度"
+            label="运行告警"
+            tone={metrics.alerts ? 'danger' : 'neutral'}
+            value={metrics.alerts}
+          />
+        </MetricStrip>
+      ) : null}
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label="搜索节点"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder="搜索节点名称、地址或能力"
-              type="search"
-              value={query}
-            />
-          </label>
-          <select
-            aria-label="节点状态"
+          <SearchInput label="搜索节点" onValueChange={setQuery} placeholder="搜索节点名称、地址或能力" shape="rounded" value={query} />
+          <SelectField
+            hideLabel label="节点状态"
             onChange={(event) => queryState.update({ status: event.currentTarget.value || null })}
             value={queryState.params.get('status') ?? ''}
           >
@@ -246,9 +226,9 @@ export function AdminNodesPage() {
             <option value={NodeStatus.Offline}>离线</option>
             <option value={NodeStatus.Error}>异常</option>
             <option value={NodeStatus.Unknown}>未知</option>
-          </select>
-          <select
-            aria-label="节点能力"
+          </SelectField>
+          <SelectField
+            hideLabel label="节点能力"
             onChange={(event) => queryState.update({ capability: event.currentTarget.value || null })}
             value={queryState.params.get('capability') ?? ''}
           >
@@ -256,17 +236,17 @@ export function AdminNodesPage() {
             <option value="docker">Docker</option>
             <option value="kvm">KVM</option>
             <option value="unschedulable">不可调度</option>
-          </select>
+          </SelectField>
         </ToolbarGroup>
       </FilterToolbar>
 
       {isLoading ? (
         <DataState description="正在读取节点心跳、容量和调度能力。" loading title="节点列表加载中" />
       ) : error ? (
-        <DataState description="节点接口暂时不可用，请检查平台与 Agent 状态。" title="节点列表加载失败" />
+        <AdminLoadError error={error} retry={mutate} spot="node-cursor" title="节点列表加载失败" />
       ) : (
         <>
-          <DataTable
+          <AdminListTable
             caption="运行节点列表"
             columns={columns}
             emptyDescription="调整名称、状态或能力筛选后重试。"
@@ -286,6 +266,6 @@ export function AdminNodesPage() {
         }}
         open={registerOpen}
       />
-    </div>
+    </PageShell>
   )
 }

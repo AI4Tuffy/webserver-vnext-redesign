@@ -5,6 +5,7 @@ import { SelectField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDrawer, type DrawerRequestClose } from '../../../../shared/Interaction'
 import { errorMessage } from '../../../../shared/errors'
 import { gameOperationsAdminApi } from '../../api'
+import { AdminIconAction } from '../../shared/AdminWorkbench'
 import styles from '../GameOperations.module.css'
 import {
   divisionCreatePayload,
@@ -116,7 +117,6 @@ export function DivisionEditorDrawer({
 
   return (
     <VNextDrawer
-      eyebrow="GAME DIVISION"
       footer={(requestClose) => <><ActionButton disabled={saving} onClick={() => requestClose()} type="button">取消</ActionButton><ActionButton disabled={saving} onClick={() => save(requestClose)} tone="primary" type="button">{saving ? '正在保存' : division ? '保存赛区' : '创建赛区'}</ActionButton></>}
       onClose={onClose}
       open={open}
@@ -166,7 +166,7 @@ export function DivisionEditorDrawer({
                   <div className={styles.overrideItem} key={config.challengeId}>
                     <div className={styles.overrideHeader}>
                       <strong>{challengeMap.get(config.challengeId)?.title ?? `未知题目 #${config.challengeId}`}</strong>
-                      <button aria-label={`移除题目 #${config.challengeId} 权限覆盖`} className={styles.iconButton} data-danger onClick={() => setDraft((current) => ({ ...current, challengeConfigs: current.challengeConfigs.filter((item) => item.challengeId !== config.challengeId) }))} type="button"><Trash2 size={16} /></button>
+                      <AdminIconAction label={`移除题目 #${config.challengeId} 权限覆盖`} danger onClick={() => setDraft((current) => ({ ...current, challengeConfigs: current.challengeConfigs.filter((item) => item.challengeId !== config.challengeId) }))}><Trash2 size={16} /></AdminIconAction>
                     </div>
                     <PermissionGrid challengeScoped disabled={saving} mask={config.permissions} onChange={(permissions) => setDraft((current) => ({ ...current, challengeConfigs: current.challengeConfigs.map((item) => item.challengeId === config.challengeId ? { ...item, permissions } : item) }))} />
                   </div>

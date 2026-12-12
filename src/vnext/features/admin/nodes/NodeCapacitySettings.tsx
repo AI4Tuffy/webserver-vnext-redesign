@@ -116,10 +116,7 @@ export function NodeCapacitySettings({
   return (
     <form className={styles.settings} onSubmit={(event) => void submit(event)}>
       <header>
-        <div>
-          <span>SCHEDULING POLICY</span>
-          <h3>调度容量配置</h3>
-        </div>
+        <h3>调度容量配置</h3>
       </header>
 
       <div className={styles.capabilityFacts}>
@@ -147,7 +144,6 @@ export function NodeCapacitySettings({
         <TextField
           disabled={disabled || saving || automaticCapacity}
           error={submitted ? validation.containerError : null}
-          hint={`已分配 ${node.allocatedContainers}，其中预留 ${node.reservedContainers}`}
           inputMode="numeric"
           label="容器开启上限"
           max={10000}
@@ -160,7 +156,6 @@ export function NodeCapacitySettings({
         <TextField
           disabled={disabled || saving || automaticCapacity}
           error={submitted ? validation.vmError : null}
-          hint={`已分配 ${node.allocatedVms}，其中预留 ${node.reservedVms}`}
           inputMode="numeric"
           label="虚拟机开启上限"
           max={1000}

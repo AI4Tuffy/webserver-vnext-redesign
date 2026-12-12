@@ -1,8 +1,16 @@
-import { ExternalLink, RotateCcw, Search, Undo2 } from 'lucide-react'
+import { ExternalLink, RotateCcw, Undo2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { VNextConfirmDialog } from '../../../shared/Interaction'
 import { AwdpInstance, checkerMeta } from '../../awdp/awdpDomain'
-import { AdminDataColumn, DataTable, FilterToolbar, StatusBadge, ToolbarGroup } from '../shared/AdminWorkbench'
+import {
+  AdminDataColumn,
+  AdminIconAction,
+  AdminListTable,
+  FilterToolbar,
+  SearchInput,
+  StatusBadge,
+  ToolbarGroup,
+} from '../shared/AdminWorkbench'
 import styles from './AdminAwdp.module.css'
 
 type Confirmation = { kind: 'recover' | 'reset'; instance: AwdpInstance }
@@ -89,22 +97,20 @@ export function AwdpRuntimePanel({
         width: 'compact',
         render: (item) => (
           <span className={styles.rowActions}>
-            <button
-              aria-label={`重置 ${item.teamName} ${item.serviceName}`}
+            <AdminIconAction
+              label={`重置 ${item.teamName} ${item.serviceName}`}
               disabled={operation !== null}
               onClick={() => setConfirmation({ kind: 'reset', instance: item })}
-              type="button"
             >
               <RotateCcw size={16} />
-            </button>
-            <button
-              aria-label={`恢复 ${item.teamName} ${item.serviceName}`}
+            </AdminIconAction>
+            <AdminIconAction
+              label={`恢复 ${item.teamName} ${item.serviceName}`}
               disabled={operation !== null}
               onClick={() => setConfirmation({ kind: 'recover', instance: item })}
-              type="button"
             >
               <Undo2 size={16} />
-            </button>
+            </AdminIconAction>
           </span>
         ),
       },
@@ -121,20 +127,17 @@ export function AwdpRuntimePanel({
     <>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search size={16} />
-            <input
-              aria-label="搜索 AWDP 实例"
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="服务、战队或入口"
-              type="search"
-              value={query}
-            />
-          </label>
+          <SearchInput
+            label="搜索 AWDP 实例"
+            onValueChange={setQuery}
+            placeholder="服务、战队或入口"
+            shape="rounded"
+            value={query}
+          />
         </ToolbarGroup>
         <span className={styles.helper}>共 {instances.length} 个实例</span>
       </FilterToolbar>
-      <DataTable
+      <AdminListTable
         caption="AWDP 实例矩阵"
         columns={columns}
         emptyDescription="开始 AWDP 后，队伍服务实例会显示在这里。"

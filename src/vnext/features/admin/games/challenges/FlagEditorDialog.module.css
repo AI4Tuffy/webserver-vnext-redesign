@@ -39,7 +39,7 @@
 }
 
 .immutableAttachment a {
-  color: var(--yn-color-brand-strong);
+  color: var(--yn-color-focus);
   font-size: var(--yn-font-sm);
 }
 

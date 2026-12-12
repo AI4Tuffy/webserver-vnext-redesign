@@ -124,7 +124,7 @@
   height: 34px;
   place-items: center;
   border: 1px solid var(--yn-color-border);
-  color: var(--yn-color-brand-strong);
+  color: var(--yn-color-text);
 }
 
 .flagMeta {

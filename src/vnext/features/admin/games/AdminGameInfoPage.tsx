@@ -14,6 +14,7 @@ import {
   AdminEditorActionBar,
   AdminEditorSection,
   AdminPageHeader,
+  PageShell,
 } from '../shared/AdminWorkbench'
 import type { GameAdminOutletContext } from './GameAdminShell'
 import { fromLocalDateTimeInput, gameTypeLabel, toLocalDateTimeInput } from './gamePresentation'
@@ -197,7 +198,7 @@ export function AdminGameInfoPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <>
@@ -205,7 +206,6 @@ export function AdminGameInfoPage() {
             <ActionButton disabled={auxiliaryPending} icon={<Download size={16} />} onClick={() => exportGame()} type="button">导出比赛</ActionButton>
           </>
         }
-        eyebrow="GAME CONFIGURATION"
         title="比赛信息"
       />
       {feedback ? <InlineFeedback tone={feedback.tone === 'neutral' ? undefined : feedback.tone}>{feedback.message}</InlineFeedback> : null}
@@ -290,6 +290,6 @@ export function AdminGameInfoPage() {
         </AdminEditorActionBar>
       </form>
       <VNextConfirmDialog confirmationText={game.title} description="删除后无法恢复。" message={`将永久删除比赛“${game.title}”及其题目、参赛记录和配置。`} onClose={() => setDeleteOpen(false)} onConfirm={remove} open={deleteOpen} title="确认删除比赛" />
-    </div>
+    </PageShell>
   )
 }

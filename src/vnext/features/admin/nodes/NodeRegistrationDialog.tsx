@@ -68,7 +68,6 @@ export function NodeRegistrationDialog({
 
   return (
     <VNextDialog
-      eyebrow="NODE BOOTSTRAP"
       footer={
         <>
           {step > 0 && step < 4 ? (

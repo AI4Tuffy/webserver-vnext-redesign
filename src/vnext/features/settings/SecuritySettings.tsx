@@ -34,8 +34,8 @@ export function SecuritySettings() {
   }
 
   return (
-    <div className={styles.settingsContent}>
-      <SectionHeader title="账户安全" description="修改密码后当前会话会退出，需要使用新密码重新登录。" />
+    <div className={styles.settingsContent} data-section="security">
+      <SectionHeader title="修改密码" description="修改密码后当前会话会退出，需要使用新密码重新登录。" />
       {feedback ? <InlineFeedback tone="danger">{feedback}</InlineFeedback> : null}
       <form className={styles.form} onSubmit={(event) => void submit(event)}>
         <PasswordField

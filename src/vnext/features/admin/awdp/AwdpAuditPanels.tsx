@@ -7,7 +7,7 @@ import {
   formatAwdpTime,
   patchMeta,
 } from '../../awdp/awdpDomain'
-import { AdminDataColumn, DataTable, StatusBadge } from '../shared/AdminWorkbench'
+import { AdminDataColumn, AdminListTable, StatusBadge } from '../shared/AdminWorkbench'
 import styles from './AdminAwdp.module.css'
 
 export function AwdpPatchLogPanel({ patches }: { patches: AwdpPatchSubmission[] }) {
@@ -65,7 +65,7 @@ export function AwdpPatchLogPanel({ patches }: { patches: AwdpPatchSubmission[] 
     []
   )
   return (
-    <DataTable
+    <AdminListTable
       caption="AWDP 补丁记录"
       columns={columns}
       emptyDescription="队伍上传补丁后将显示 Checker、Exp 和最终结果。"
@@ -100,7 +100,7 @@ export function AwdpAttackLogPanel({ logs }: { logs: AwdpAttackLog[] }) {
     []
   )
   return (
-    <DataTable
+    <AdminListTable
       caption="AWDP 攻击日志"
       columns={columns}
       emptyDescription="正确攻击 Flag 产生得分后将记录在这里。"
@@ -141,7 +141,7 @@ export function AwdpScoreboardPanel({ scoreboard }: { scoreboard: AwdpScore[] })
     []
   )
   return (
-    <DataTable
+    <AdminListTable
       caption="AWDP 排行榜"
       columns={columns}
       emptyDescription="AWDP 开始并完成结算后会生成独立排名。"

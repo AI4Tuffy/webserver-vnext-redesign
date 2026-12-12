@@ -3,23 +3,6 @@
   gap: var(--yn-space-4);
 }
 
-.tab select {
-  min-height: 40px;
-  padding: 0 34px 0 var(--yn-space-3);
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text-secondary);
-}
-
-.filterMark {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--yn-color-muted);
-  font-size: var(--yn-font-xs);
-}
-
 .resourceName {
   display: grid;
   min-width: 0;
@@ -62,24 +45,6 @@
 
 .entry svg {
   flex: 0 0 auto;
-}
-
-.iconButton {
-  display: inline-grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 1px solid transparent;
-  border-radius: var(--yn-radius-md);
-  background: transparent;
-  color: var(--yn-color-muted);
-  cursor: pointer;
-}
-
-.iconButton:hover {
-  border-color: var(--yn-color-border);
-  background: var(--yn-color-surface-muted);
-  color: var(--yn-color-text);
 }
 
 .detailGrid {

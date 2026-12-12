@@ -1,5 +1,5 @@
-import { Eye, RefreshCw, Search } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
@@ -7,12 +7,15 @@ import { instanceAdminApi, type GlobalInstanceItem } from '../api'
 import { useAdminNodes } from '../nodes/useAdminNodes'
 import { formatAdminDate } from '../shared/adminFormat'
 import {
+  AdminListTable,
   AdminPageHeader,
-  DataTable,
   FilterToolbar,
   MetricItem,
   MetricStrip,
+  PageShell,
   PaginationBar,
+  SearchInput,
+  SelectField,
   StatusBadge,
   ToolbarGroup,
   type AdminDataColumn,
@@ -153,22 +156,6 @@ export function AdminInstancesPage() {
         )
       },
     },
-    {
-      id: 'action',
-      header: '操作',
-      width: 'compact',
-      align: 'right',
-      render: (instance) => (
-        <button
-          aria-label={`查看 ${instance.name}`}
-          className={styles.iconButton}
-          onClick={() => setSelectedKey(resourceKey(instance))}
-          type="button"
-        >
-          <Eye size={16} />
-        </button>
-      ),
-    },
   ]
 
   const refresh = async () => {
@@ -208,56 +195,48 @@ export function AdminInstancesPage() {
   const historyNeedsNode = status === 'history' && !nodeId
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <ActionButton icon={<RefreshCw size={16} />} onClick={() => refresh()} type="button">
             刷新资源
           </ActionButton>
         }
-        eyebrow="RUNTIME INVENTORY"
         title="运行实例"
       />
 
-      <MetricStrip>
-        <MetricItem
-          detail={
-            instancesRequest.inventory?.source === 'legacy-containers'
-              ? '仅传统比赛容器'
-              : `已读取 ${instancesRequest.inventory?.loadedNodes ?? 0}/${instancesRequest.inventory?.totalNodes ?? 0} 个节点`
-          }
-          label={status === 'active' ? '活跃实例' : '历史实例'}
-          tone={metrics.total ? 'success' : 'neutral'}
-          value={metrics.total}
-        />
-        <MetricItem label="Docker" value={metrics.containers} />
-        <MetricItem label="VM" value={metrics.vms} />
-        <MetricItem label="渗透环境" value={metrics.pentest} />
-        <MetricItem label="TeamLab" value={metrics.teamLab} />
-      </MetricStrip>
+      {!historyNeedsNode && !instancesRequest.error && instancesRequest.inventory ? (
+        <MetricStrip>
+          <MetricItem
+            detail={
+              instancesRequest.inventory?.source === 'legacy-containers'
+                ? '仅传统比赛容器'
+                : `已读取 ${instancesRequest.inventory?.loadedNodes ?? 0}/${instancesRequest.inventory?.totalNodes ?? 0} 个节点`
+            }
+            label={status === 'active' ? '活跃实例' : '历史实例'}
+            tone={metrics.total ? 'success' : 'neutral'}
+            value={metrics.total}
+          />
+          <MetricItem label="Docker" value={metrics.containers} />
+          <MetricItem label="VM" value={metrics.vms} />
+          <MetricItem label="渗透环境" value={metrics.pentest} />
+          <MetricItem label="TeamLab" value={metrics.teamLab} />
+        </MetricStrip>
+      ) : null}
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label="搜索运行实例"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder="搜索实例、所有者、节点或入口"
-              type="search"
-              value={query}
-            />
-          </label>
-          <select
-            aria-label="实例状态范围"
+          <SearchInput label="搜索运行实例" onValueChange={setQuery} placeholder="搜索实例、所有者、节点或入口" shape="rounded" value={query} />
+          <SelectField
+            hideLabel label="实例状态范围"
             onChange={(event) => queryState.update({ status: event.currentTarget.value === 'active' ? null : 'history' })}
             value={status}
           >
             <option value="active">运行中</option>
             <option value="history">历史记录</option>
-          </select>
-          <select
-            aria-label="实例类型"
+          </SelectField>
+          <SelectField
+            hideLabel label="实例类型"
             onChange={(event) => queryState.update({ type: event.currentTarget.value === 'all' ? null : event.currentTarget.value })}
             value={type}
           >
@@ -266,9 +245,9 @@ export function AdminInstancesPage() {
             <option value="vm">VM</option>
             <option value="pentest">渗透环境</option>
             <option value="teamlab">TeamLab</option>
-          </select>
-          <select
-            aria-label="所属节点"
+          </SelectField>
+          <SelectField
+            hideLabel label="所属节点"
             onChange={(event) => queryState.update({ node: event.currentTarget.value || null })}
             value={nodeId ?? ''}
           >
@@ -278,14 +257,14 @@ export function AdminInstancesPage() {
                 {node.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </ToolbarGroup>
       </FilterToolbar>
 
-      {instancesRequest.inventory?.source === 'legacy-containers' ? (
+      {!instancesRequest.error && instancesRequest.inventory?.source === 'legacy-containers' ? (
         <InlineFeedback>降级视图：节点资源接口不可用，当前仅显示传统比赛 Docker 容器。</InlineFeedback>
       ) : null}
-      {instancesRequest.inventory?.failures.length ? (
+      {!instancesRequest.error && instancesRequest.inventory?.failures.length ? (
         <InlineFeedback tone="danger">
           {instancesRequest.inventory.failures.length} 个节点读取失败，当前统计只覆盖已成功读取的节点。
         </InlineFeedback>
@@ -300,7 +279,7 @@ export function AdminInstancesPage() {
         <DataState description="请刷新页面后重试。" title="运行实例加载失败" />
       ) : (
         <>
-          <DataTable
+          <AdminListTable
             caption="全域运行实例"
             columns={columns}
             emptyDescription="调整状态、类型、节点或关键词后重试。"
@@ -330,6 +309,6 @@ export function AdminInstancesPage() {
         open={Boolean(destroyTarget)}
         title={`销毁 ${destroyTarget?.name ?? '运行实例'}？`}
       />
-    </div>
+    </PageShell>
   )
 }

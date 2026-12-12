@@ -55,7 +55,6 @@ export function StudentGroupCreateDialog({
   return (
     <VNextDialog
       description="创建后，当前管理员会成为该学员组的负责人。"
-      eyebrow="STUDENT GROUP"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">取消</ActionButton>

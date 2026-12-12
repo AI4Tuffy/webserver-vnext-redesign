@@ -1,8 +1,11 @@
-import { AlertTriangle, ArrowRight, RefreshCw } from 'lucide-react'
+import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { ActionButton, InlineFeedback } from '../../../shared/Interaction'
-import { DataState } from '../../../shared/Primitives'
+import { ActionButton } from '../../../shared/Interaction'
+import { SectionHeader } from '../../../shared/Primitives'
+import { CraftedSpot } from '../../../shared/art/CraftedSpot'
+import { errorMessage } from '../../../shared/errors'
+import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import type { AdminLogEntry, DeploymentTask, GlobalInstanceItem, NodeSummary } from '../api'
 import { instanceContextLabel, instanceKindLabel, instanceStatusMeta } from '../instances/instancePresentation'
 import { adminLogActor, adminLogTitle } from '../logs/adminLogPresentation'
@@ -14,6 +17,7 @@ import {
   AdminPageHeader,
   MetricItem,
   MetricStrip,
+  PageShell,
   ResourceMeter,
   StatusBadge,
 } from '../shared/AdminWorkbench'
@@ -22,24 +26,13 @@ import styles from './AdminDashboardPage.module.css'
 import { DashboardSectionBoundary } from './DashboardSectionBoundary'
 import { useAdminDashboard } from './useAdminDashboard'
 
-function SectionHeader({ title, label, to }: { title: string; label: string; to: string }) {
-  return (
-    <header className={styles.sectionHeader}>
-      <h2>{title}</h2>
-      <Link to={to}>
-        {label}
-        <ArrowRight size={15} />
-      </Link>
-    </header>
-  )
-}
-
 function NodeRows({ nodes }: { nodes: NodeSummary[] }) {
-  if (!nodes.length) return <DataState description="注册节点后将在这里显示容量。" title="暂无节点" />
+  if (!nodes.length) return <p className={styles.note}>注册节点后，可在此查看各节点负载和容量。</p>
   return (
     <div className={styles.nodeRows}>
       {nodes.slice(0, 6).map((node) => {
         const status = nodeStatusMeta(node.status)
+        const live = liveTelemetryNodes([node]).length > 0
         return (
           <Link className={styles.nodeRow} key={node.id} to={`/admin/nodes/${node.id}`}>
             <div className={styles.rowIdentity}>
@@ -49,10 +42,10 @@ function NodeRows({ nodes }: { nodes: NodeSummary[] }) {
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
             <div className={styles.nodeTelemetry}>
               <span>
-                CPU <b>{liveTelemetryNodes([node]).length ? `${(node.cpuLoad * 100).toFixed(1)}%` : '—'}</b>
+                CPU <b>{live ? `${(node.cpuLoad * 100).toFixed(1)}%` : '—'}</b>
               </span>
               <span>
-                内存 <b>{liveTelemetryNodes([node]).length ? `${(node.memoryLoad * 100).toFixed(1)}%` : '—'}</b>
+                内存 <b>{live ? `${(node.memoryLoad * 100).toFixed(1)}%` : '—'}</b>
               </span>
               <small>心跳 {formatHeartbeat(node.lastHeartbeat)}</small>
             </div>
@@ -76,7 +69,7 @@ function NodeRows({ nodes }: { nodes: NodeSummary[] }) {
 }
 
 function QueueRows({ tasks }: { tasks: DeploymentTask[] }) {
-  if (!tasks.length) return <DataState description="最近没有部署请求。" title="部署队列为空" />
+  if (!tasks.length) return <p className={styles.note}>最近没有部署请求。</p>
   return (
     <div className={styles.compactRows}>
       {tasks.slice(0, 6).map((task) => {
@@ -106,14 +99,9 @@ function InstanceRows({ instances }: { instances: GlobalInstanceItem[] }) {
         (instance.expectedStopAt ?? Infinity) < Date.now() + 15 * 60_000
     )
     .slice(0, 6)
-  if (!risks.length)
-    return (
-      <p className={styles.stableNote}>
-        暂无需要关注的实例。<Link to="/admin/instances">查看实例 →</Link>
-      </p>
-    )
+  if (!risks.length) return <p className={styles.note}>暂无异常或即将到期的实例。</p>
   return (
-    <div className={styles.riskRows}>
+    <div className={styles.compactRows}>
       {risks.map((instance) => {
         const status = instanceStatusMeta(instance)
         return (
@@ -140,19 +128,19 @@ function InstanceRows({ instances }: { instances: GlobalInstanceItem[] }) {
 function ErrorRows({ logs }: { logs: AdminLogEntry[] }) {
   const { t } = useTranslation('admin')
   const text = (key: string) => t(`logs.${key}`)
-  if (!logs.length) return <DataState title="没有最近错误" />
+  if (!logs.length) return <p className={styles.note}>最近没有错误记录。</p>
   return (
     <div className={styles.errorRows}>
       {logs.slice(0, 6).map((log, index) => (
-        <Link className={styles.errorRow} key={log.id ?? `${log.time}:${index}`} to={`/admin/logs?level=Error`}>
-          <AlertTriangle size={16} />
+        <div className={styles.errorRow} key={log.id ?? `${log.time}:${index}`}>
+          <AlertTriangle aria-hidden="true" className={styles.errorIcon} size={16} />
           <div className={styles.rowIdentity}>
             <strong>{adminLogTitle(log, text)}</strong>
             <small>
               {adminLogActor(log, text)} · {formatAdminDate(log.time)}
             </small>
           </div>
-        </Link>
+        </div>
       ))}
     </div>
   )
@@ -160,135 +148,136 @@ function ErrorRows({ logs }: { logs: AdminLogEntry[] }) {
 
 export function AdminDashboardPage() {
   const dashboard = useAdminDashboard()
-  const metrics = dashboard.metrics
+  const { metrics, nodes, instances, images, logs, queue } = dashboard
+  useVNextPageTitle('运行概览')
+
+  const sources = [
+    { label: '节点', route: '/admin/nodes', error: nodes.error },
+    { label: '镜像', route: '/admin/images?status=2', error: images.error },
+    { label: '实例', route: '/admin/instances', error: instances.error },
+    { label: '部署队列', route: '/admin/queue', error: queue.error },
+    { label: '日志', route: '/admin/logs?level=Error', error: logs.error },
+  ]
+  const failed = sources.filter((source) => source.error)
+  const reasons = [...new Set(failed.map((source) => errorMessage(source.error, '请稍后重试。')))]
+  const hasNodes = Boolean(nodes.nodes && !nodes.error)
+  const hasImages = Boolean(images.images && !images.error)
+  const hasInstances = Boolean(instances.inventory && !instances.error)
+  const coverage =
+    instances.inventory?.source === 'legacy-containers' ? '仅传统比赛容器' : `节点覆盖 ${metrics.instanceCoverage}`
 
   return (
-    <div className={styles.page}>
+    <PageShell variant="studio">
       <AdminPageHeader
         actions={
           <ActionButton
             loading={dashboard.manualRefreshing}
-            disabled={dashboard.manualRefreshing}
+            loadingLabel="正在刷新概览"
             icon={<RefreshCw size={16} />}
             onClick={dashboard.refresh}
             type="button"
           >
-            {dashboard.manualRefreshing ? '正在刷新概览…' : '刷新概览'}
+            刷新概览
           </ActionButton>
         }
-        eyebrow="OPERATIONS OVERVIEW"
         title="运行概览"
       />
-
-      {dashboard.nodes.error ||
-      dashboard.images.error ||
-      dashboard.queue.error ||
-      dashboard.instances.error ||
-      dashboard.logs.error ? (
-        <InlineFeedback tone="danger">
-          部分数据更新失败，请刷新重试。
-        </InlineFeedback>
+      {failed.length ? (
+        <section aria-label="读取失败" className={styles.failure} role="alert">
+          {failed.length === sources.length ? <CraftedSpot className={styles.failureArt} kind="node-cursor" /> : null}
+          <div className={styles.failureCopy}>
+            <strong className={styles.failureTitle}>
+              {failed.length === sources.length ? '运行数据暂时不可用' : '部分运行数据未能更新'}
+            </strong>
+            <span>{reasons.join(' ')}</span>
+            <div className={styles.failureSources}>
+              {failed.map(({ label, route }) => (
+                <Link className={styles.sourceLink} key={route} to={route}>
+                  {label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
       ) : null}
-      <NodeTelemetryPanel
-        nodes={dashboard.nodes.nodes ?? []}
-        loading={dashboard.nodes.isLoading}
-        failed={Boolean(dashboard.nodes.error)}
-      />
-
-      <MetricStrip>
-        <MetricItem
-          detail="在线或繁忙节点"
-          label="节点在线"
-          tone={metrics.onlineNodes === metrics.totalNodes && metrics.totalNodes > 0 ? 'success' : 'warning'}
-          value={
-            <Link className={styles.metricLink} to="/admin/nodes">
-              {dashboard.nodes.nodes ? `${metrics.onlineNodes} / ${metrics.totalNodes}` : '—'}
-            </Link>
-          }
-        />
-        <MetricItem
-          detail="允许接收新任务"
-          label="可调度节点"
-          value={
-            <Link className={styles.metricLink} to="/admin/nodes">
-              {dashboard.nodes.nodes ? metrics.schedulableNodes : '—'}
-            </Link>
-          }
-        />
-        <MetricItem
-          detail={`节点覆盖 ${metrics.instanceCoverage}`}
-          label="活跃实例"
-          value={
-            <Link className={styles.metricLink} to="/admin/instances">
-              {dashboard.instances.inventory ? metrics.activeInstances : '—'}
-            </Link>
-          }
-        />
-        <MetricItem
-          detail="全部环境模板"
-          label="异常镜像"
-          tone={metrics.imageErrors ? 'danger' : 'neutral'}
-          value={
-            <Link className={styles.metricLink} to="/admin/images?status=2">
-              {dashboard.images.images ? metrics.imageErrors : '—'}
-            </Link>
-          }
-        />
-      </MetricStrip>
-
-      <div className={styles.nodeSection}>
+      {nodes.isLoading || images.isLoading || queue.isLoading || instances.isLoading || logs.isLoading ? (
+        <p className={styles.note} role="status">
+          正在读取运行数据…
+        </p>
+      ) : null}
+      {hasNodes || hasImages || hasInstances ? (
+        <MetricStrip>
+          <MetricItem
+            detail="在线或繁忙"
+            label="节点在线"
+            tone={
+              !hasNodes || !metrics.totalNodes
+                ? 'neutral'
+                : metrics.onlineNodes === metrics.totalNodes
+                  ? 'success'
+                  : 'warning'
+            }
+            value={hasNodes ? `${metrics.onlineNodes} / ${metrics.totalNodes}` : '—'}
+          />
+          <MetricItem detail="允许接收新任务" label="可调度节点" value={hasNodes ? metrics.schedulableNodes : '—'} />
+          <MetricItem
+            detail={hasInstances ? coverage : undefined}
+            label="活跃实例"
+            value={hasInstances ? metrics.activeInstances : '—'}
+          />
+          <MetricItem
+            detail={
+              hasImages ? (
+                <Link className={styles.sourceLink} to="/admin/images?status=2">
+                  查看异常模板
+                </Link>
+              ) : undefined
+            }
+            label="异常镜像"
+            tone={hasImages && metrics.imageErrors ? 'danger' : 'neutral'}
+            value={hasImages ? metrics.imageErrors : '—'}
+          />
+        </MetricStrip>
+      ) : null}
+      <DashboardSectionBoundary name="负载趋势">
+        <NodeTelemetryPanel nodes={nodes.nodes ?? []} loading={nodes.isLoading} failed={Boolean(nodes.error)} />
+      </DashboardSectionBoundary>
+      {hasNodes ? (
         <DashboardSectionBoundary name="节点容量">
           <section className={styles.section}>
-            <SectionHeader label="管理节点" title="节点负载与容量" to="/admin/nodes" />
-            {dashboard.nodes.isLoading ? (
-              <DataState description="正在读取节点容量。" loading title="节点加载中" />
-            ) : dashboard.nodes.error ? (
-              <DataState description="节点接口暂时不可用。" title="节点容量加载失败" />
-            ) : (
-              <NodeRows nodes={dashboard.nodes.nodes ?? []} />
-            )}
+            <SectionHeader routeLabel="管理节点" title="节点负载与容量" route="/admin/nodes" />
+            <NodeRows nodes={nodes.nodes ?? []} />
           </section>
         </DashboardSectionBoundary>
-      </div>
-      <DashboardSectionBoundary name="异常实例">
-        <section aria-label="实例关注事项" className={styles.riskSection}>
-          {dashboard.instances.isLoading ? (
-            <DataState description="正在汇总活跃实例。" loading title="实例加载中" />
-          ) : dashboard.instances.error ? (
-            <DataState description="实例聚合暂时不可用。" title="实例加载失败" />
-          ) : (
-            <InstanceRows instances={dashboard.instances.inventory?.items ?? []} />
-          )}
-        </section>
-      </DashboardSectionBoundary>
-
-      <div className={styles.secondaryGrid}>
-        <DashboardSectionBoundary name="部署队列">
+      ) : null}
+      {hasInstances ? (
+        <DashboardSectionBoundary name="异常实例">
           <section className={styles.section}>
-            <SectionHeader label="查看全部" title="最近部署任务" to="/admin/queue" />
-            {dashboard.queue.isLoading ? (
-              <DataState description="正在读取最近部署任务。" loading title="队列加载中" />
-            ) : dashboard.queue.error ? (
-              <DataState description="部署队列接口暂时不可用。" title="队列加载失败" />
-            ) : (
-              <QueueRows tasks={dashboard.queue.queue?.items ?? []} />
-            )}
+            <SectionHeader routeLabel="查看实例" title="实例关注事项" route="/admin/instances" />
+            <InstanceRows instances={instances.inventory?.items ?? []} />
           </section>
         </DashboardSectionBoundary>
-
-        <DashboardSectionBoundary name="错误日志">
-          <section className={styles.section}>
-            <SectionHeader label="查看日志" title="最近错误日志" to="/admin/logs?level=Error" />
-            {dashboard.logs.isLoading ? (
-              <DataState description="正在读取最近错误日志。" loading title="日志加载中" />
-            ) : dashboard.logs.error ? (
-              <DataState description="错误日志接口暂时不可用。" title="日志加载失败" />
-            ) : (
-              <ErrorRows logs={dashboard.logs.logs?.items ?? []} />
-            )}
-          </section>
-        </DashboardSectionBoundary>
-      </div>
-    </div>
+      ) : null}
+      {(!queue.error && queue.queue) || (!logs.error && logs.logs) ? (
+        <div className={styles.secondaryGrid}>
+          {!queue.error && queue.queue ? (
+            <DashboardSectionBoundary name="部署队列">
+              <section className={styles.section}>
+                <SectionHeader routeLabel="查看队列" title="最近部署任务" route="/admin/queue" />
+                <QueueRows tasks={queue.queue.items} />
+              </section>
+            </DashboardSectionBoundary>
+          ) : null}
+          {!logs.error && logs.logs ? (
+            <DashboardSectionBoundary name="错误日志">
+              <section className={styles.section}>
+                <SectionHeader routeLabel="查看日志" title="最近错误日志" route="/admin/logs?level=Error" />
+                <ErrorRows logs={logs.logs.items} />
+              </section>
+            </DashboardSectionBoundary>
+          ) : null}
+        </div>
+      ) : null}
+    </PageShell>
   )
 }

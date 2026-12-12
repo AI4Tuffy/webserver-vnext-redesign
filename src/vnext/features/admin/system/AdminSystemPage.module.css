@@ -1,13 +1,6 @@
-.page {
-  width: min(var(--yn-page-max-width), 100%);
-  margin: 0 auto;
-  padding: var(--yn-space-7) var(--yn-page-gutter) 72px;
-}
-
 .settingsLayout {
   display: grid;
-  gap: var(--yn-space-5);
-  margin-top: var(--yn-space-5);
+  gap: 0;
 }
 
 .sectionBody,
@@ -75,9 +68,6 @@
 }
 
 @media (max-width: 760px) {
-  .page {
-    padding-top: var(--yn-space-5);
-  }
 
   .twoColumns {
     grid-template-columns: 1fr;

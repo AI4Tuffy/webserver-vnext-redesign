@@ -79,7 +79,6 @@ export function FlagEditorDialog({
 
   return (
     <VNextDialog
-      eyebrow="FLAG RULE"
       footer={
         <>
           <ActionButton disabled={submitting} onClick={onClose} type="button">取消</ActionButton>
