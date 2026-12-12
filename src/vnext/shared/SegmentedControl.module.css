@@ -14,8 +14,9 @@
   align-items: center;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 3px;
-  background: var(--yn-color-canvas-raised);
+  padding: 2px;
+  border: 1px solid var(--yn-color-border);
+  background: var(--yn-color-surface-muted);
   border-radius: var(--yn-radius-md);
   scrollbar-width: none;
 }
@@ -145,8 +146,8 @@
 }
 
 .frame[data-orientation='vertical'][data-keep-vertical] {
-  --segment-gap: 4px;
-  background: transparent;
+  --segment-gap: 3px;
+  padding: 4px;
   width: auto;
   overflow: visible;
   border-radius: var(--segment-vertical-radius, var(--yn-radius-lg));
@@ -173,8 +174,8 @@
 /* 竖排：等高行，选中块纵向滑动；900px 以下回到横排。 */
 @media (min-width: 901px) {
   .frame[data-orientation='vertical'] {
-    --segment-gap: 4px;
-    background: transparent;
+    --segment-gap: 3px;
+    padding: 4px;
     width: auto;
     overflow: visible;
     border-radius: var(--segment-vertical-radius, var(--yn-radius-lg));

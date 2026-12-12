@@ -47,12 +47,15 @@
   --segment-selection-fill: var(--yn-color-surface-stone);
   --segment-selection-border: color-mix(in srgb, var(--yn-color-text) 12%, transparent);
   --segment-radius: var(--yn-radius-pill);
-  border: 1px solid var(--yn-color-border);
+  padding: 3px;
   border-radius: var(--yn-radius-pill);
   background: transparent;
 }
 
-.mobileNav[data-orientation='vertical'] {
+.mobileNav[data-orientation='vertical'][data-keep-vertical] {
+  border: 0;
+  background: transparent;
+  padding: 0;
   --segment-height: 43px;
   --segment-selection-fill: var(--yn-color-canvas-raised);
   --segment-selection-border: transparent;
