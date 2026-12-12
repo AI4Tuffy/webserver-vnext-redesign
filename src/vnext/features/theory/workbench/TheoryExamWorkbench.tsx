@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, ListChecks, Save, Send } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight, ListChecks, Save, Send } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type FocusEvent } from 'react'
 import { TheoryAnswerSheetEditModel, TheoryPlayerPaperModel } from '@Api'
 import {
   ActionButton,
@@ -32,6 +32,12 @@ function formatTimestamp(value?: number | null) {
   }).format(value)
 }
 
+function revealStep(event: FocusEvent<HTMLButtonElement>) {
+  if (event.currentTarget.matches(':focus-visible')) {
+    event.currentTarget.scrollIntoView?.({ block: 'nearest', behavior: 'instant' })
+  }
+}
+
 export function TheoryExamWorkbench({
   initialPaper,
   saveDraft,
@@ -39,6 +45,7 @@ export function TheoryExamWorkbench({
   deadline,
   onSubmitted,
   revealCorrectAnswers = false,
+  scoreInParent = false,
 }: {
   initialPaper: TheoryPlayerPaperModel
   saveDraft: (data: TheoryAnswerSheetEditModel) => Promise<TheoryPlayerPaperModel>
@@ -46,6 +53,8 @@ export function TheoryExamWorkbench({
   deadline?: number | null
   onSubmitted?: (paper: TheoryPlayerPaperModel) => void
   revealCorrectAnswers?: boolean
+  /** 培训章节的通过状态栏会单独展示得分与满分。 */
+  scoreInParent?: boolean
 }) {
   const session = useTheoryExamSession({ initialPaper, saveDraft, submit, onSubmitted })
   const questions = useMemo(
@@ -118,7 +127,10 @@ export function TheoryExamWorkbench({
     const firstMistake = indexedQuestions.find(
       ({ question }) => reviewResults.get(question.id ?? 0)?.state !== 'correct'
     )
-    if (firstMistake && currentReviewResult?.state === 'correct') setCurrentIndex(firstMistake.questionIndex)
+    if (firstMistake && currentReviewResult?.state === 'correct') {
+      setDirection(firstMistake.questionIndex < currentIndex ? 'backward' : 'forward')
+      setCurrentIndex(firstMistake.questionIndex)
+    }
     focusQuestion()
   }
 
@@ -138,6 +150,7 @@ export function TheoryExamWorkbench({
     if (next) goToQuestion(next.questionIndex)
   }
 
+  const showSavedTime = Boolean(session.savedAt) && ['idle', 'saved'].includes(session.saveState)
   const saveLabel =
     session.saveState === 'saving'
       ? '正在保存'
@@ -146,7 +159,7 @@ export function TheoryExamWorkbench({
         : session.saveState === 'error'
           ? '保存失败'
           : session.savedAt
-            ? `已保存 ${formatTimestamp(session.savedAt)}`
+            ? '已保存'
             : '尚未修改'
 
   const confirmSubmit = async () => {
@@ -160,38 +173,80 @@ export function TheoryExamWorkbench({
 
   return (
     <div className={styles.workbench}>
-      <PageHeader border={false} title={session.paper.title || '理论考试'} description={session.paper.description} />
-      <SpecStrip>
-        <SpecItem label="试卷满分" value={session.paper.totalScore ?? 0} />
-        {deadline && <SpecItem label="截止时间" value={formatTimestamp(deadline)} />}
-        {session.submitted && <SpecItem label="得分" value={session.paper.score ?? 0} />}
-      </SpecStrip>
-      {reviewDataMissing ? (
-        <InlineFeedback>该历史答卷缺少逐题作答记录。</InlineFeedback>
-      ) : (
-        <ResourceMeter
-          label="答题进度"
-          value={answeredCount}
-          max={questions.length}
-          detail={`${answeredCount} / ${questions.length} 已作答 · ${progress}%`}
-          tone="ink"
-        />
-      )}
+      <PageHeader
+        border={false}
+        density="compact"
+        title={session.paper.title || '理论考试'}
+        description={session.paper.description}
+      />
+      <div className={styles.overview}>
+        <div className={styles.facts}>
+          {(!session.submitted || !scoreInParent) && (
+            <>
+              <span>
+                试卷满分 <strong className={styles.value}>{session.paper.totalScore ?? '—'}</strong>
+              </span>
+              {session.submitted && (
+                <span>
+                  得分 <strong className={styles.value}>{session.paper.score ?? '—'}</strong>
+                </span>
+              )}
+            </>
+          )}
+          {deadline ? (
+            <span>
+              截止时间{' '}
+              <time className={styles.date} dateTime={new Date(deadline).toISOString()}>
+                {formatTimestamp(deadline)}
+              </time>
+            </span>
+          ) : null}
+          {session.submitted && (
+            <span role="status">
+              {session.paper.submittedAt ? (
+                <time className={styles.date} dateTime={new Date(session.paper.submittedAt).toISOString()}>
+                  {formatTimestamp(session.paper.submittedAt)}{' '}
+                </time>
+              ) : null}
+              已提交 · 只读
+            </span>
+          )}
+        </div>
+        {!reviewDataMissing && !canReview && (
+          <div className={styles.progress}>
+            <ResourceMeter
+              label="答题进度"
+              value={answeredCount}
+              max={questions.length}
+              detail={`${answeredCount} / ${questions.length} 已作答 · ${progress}%`}
+              tone="ink"
+            />
+          </div>
+        )}
+        <ActionButton
+          aria-haspopup="dialog"
+          className={styles.mobileIndex}
+          icon={<ListChecks size={16} />}
+          onClick={() => setIndexOpen(true)}
+          size="sm"
+          type="button"
+        >
+          题目索引
+        </ActionButton>
+      </div>
+      {reviewDataMissing && !scoreInParent ? (
+        <InlineFeedback>这份答卷只保留了总成绩，缺少逐题作答记录。</InlineFeedback>
+      ) : null}
       {session.saveError ? (
         <div className={styles.feedbackRow}>
           <InlineFeedback tone="danger">{session.saveError}</InlineFeedback>
-          <ActionButton onClick={() => session.saveDraftNow()} shape="pill" type="button">
+          <ActionButton onClick={() => session.saveDraftNow()} type="button">
             重试保存
           </ActionButton>
         </div>
       ) : null}
-      {session.submitError ? <InlineFeedback tone="danger">{session.submitError}</InlineFeedback> : null}
-      {reviewDataMissing ? (
-        <InlineFeedback>这份答卷只保留了总成绩。</InlineFeedback>
-      ) : session.submitted ? (
-        <InlineFeedback tone="success">
-          答卷已于 {formatTimestamp(session.paper.submittedAt)} 提交，当前页面为只读状态。
-        </InlineFeedback>
+      {session.submitError && !confirmOpen ? (
+        <InlineFeedback tone="danger">{session.submitError}</InlineFeedback>
       ) : null}
 
       {canReview ? (
@@ -203,15 +258,6 @@ export function TheoryExamWorkbench({
         />
       ) : null}
 
-      <div className={styles.mobileIndexBar}>
-        <span>
-          第 {currentIndex + 1} 题，共 {questions.length} 题
-        </span>
-        <ActionButton icon={<ListChecks size={17} />} onClick={() => setIndexOpen(true)} shape="pill" type="button">
-          题目索引
-        </ActionButton>
-      </div>
-
       <div className={styles.examLayout}>
         <div className={styles.questionColumn}>
           {currentQuestion ? (
@@ -222,6 +268,7 @@ export function TheoryExamWorkbench({
               key={currentQuestionId}
               onChange={(selectedIndexes) => session.updateAnswer(currentQuestionId, selectedIndexes)}
               onToggleReview={() => session.toggleReview(currentQuestionId)}
+              number={currentIndex + 1}
               question={currentQuestion}
               review={session.reviewQuestionIds.has(currentQuestionId)}
               reviewResult={currentReviewResult}
@@ -231,33 +278,37 @@ export function TheoryExamWorkbench({
 
           <nav aria-label="题目切换" className={styles.questionNavigation}>
             <ActionButton
+              className={styles.step}
+              onFocus={revealStep}
               disabled={visiblePosition <= 0}
               icon={<ChevronLeft size={17} />}
               onClick={() => goToRelativeQuestion(-1)}
-              shape="pill"
               type="button"
             >
               上一题
             </ActionButton>
-            <span>
-              第 {currentIndex + 1} / {questions.length} 题
-              {questionFilter === 'review' ? ` · 错题 ${visiblePosition + 1} / ${visibleQuestions.length}` : ''}
+            <span className={styles.position}>
+              {questionFilter === 'review'
+                ? `错题 ${visiblePosition + 1} / ${visibleQuestions.length}`
+                : `第 ${currentIndex + 1} / ${questions.length} 题`}
             </span>
             <ActionButton
+              className={styles.step}
+              onFocus={revealStep}
               disabled={visiblePosition < 0 || visiblePosition >= visibleQuestions.length - 1}
-              icon={<ChevronRight size={17} />}
               onClick={() => goToRelativeQuestion(1)}
-              shape="pill"
               type="button"
             >
               下一题
+              <ChevronRight className={styles.nextIcon} size={17} aria-hidden />
             </ActionButton>
           </nav>
         </div>
 
-        <SurfaceCard as="aside" className={styles.indexRail}>
+        <SurfaceCard as="aside" className={styles.indexRail} padding="sm" aria-label="题目索引">
           <SectionHeader title="题目索引" />
           <QuestionIndex
+            missingAnswers={reviewDataMissing}
             activeIndex={currentIndex}
             answers={session.answers}
             entries={visibleQuestions}
@@ -270,27 +321,34 @@ export function TheoryExamWorkbench({
 
       {!session.submitted && (
         <EditorActionBar
+          className={styles.actionBar}
           status={
-            <span role="status" data-save-state={session.saveState}>
+            <span className={styles.saveStatus} role="status" data-save-state={session.saveState}>
+              {session.saveState === 'saved' && <Check aria-hidden className={styles.savedMark} size={16} />}
               {saveLabel}
+              {showSavedTime && session.savedAt ? (
+                <time className={styles.savedAt} dateTime={new Date(session.savedAt).toISOString()}>
+                  {formatTimestamp(session.savedAt)}
+                </time>
+              ) : null}
             </span>
           }
         >
           <ActionButton
             disabled={session.saveState === 'saving' || session.submitting}
+            className={styles.saveButton}
             icon={<Save size={17} />}
             onClick={() => session.saveDraftNow()}
-            shape="pill"
             type="button"
           >
             保存草稿
           </ActionButton>
           <ActionButton
+            className={styles.submitButton}
             disabled={session.submitting}
             icon={<Send size={17} />}
             onClick={() => setConfirmOpen(true)}
             tone="primary"
-            shape="pill"
             type="button"
           >
             {session.submitting ? '正在提交' : '最终提交'}
@@ -299,16 +357,11 @@ export function TheoryExamWorkbench({
       )}
 
       <VNextDialog
-        description={`当前已作答 ${answeredCount} 题，仍有 ${unansweredCount} 题未作答。提交后答案不可修改。`}
+        description="提交后将立即判分，本次答卷不可再修改。多选题须完全匹配才得分。"
         closeDisabled={session.submitting}
         footer={
           <>
-            <ActionButton
-              disabled={session.submitting}
-              onClick={() => setConfirmOpen(false)}
-              shape="pill"
-              type="button"
-            >
+            <ActionButton disabled={session.submitting} onClick={() => setConfirmOpen(false)} type="button">
               继续检查
             </ActionButton>
             <ActionButton
@@ -316,7 +369,6 @@ export function TheoryExamWorkbench({
               icon={<Send size={17} />}
               onClick={() => confirmSubmit()}
               tone="primary"
-              shape="pill"
               type="button"
             >
               {session.submitting ? '正在提交' : '确认最终提交'}
@@ -329,8 +381,10 @@ export function TheoryExamWorkbench({
         open={confirmOpen && !session.submitted}
         title="确认提交答卷"
       >
-        <InlineFeedback>最终提交将立即判分。系统只接受一次最终提交，多选题须完全匹配才得分。</InlineFeedback>
-        <SpecStrip>
+        {session.submitError && confirmOpen ? (
+          <InlineFeedback tone="danger">{session.submitError}</InlineFeedback>
+        ) : null}
+        <SpecStrip className={styles.confirmStats}>
           <SpecItem label="题目总数" value={questions.length} />
           <SpecItem label="已作答" value={answeredCount} />
           <SpecItem label="未作答" value={unansweredCount} />
@@ -338,14 +392,17 @@ export function TheoryExamWorkbench({
       </VNextDialog>
 
       <VNextDialog title="题目索引" open={indexOpen} onClose={() => setIndexOpen(false)}>
-        <QuestionIndex
-          activeIndex={currentIndex}
-          answers={session.answers}
-          entries={visibleQuestions}
-          onSelect={goToQuestion}
-          reviewQuestionIds={session.reviewQuestionIds}
-          reviewResults={reviewResults}
-        />
+        {indexOpen && (
+          <QuestionIndex
+            missingAnswers={reviewDataMissing}
+            activeIndex={currentIndex}
+            answers={session.answers}
+            entries={visibleQuestions}
+            onSelect={goToQuestion}
+            reviewQuestionIds={session.reviewQuestionIds}
+            reviewResults={reviewResults}
+          />
+        )}
       </VNextDialog>
     </div>
   )

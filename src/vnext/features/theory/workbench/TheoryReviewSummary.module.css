@@ -1,8 +1,20 @@
 .summary {
+  --yn-section-copy-basis: 5em;
   min-width: 0;
 }
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--yn-space-2);
+.filters[data-size='sm'] { --segment-padding: 10px; }
+.filters :disabled { color: var(--yn-color-dim); cursor: not-allowed; }
+.metrics[data-density] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (max-width: 520px) {
+  .metrics[data-density] { gap: var(--yn-space-2); }
+  .filters[data-size='sm'] { --segment-padding: 6px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .metrics { animation: review-in var(--yn-motion-normal) var(--yn-ease-emphasized); }
+  @keyframes review-in {
+    from { opacity: .55; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 }

@@ -1,20 +1,17 @@
-.page {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: var(--yn-space-4);
-  padding: var(--yn-space-7) var(--yn-page-gutter);
+.page .unavailable,
+.setup {
+  padding: clamp(32px, 7vh, 84px) 0;
+  border-block-start: 1px solid var(--yn-color-border);
 }
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+
+@media (prefers-reduced-motion: no-preference) {
+  .setup { animation: setup-in var(--yn-motion-normal) var(--yn-ease-standard); }
+  @keyframes setup-in {
+    from { opacity: .65; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 }
-.header h1 {
-  margin: 0;
-  font-size: var(--yn-font-xl);
-  font-weight: 600;
-}
+
 .connectionForm {
   display: grid;
   gap: var(--yn-space-5);

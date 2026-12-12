@@ -2,52 +2,95 @@
 .questionColumn {
   display: grid;
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--yn-space-5);
 }
-.examLayout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
-  align-items: start;
-  gap: clamp(20px, 3vw, 48px);
-}
-.indexRail {
-  position: sticky;
-  top: calc(var(--yn-context-height) + 70px);
-  max-height: calc(100dvh - var(--yn-context-height) - 100px);
-  overflow: auto;
-}
+.overview,
+.facts,
 .feedbackRow,
-.mobileIndexBar,
-.questionNavigation {
+.questionNavigation,
+.saveStatus {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--yn-space-3);
 }
-.questionNavigation,
-.mobileIndexBar {
-  font: var(--yn-font-sm) var(--yn-font-mono);
+.overview,
+.feedbackRow,
+.questionNavigation { justify-content: space-between; }
+.overview {
+  gap: var(--yn-space-3) var(--yn-space-6);
+  padding-block-end: var(--yn-space-4);
+  border-bottom: 1px solid var(--yn-color-border);
+}
+.facts {
+  gap: var(--yn-space-2) var(--yn-space-5);
   color: var(--yn-color-muted);
+  font-size: var(--yn-font-sm);
+  font-variant-numeric: tabular-nums;
 }
-.mobileIndexBar {
-  display: none;
+.value { color: var(--yn-color-text); margin-left: 3px; font: 550 18px / 1.2 var(--yn-font-mono); }
+.date { color: var(--yn-color-text-secondary); white-space: nowrap; }
+.progress { flex: 0 1 340px; min-width: 0; }
+.mobileIndex[data-size] { display: none; }
+.examLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(252px, 23vw, 306px);
+  align-items: start;
+  gap: clamp(32px, 4vw, 64px);
 }
-@media (max-width: 860px) {
-  .examLayout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .indexRail {
-    display: none;
-  }
-  .mobileIndexBar {
-    display: flex;
-    padding-top: var(--yn-space-3);
-    border-top: 1px solid var(--yn-color-border);
-  }
+.indexRail {
+  position: sticky;
+  top: calc(var(--yn-context-height) + var(--yn-space-5));
+}
+.questionNavigation { gap: var(--yn-space-2); }
+.step { scroll-margin-block: calc(var(--yn-context-height) + 16px) 90px; }
+.position {
+  color: var(--yn-color-muted);
+  font: var(--yn-font-sm) / 1.45 var(--yn-font-mono);
+  text-align: center;
+}
+.nextIcon { margin-inline-start: 8px; vertical-align: -.23em; }
+.saveStatus { gap: var(--yn-space-1); }
+.savedMark, .saveStatus[data-save-state='saved'] { color: var(--yn-color-brand-strong); }
+.saveStatus[data-save-state='error'] { color: var(--yn-color-danger); }
+.savedAt { font: var(--yn-font-xs) / 1.5 var(--yn-font-mono); color: var(--yn-color-muted); }
+.confirmStats[data-density] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@media (max-width: 899px) {
+  .examLayout { grid-template-columns: minmax(0, 1fr); }
+  .indexRail { display: none; }
+  .mobileIndex[data-size] { display: inline-flex; }
+  .workbench { gap: var(--yn-space-4); }
+}
+
+@media (max-width: 680px) {
+  .progress { order: 1; flex-basis: 100%; }
+  .overview { column-gap: var(--yn-space-2); }
+  .facts { flex: 1 0 50%; gap: 5px 14px; }
+  .actionBar[data-sticky] { padding: var(--yn-space-3) 0; gap: 6px; }
+  .saveStatus { font-size: var(--yn-font-xs); }
+  .savedAt { display: none; }
+  .saveButton[data-size], .submitButton[data-size] { padding-inline: 12px; gap: 6px; }
+}
+
+@media (max-width: 520px) {
+  .workbench, .questionColumn { gap: var(--yn-space-3); }
+  .overview { row-gap: var(--yn-space-2); padding-block-end: var(--yn-space-3); }
+  .step[data-size] { padding-inline: 9px; }
 }
 @media (max-width: 460px) {
-  .questionNavigation {
-    gap: var(--yn-space-1);
+  .questionNavigation { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .position { font-size: var(--yn-font-xs); }
+  .confirmStats[data-density] { gap: var(--yn-space-2); }
+}
+@media (max-width: 375px) {
+  .saveButton[data-size], .submitButton[data-size] { padding-inline: 7px; font-size: var(--yn-font-sm); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .savedMark { animation: saved-in var(--yn-motion-normal) var(--yn-ease-emphasized); }
+  @keyframes saved-in {
+    from { opacity: .45; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 }

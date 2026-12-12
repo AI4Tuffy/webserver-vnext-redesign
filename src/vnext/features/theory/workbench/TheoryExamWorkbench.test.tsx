@@ -98,3 +98,59 @@ describe('TheoryExamWorkbench review mode', () => {
     expect(screen.queryByRole('heading', { name: '答卷复盘' })).not.toBeInTheDocument()
   })
 })
+
+describe('理论作答与复盘交互', () => {
+  it('培训页已有分数时保留复盘，减少重复成绩和进度', () => {
+    render(<TheoryExamWorkbench initialPaper={submittedPaper()} revealCorrectAnswers scoreInParent {...actions} />)
+    expect(screen.getByRole('group', { name: '复盘题目范围' })).toBeVisible()
+    expect(screen.queryByText('试卷满分')).toBeNull()
+    expect(screen.queryByText('得分')).toBeNull()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.queryByRole('button', { name: '最终提交' })).toBeNull()
+  })
+
+  it('未授权公布答案时不出现对错标记、复盘统计或筛选', () => {
+    render(<TheoryExamWorkbench initialPaper={submittedPaper()} {...actions} />)
+    expect(screen.queryByRole('group', { name: '复盘题目范围' })).toBeNull()
+    expect(screen.getByText('试卷满分')).toBeVisible()
+    expect(screen.getByText('得分')).toBeVisible()
+    for (const option of screen.getAllByRole('radio')) {
+      expect(option).toBeDisabled()
+      expect(option).not.toHaveAttribute('aria-description')
+    }
+  })
+
+  it('题号索引可用方向键和首尾键定位，确认后聚焦题干', async () => {
+    render(<TheoryExamWorkbench initialPaper={submittedPaper()} revealCorrectAnswers {...actions} />)
+    const first = screen.getByRole('button', { name: /第 1 题，单选题/ })
+    const second = screen.getByRole('button', { name: /第 2 题，单选题/ })
+    const last = screen.getByRole('button', { name: /第 3 题，单选题/ })
+    first.focus()
+    fireEvent.keyDown(first, { key: 'End' })
+    expect(last).toHaveFocus()
+    fireEvent.keyDown(last, { key: 'Home' })
+    expect(first).toHaveFocus()
+    fireEvent.keyDown(first, { key: 'ArrowRight' })
+    expect(second).toHaveFocus()
+    expect(first).toHaveAttribute('aria-current', 'step')
+    fireEvent.click(second)
+    await waitFor(() => expect(screen.getByRole('heading', { name: '错误题' })).toHaveFocus())
+    expect(second).toHaveAttribute('aria-current', 'step')
+    expect(actions.submit).not.toHaveBeenCalled()
+  })
+
+  it('最终提交失败在当前对话框内提示，关闭后仍可检查', async () => {
+    const paper = submittedPaper({ status: TheoryAnswerSheetStatus.Draft, submittedAt: undefined, answers: [] })
+    const submit = vi.fn().mockRejectedValue(new Error('答卷未能提交'))
+    render(<TheoryExamWorkbench initialPaper={paper} submit={submit} saveDraft={actions.saveDraft} />)
+    fireEvent.click(screen.getByRole('button', { name: '最终提交' }))
+    const dialog = screen.getByRole('dialog', { name: '确认提交答卷' })
+    fireEvent.click(screen.getByRole('button', { name: '确认最终提交' }))
+    const alert = await screen.findByRole('alert')
+    expect(dialog).toContainElement(alert)
+    expect(alert).toHaveTextContent('答卷未能提交')
+    expect(submit).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: '继续检查' }))
+    expect(screen.getByRole('radio', { name: 'AA' })).toBeEnabled()
+  })
+})

@@ -1,5 +1,4 @@
-import { ListFilter } from 'lucide-react'
-import { ActionButton, SectionHeader, SpecStrip, SpecItem, SurfaceCard } from '../../../shared'
+import { SectionHeader, SegmentedControl, segmentedItemClassName, SpecItem, SpecStrip } from '../../../shared'
 import styles from './TheoryReviewSummary.module.css'
 import type { TheoryReviewSummary as ReviewSummary } from './theoryReview'
 
@@ -17,39 +16,43 @@ export function TheoryReviewSummary({
   onFilterChange: (filter: TheoryReviewFilter) => void
 }) {
   return (
-    <SurfaceCard className={styles.summary}>
+    <section className={styles.summary} aria-label={`答卷复盘，共 ${questionCount} 题`}>
       <SectionHeader
         title="答卷复盘"
-        description={`共 ${questionCount} 题`}
         actions={
-          <div className={styles.filters} role="group" aria-label="复盘题目范围">
-            <ActionButton
+          <SegmentedControl
+            activeKey={filter}
+            aria-label="复盘题目范围"
+            className={styles.filters}
+            role="group"
+            size="sm"
+          >
+            <button
               aria-pressed={filter === 'all'}
-              shape="pill"
-              tone={filter === 'all' ? 'primary' : 'secondary'}
+              className={segmentedItemClassName}
               onClick={() => onFilterChange('all')}
+              type="button"
             >
               全部题目
-            </ActionButton>
-            <ActionButton
+            </button>
+            <button
               aria-pressed={filter === 'review'}
-              shape="pill"
-              tone={filter === 'review' ? 'primary' : 'secondary'}
+              className={segmentedItemClassName}
               disabled={!review.reviewCount}
-              icon={<ListFilter size={15} />}
               onClick={() => onFilterChange('review')}
+              type="button"
             >
               仅看错题 ({review.reviewCount})
-            </ActionButton>
-          </div>
+            </button>
+          </SegmentedControl>
         }
       />
-      <SpecStrip>
-        <SpecItem label="正确" value={review.correctCount} />
-        <SpecItem label="错误" value={review.incorrectCount} />
+      <SpecStrip className={styles.metrics}>
+        <SpecItem label="正确" tone="success" value={review.correctCount} />
+        <SpecItem label="错误" tone={review.incorrectCount ? 'danger' : 'neutral'} value={review.incorrectCount} />
         <SpecItem label="未作答" value={review.unansweredCount} />
         <SpecItem label="正确率" value={`${review.accuracy}%`} />
       </SpecStrip>
-    </SurfaceCard>
+    </section>
   )
 }
