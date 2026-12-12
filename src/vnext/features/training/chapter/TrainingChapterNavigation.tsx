@@ -82,7 +82,6 @@ export function TrainingChapterNavigation({
       </motion.div>
       <div className={styles.mobile}>
         <ActionButton
-          shape="pill"
           size="sm"
           icon={<List size={16} aria-hidden />}
           aria-haspopup="dialog"

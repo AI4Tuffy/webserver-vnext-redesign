@@ -1,17 +1,10 @@
 import { SlidersHorizontal } from 'lucide-react'
-import { type ReactNode, useSyncExternalStore } from 'react'
+import { type ReactNode } from 'react'
 import { FilterBar, SearchInput, SegmentedControl, segmentedItemClassName, PopoverSelect } from '../../../shared'
 import { ToolbarDisclosure } from '../../../shared/ToolbarDisclosure'
+import { useMediaQuery } from '../../../shared/useMediaQuery'
 import type { TrainingScope } from '../training'
 import styles from './TrainingPage.module.css'
-
-const compactQuery = '(max-width: 740px)'
-const readCompact = () => window.matchMedia(compactQuery).matches
-function subscribeCompact(onChange: () => void) {
-  const media = window.matchMedia(compactQuery)
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
-}
 
 export function TrainingCatalogFilters({
   children,
@@ -30,7 +23,7 @@ export function TrainingCatalogFilters({
   query: string
   onChange: (key: 'q' | 'scope' | 'tag', value: string) => void
 }) {
-  const compact = useSyncExternalStore(subscribeCompact, readCompact)
+  const compact = useMediaQuery('(max-width: 820px)')
   const filters = (
     <div className={styles.filters}>
       <SegmentedControl

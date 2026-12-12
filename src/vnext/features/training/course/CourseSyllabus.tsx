@@ -1,4 +1,4 @@
-import { Check, Download, ExternalLink } from 'lucide-react'
+import { Check, ChevronRight, Download, ExternalLink } from 'lucide-react'
 import {
   TrainingCourseProgressStatus,
   TrainingCourseResourceType,
@@ -47,13 +47,20 @@ function ChapterOutline({ course, canRead }: { course: TrainingCourseModel; canR
             ].filter(Boolean)
             return (
               <HairlineItem
+                className={styles.entry}
                 key={chapter.id}
                 to={`/training/courses/${course.id}/chapters/${chapter.id}`}
-                leading={<ChapterMark index={index} status={chapterLearningStatus(chapter)} />}
-                title={<span className={styles.chapterTitle}>{chapter.title || `第 ${index + 1} 章`}</span>}
-                summary={chapter.summary?.trim()}
-                meta={items.join(' · ')}
-              />
+              >
+                <div className={styles.chapter}>
+                  <ChapterMark index={index} status={chapterLearningStatus(chapter)} />
+                  <div className={styles.chapterCopy}>
+                    <h3 className={styles.chapterTitle}>{chapter.title || `第 ${index + 1} 章`}</h3>
+                    {chapter.summary?.trim() && <p className={styles.chapterSummary}>{chapter.summary}</p>}
+                    {items.length > 0 && <span className={styles.note}>{items.join(' · ')}</span>}
+                  </div>
+                  <ChevronRight aria-hidden className={styles.arrow} size={16} />
+                </div>
+              </HairlineItem>
             )
           })}
         </HairlineList>

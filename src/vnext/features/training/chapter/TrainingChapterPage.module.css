@@ -23,7 +23,7 @@
   display: grid;
   min-width: 0;
   width: 100%;
-  animation: page-in 180ms ease-out both;
+  animation: page-in var(--yn-motion-normal) var(--yn-ease-emphasized) backwards;
   gap: clamp(24px, 3vw, 40px);
   font-size: var(--yn-font-reading);
 }
@@ -31,15 +31,13 @@
 .heading {
   display: grid;
   gap: var(--yn-space-4);
-  padding-bottom: var(--yn-space-5);
-  border-bottom: 1px solid var(--yn-color-border);
 }
 
 .title {
   margin: 0;
   color: var(--yn-color-text);
-  font: 400 clamp(32px, 3.1vw, 46px)/1.22 var(--yn-font-serif);
-  letter-spacing: -0.025em;
+  font: 650 clamp(26px, 2.65vw, 38px) / 1.28 var(--yn-font-sans);
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
@@ -62,7 +60,7 @@
 .courseLink,
 .next,
 .previous {
-  color: inherit;
+  color: var(--yn-color-focus);
   text-underline-offset: 0.24em;
   overflow-wrap: anywhere;
 }
@@ -113,10 +111,8 @@
 
 @media (max-width: 1120px) {
   .workspace {
-    grid-template-columns: 220px minmax(0, 720px);
-  }
-  .sections {
-    display: none;
+    grid-template-columns: 19vw minmax(0, 1fr) 16vw;
+    gap: var(--yn-space-5);
   }
 }
 
@@ -125,9 +121,8 @@
     grid-template-columns: minmax(0, 720px);
     gap: var(--yn-space-4);
   }
-  .chapters {
-    position: static;
-  }
+  .chapters { position: static; }
+  .sections { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -135,4 +130,10 @@
   .awaiting {
     animation: none;
   }
+}
+
+.article [tabindex='-1']:focus-visible {
+  outline: 2px solid var(--yn-color-focus);
+  outline-offset: var(--yn-space-1);
+  border-radius: var(--yn-radius-sm);
 }

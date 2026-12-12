@@ -1,6 +1,6 @@
 import { CalendarCheck, Plus } from 'lucide-react'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigationType, useSearchParams } from 'react-router'
+import { MotionConfig } from 'motion/react'
+import { useMemo, useState } from 'react'
 import { TrainingCourseProgressStatus, type TrainingCourseModel } from '@Api'
 import {
   ActionButton,
@@ -9,6 +9,7 @@ import {
   InlineFeedback,
   PageShell,
 } from '../../../shared'
+import { useCatalogSearchParams } from '../../../shared/useCatalogSearchParams'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { useCurrentAccount } from '../../account/useCurrentAccount'
 import { trainingLearnerApi, useTrainingCourses, useTrainingOverview } from '../api/trainingLearnerApi'
@@ -28,17 +29,7 @@ export function TrainingPage() {
   const { data, error } = useTrainingCourses()
   const overview = useTrainingOverview(isAuthenticated)
   const [checkInFailed, setCheckInFailed] = useState(false)
-  const [params, setParams] = useSearchParams()
-  const { key: locationKey } = useLocation()
-  const navigationType = useNavigationType()
-  const pendingSearches = useRef<string[]>([])
-  useLayoutEffect(() => {
-    // Keep consecutive edits together until the router commits their URL.
-    const pending = pendingSearches.current
-    const committed = pending.lastIndexOf(params.toString())
-    if (navigationType === 'POP' || committed < 0) pending.length = 0
-    else pending.splice(0, committed + 1)
-  }, [locationKey, navigationType, params])
+  const { params, updateParams, searchText } = useCatalogSearchParams()
 
   const courses = data ?? emptyCourses
   const query = params.get('q') ?? ''
@@ -82,15 +73,10 @@ export function TrainingPage() {
   )
 
   function filter(key: 'q' | 'scope' | 'tag', value: string) {
-    const pending = pendingSearches.current
-    const current = pending.at(-1) ?? params.toString()
-    const next = new URLSearchParams(current)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    const search = next.toString()
-    if (search === current) return
-    pending.push(search)
-    setParams(next, { replace: key === 'q', preventScrollReset: true })
+    updateParams((next) => {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }, { replace: key === 'q', preventScrollReset: true })
   }
 
   async function checkIn() {
@@ -115,7 +101,7 @@ export function TrainingPage() {
         />
       )}
       <section aria-label="课程画册">
-        <TrainingCatalogFilters query={query} scope={scope} scopes={scopes} tag={tag} tags={tags} onChange={filter}>
+        <TrainingCatalogFilters query={searchText} scope={scope} scopes={scopes} tag={tag} tags={tags} onChange={filter}>
           {data && (
             <span aria-live="polite" className={styles.count}>
               {visible.length} 门课程
@@ -123,7 +109,7 @@ export function TrainingPage() {
           )}
           {isAuthenticated && overview.data && (
             <ActionButton
-              shape="pill"
+              tone="ghost"
               size="sm"
               icon={<CalendarCheck aria-hidden size={16} />}
               loadingLabel="签到中"
@@ -136,7 +122,7 @@ export function TrainingPage() {
             </ActionButton>
           )}
           {isTeacher && (
-            <ActionLink icon={<Plus aria-hidden size={16} />} shape="pill" size="sm" to="/training/courses/new">
+            <ActionLink icon={<Plus aria-hidden size={16} />} size="sm" to="/training/courses/new">
               新建课程
             </ActionLink>
           )}
@@ -147,11 +133,13 @@ export function TrainingPage() {
         ) : !data ? (
           <DataState loading title="课程加载中" />
         ) : visible.length ? (
-          <div className={styles.grid}>
-            {visible.map((course) => (
-              <TrainingCourseCard course={course} key={course.id} />
-            ))}
-          </div>
+          <MotionConfig reducedMotion="user" transition={{ duration: 0.3, ease: 'easeOut' }}>
+            <div className={styles.grid}>
+              {visible.map((course) => (
+                <TrainingCourseCard course={course} key={course.id} />
+              ))}
+            </div>
+          </MotionConfig>
         ) : (
           <DataState
             spot={courses.length ? 'scan-sheet' : 'node-cursor'}

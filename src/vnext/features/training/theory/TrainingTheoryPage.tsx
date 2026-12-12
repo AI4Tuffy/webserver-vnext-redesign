@@ -116,7 +116,6 @@ export function TrainingTheoryPage() {
               </ActionButton>
             ) : null}
             <ActionLink
-              shape="pill"
               icon={<BookOpenCheck size={17} />}
               to={`/training/courses/${courseNumber}/chapters/${chapterNumber}#chapter-completion`}
             >

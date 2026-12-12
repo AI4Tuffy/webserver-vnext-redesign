@@ -30,7 +30,6 @@ export function CourseHomeworkPanel({ course }: { course: TrainingCourseModel })
                   chapter.id ? (
                     <ActionLink
                       size="sm"
-                      shape="pill"
                       aria-label={`配置 ${chapter.title || '章节'} 的课后练习`}
                       to={`/training/courses/${courseId}/chapters/${chapter.id}/theory-edit`}
                     >

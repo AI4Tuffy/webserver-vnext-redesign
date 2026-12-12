@@ -27,7 +27,7 @@
 }
 .title {
   margin: 0;
-  font: 400 var(--yn-font-lg)/1.4 var(--yn-font-serif);
+  font: 600 var(--yn-font-lg) / 1.4 var(--yn-font-sans);
   overflow-wrap: anywhere;
 }
 .labDescription {
@@ -46,5 +46,5 @@
   font: var(--yn-font-xs) var(--yn-font-mono);
 }
 .attachment:is(:hover, :focus-visible) {
-  color: color-mix(in srgb, var(--yn-color-signal-hover) 60%, var(--yn-color-text));
+  color: var(--yn-color-focus);
 }

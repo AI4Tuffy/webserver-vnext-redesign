@@ -24,7 +24,7 @@ function CourseMaterials({ course, refresh }: { course: TrainingCourseModel; ref
         <SectionHeader
           title="章节编排"
           actions={
-            <ActionLink to={base + '/chapters/new'} shape="pill" size="sm" icon={<Plus size={15} />}>
+            <ActionLink to={base + '/chapters/new'} size="sm" icon={<Plus size={15} />}>
               添加章节
             </ActionLink>
           }

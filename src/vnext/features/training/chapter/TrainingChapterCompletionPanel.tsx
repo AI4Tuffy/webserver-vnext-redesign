@@ -46,7 +46,6 @@ export function TrainingChapterCompletionPanel({
       ) : (
         <div className={styles.actions}>
           <ActionButton
-            shape="pill"
             tone="primary"
             disabled={!progress.blockingConditions}
             aria-describedby={!progress.blockingConditions ? 'chapter-prerequisites' : undefined}

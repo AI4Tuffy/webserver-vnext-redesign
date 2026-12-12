@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PracticeBrowsePage } from './PracticeBrowsePage'
 
 const mocks = vi.hoisted(() => ({ page: vi.fn() }))
@@ -8,7 +8,7 @@ vi.mock('./api/practiceApi', () => ({
   useExercisePage: mocks.page,
   isUnauthorized: (error: unknown) => (error as { status?: number } | null)?.status === 401,
 }))
-vi.mock('../account/useCurrentAccount', () => ({ useCurrentAccount: () => ({ isTeacher: true }) }))
+vi.mock('../account/useCurrentAccount', () => ({ useCurrentAccount: () => ({ isTeacher: true, isAuthenticated: true }) }))
 vi.mock('../../shared/useVNextPageTitle', () => ({ useVNextPageTitle: vi.fn() }))
 
 beforeEach(() => {
@@ -19,7 +19,49 @@ beforeEach(() => {
   }, isValidating: false }))
 })
 
+afterEach(() => vi.restoreAllMocks())
+
 describe('practice catalog pagination', () => {
+  it('offers compact category and difficulty menus while retaining view, filters and links', () => {
+    const native = window.matchMedia
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...native(query),
+      matches: query === '(max-width: 960px)',
+    }))
+    render(<MemoryRouter initialEntries={['/practice?view=list&category=Web&difficultyStars=9&page=2']}><PracticeBrowsePage /></MemoryRouter>)
+    const category = screen.getByRole('combobox', { name: '题目分类' })
+    const difficulty = screen.getByRole('combobox', { name: '题目难度' })
+    expect(category).toHaveTextContent('Web')
+    expect(difficulty).toHaveTextContent('自定义')
+    expect(screen.queryByRole('group', { name: '题目分类' })).toBeNull()
+    expect(screen.getByRole('link', { name: '练习统计' })).toHaveAttribute('href', '/practice/stats')
+    fireEvent.click(category)
+    fireEvent.click(screen.getByRole('option', { name: 'Crypto' }))
+    expect(category).toHaveFocus()
+    expect(mocks.page).toHaveBeenLastCalledWith('Categories=Crypto&Difficulties=Expert', 1, 20)
+    fireEvent.click(difficulty)
+    fireEvent.click(screen.getByRole('option', { name: '挑战' }))
+    expect(difficulty).toHaveFocus()
+    expect(mocks.page).toHaveBeenLastCalledWith('Categories=Crypto&Difficulties=Medium&Difficulties=Hard', 1, 20)
+    expect(screen.getByRole('list')).toHaveAttribute('data-view', 'list')
+    fireEvent.click(screen.getByRole('button', { name: '网格' }))
+    expect(screen.getByRole('list')).toHaveAttribute('data-view', 'grid')
+  })
+
+  it('keeps the latest category, search and view even before navigation commits', () => {
+    render(<MemoryRouter initialEntries={['/practice?page=2']}><PracticeBrowsePage /></MemoryRouter>)
+    const web = screen.getByRole('button', { name: 'Web' })
+    const list = screen.getByRole('button', { name: '列表' })
+    const search = screen.getByRole('searchbox', { name: '搜索题目' })
+    act(() => {
+      fireEvent.click(web)
+      fireEvent.change(search, { target: { value: '格式' } })
+      fireEvent.click(list)
+    })
+    expect(mocks.page).toHaveBeenLastCalledWith('Search=%E6%A0%BC%E5%BC%8F&Categories=Web', 1, 20)
+    expect(screen.getByRole('list')).toHaveAttribute('data-view', 'list')
+  })
+
   it('sends all filters before paging, uses total count and requests only the next page', async () => {
     render(<MemoryRouter initialEntries={['/practice?page=2&q=search&tag=test&status=solved&category=Web&source=Game']}><PracticeBrowsePage /></MemoryRouter>)
     expect(mocks.page).toHaveBeenLastCalledWith('Search=search&Categories=Web&Tags=test&Solved=true&Sources=Game', 2, 20)
@@ -46,6 +88,12 @@ describe('practice catalog pagination', () => {
     })
     render(<MemoryRouter><PracticeBrowsePage /></MemoryRouter>)
     expect(screen.queryByRole('navigation', { name: '题库分页' })).not.toBeInTheDocument()
+  })
+
+  it('displays the precise backend difficulty opened from the statistics page', () => {
+    render(<MemoryRouter initialEntries={['/practice?difficulty=Easy']}><PracticeBrowsePage /></MemoryRouter>)
+    expect(screen.getByRole('button', { name: '难度 Easy' })).toBeVisible()
+    expect(mocks.page).toHaveBeenLastCalledWith('Difficulties=Easy', 1, 20)
   })
 
   it('keeps exact difficulty deep links, categories and page when changing view', () => {

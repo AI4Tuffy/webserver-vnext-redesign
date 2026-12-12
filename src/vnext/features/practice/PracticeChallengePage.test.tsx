@@ -10,7 +10,7 @@ vi.mock('../../shared/useVNextPageTitle', () => ({ useVNextPageTitle: vi.fn() })
 
 const sample: ExerciseDetailDto = {
   id: 1, title: '档案校对', category: 'Misc', difficulty: 'Trivial', type: 'StaticAttachment',
-  credit: false, tags: ['手稿'], content: '阅读档案。', hints: ['先**核对索引**。'],
+  credit: false, tags: ['手稿', ' training:42 ', '手稿'], content: '阅读档案。', hints: ['先**核对索引**。'],
   attempts: 0, limit: null, solved: false, solvedFlagIds: [], queue: null,
   flags: [
     { id: 10, orderIndex: 0, description: null, customName: '索引', answerType: 'Text', attachmentUrl: 'invalid:document', attachmentFileSize: null },
@@ -43,6 +43,7 @@ describe('practice reading workspace', () => {
     expect(screen.getByText('已完成')).toBeVisible()
     expect(screen.getByText('入门')).toBeVisible()
     expect(screen.getByText('#手稿')).toBeVisible()
+    expect(screen.queryByText(/training:42/)).toBeNull()
     expect(screen.getByText('核对索引').tagName).toBe('STRONG')
     expect(screen.getByRole('link', { name: /题目附件.*2 KB/ })).toHaveAttribute('href', '/files/index.zip')
     expect(screen.getByRole('link', { name: /附页.*1 KB/ })).toHaveAttribute('href', '/files/sheet.pdf')

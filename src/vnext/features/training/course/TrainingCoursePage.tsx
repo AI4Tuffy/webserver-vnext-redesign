@@ -92,7 +92,7 @@ function CourseWorkspace({ id }: { id: number }) {
             description="使用平台账户登录，即可继续访问这门课程。"
             border={false}
             actions={
-              <ActionLink shape="pill" to={`/account/login?returnUrl=${encodeURIComponent(returnUrl)}`}>
+              <ActionLink to={`/account/login?returnUrl=${encodeURIComponent(returnUrl)}`}>
                 登录平台
               </ActionLink>
             }

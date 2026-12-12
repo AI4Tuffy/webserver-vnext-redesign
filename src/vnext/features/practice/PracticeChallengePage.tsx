@@ -1,13 +1,15 @@
 import { Check, Download, FileArchive } from 'lucide-react'
 import { useCallback } from 'react'
 import { useParams } from 'react-router'
-import { DataState, EditorSection, EditorialPlate, MarkdownContent, PageHeader, PageShell, SplitWorkspace, StatusBadge } from '../../shared'
+import { DataState, EditorSection, EditorialPlate, LineStamp, MarkdownContent, PageHeader, PageShell, SplitWorkspace, StatusBadge } from '../../shared'
 import { safeResourceHref } from '../../shared/urls'
+import { useMediaQuery } from '../../shared/useMediaQuery'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { ChallengeArt } from '../games/challenges/ChallengeArt'
 import { PracticeChallengeActions } from './PracticeChallengeActions'
 import type { ExerciseDetailDto } from './api/practiceApi'
 import { useExerciseDetail } from './api/practiceApi'
+import { practiceTags } from './practiceTags'
 import { practiceDifficultyLevels } from './usePracticeCatalog'
 import styles from './PracticeChallengePage.module.css'
 
@@ -46,6 +48,7 @@ function ExerciseResources({ detail }: { detail: ExerciseDetailDto }) {
 
 export function PracticeChallengePage() {
   const { id } = useParams()
+  const compact = useMediaQuery('(max-width: 720px)')
   const exerciseId = Number(id)
   const valid = Number.isSafeInteger(exerciseId) && exerciseId > 0
   const { data: detail, error, mutate } = useExerciseDetail(valid ? exerciseId : 0)
@@ -68,16 +71,23 @@ export function PracticeChallengePage() {
   return (
     <PageShell className={styles.page}>
       <PageHeader
-        title={detail.title}
+        title={compact ? (
+          <span className={styles.title}>
+            <LineStamp size="sm" category={detail.category} />
+            {detail.title}
+          </span>
+        ) : detail.title}
         description={
           <span className={styles.metadata}>
             {detail.category && <span className={styles.category}>{detail.category}</span>}
             {detail.difficulty && <span>{difficulty ?? detail.difficulty}</span>}
-            {detail.tags?.map((tag) => <span className={styles.tag} key={tag}>#{tag}</span>)}
+            {practiceTags(detail.tags).map((tag) => <span className={styles.tag} key={tag}>#{tag}</span>)}
             {detail.solved && <StatusBadge icon={<Check size={13} />} tone="success">已完成</StatusBadge>}
           </span>
         }
-        illustration={<EditorialPlate slot="challenge-category"><ChallengeArt category={detail.category} /></EditorialPlate>}
+        illustration={!compact && (
+          <EditorialPlate slot="challenge-category"><ChallengeArt category={detail.category} /></EditorialPlate>
+        )}
       />
       <SplitWorkspace
         asideWidth="wide"

@@ -1,10 +1,13 @@
 import { Check } from 'lucide-react'
+import { motion } from 'motion/react'
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { TrainingCourseEnrollmentStatus, type TrainingCourseModel } from '@Api'
 import { PosterImage } from '../../../shared'
 import { courseProgress, courseTeacherNames } from '../training'
 import styles from './TrainingCourseCard.module.css'
+
+const CourseLink = motion.create(Link)
 
 export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) {
   const titleId = useId()
@@ -14,7 +17,13 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
   const enrolled = course.enrollmentStatus === TrainingCourseEnrollmentStatus.Approved || course.canLearn
   const tags = [...new Set(course.tags?.map((tag) => tag?.trim().replace(/^#+\s*/, '')).filter(Boolean))].slice(0, 2)
   return (
-    <Link aria-labelledby={titleId} aria-describedby={footerId} className={styles.card} to={`/training/courses/${course.id}`}>
+    <CourseLink
+      aria-labelledby={titleId}
+      aria-describedby={footerId}
+      className={styles.card}
+      layout="position"
+      to={`/training/courses/${course.id}`}
+    >
       <div className={styles.cover}>
         <PosterImage alt="" seed={course.id} src={course.coverUrl} tags={course.tags} title={course.title} />
       </div>
@@ -40,6 +49,6 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
           )}
         </div>
       </div>
-    </Link>
+    </CourseLink>
   )
 }

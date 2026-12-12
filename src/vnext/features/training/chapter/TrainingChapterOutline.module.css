@@ -10,14 +10,16 @@
   margin: 0 0 var(--yn-space-3);
   padding-inline-start: var(--yn-space-3);
   color: var(--yn-color-text-secondary);
-  font: 400 var(--yn-font-sm)/1.7 var(--yn-font-sans);
+  font: 650 15px / 1.5 var(--yn-font-sans);
 }
 
 .items {
   display: grid;
   gap: 2px;
-  padding: 0;
+  padding: 4px;
   margin: 0;
+  border: 1px solid var(--yn-color-border);
+  border-radius: var(--yn-radius-md);
   list-style: none;
 }
 
@@ -35,6 +37,7 @@
   padding-inline-start: 32px;
 }
 .link[aria-current] {
+  font-weight: 600;
   color: var(--yn-color-text);
   background: var(--yn-color-surface-muted);
 }

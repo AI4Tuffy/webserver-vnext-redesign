@@ -1,8 +1,9 @@
-import { Pin } from 'lucide-react'
+import { ArrowUpRight, Pin } from 'lucide-react'
+import { MotionConfig } from 'motion/react'
 import { useEffect, useMemo } from 'react'
-import { useSearchParams } from 'react-router'
 import {
   ActionButton,
+  CraftedSpot,
   DataState,
   FilterBar,
   HairlineItem,
@@ -10,10 +11,10 @@ import {
   PageShell,
   PaginationBar,
   SearchInput,
-  ToolbarGroup,
 } from '../../shared'
+import { useCatalogSearchParams } from '../../shared/useCatalogSearchParams'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
-import { PinnedBadge, PostMeta } from './PostMeta'
+import { PostDate, PostMeta } from './PostMeta'
 import accessibility from '../../shared/Accessibility.module.css'
 import styles from './PostsPage.module.css'
 import { usePosts } from './postsApi'
@@ -22,7 +23,7 @@ const PAGE_SIZE = 12
 
 export function PostsPage() {
   const { data: posts, error } = usePosts()
-  const [params, setParams] = useSearchParams()
+  const { params, updateParams, searchText } = useCatalogSearchParams()
   const query = params.get('q') ?? ''
   const keyword = query.trim().toLocaleLowerCase('zh-CN')
   const pinnedOnly = params.get('pinned') === '1'
@@ -49,25 +50,27 @@ export function PostsPage() {
 
   useEffect(() => {
     if (!posts || page === requestedPage) return
-    const next = new URLSearchParams(params)
-    if (page === 1) next.delete('page')
-    else next.set('page', String(page))
-    setParams(next, { replace: true, preventScrollReset: true })
-  }, [page, params, posts, requestedPage, setParams])
+    updateParams((next) => {
+      if (Number(next.get('page')) !== requestedPage) return
+      if (page === 1) next.delete('page')
+      else next.set('page', String(page))
+    }, { replace: true, preventScrollReset: true })
+  }, [page, posts, requestedPage, updateParams])
 
-  function changeFilter(key: 'q' | 'pinned', value: string) {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    next.delete('page')
-    setParams(next, { replace: key === 'q', preventScrollReset: true })
+  function changeFilter(key: 'q' | 'pinned', value = '') {
+    updateParams((next) => {
+      if (key === 'pinned' && next.get('pinned') !== '1') next.set('pinned', '1')
+      else if (value) next.set(key, value)
+      else next.delete(key)
+      next.delete('page')
+    }, { replace: key === 'q', preventScrollReset: true })
   }
 
   function changePage(value: number) {
-    const next = new URLSearchParams(params)
-    if (value === 1) next.delete('page')
-    else next.set('page', String(value))
-    setParams(next)
+    updateParams((next) => {
+      if (value === 1) next.delete('page')
+      else next.set('page', String(value))
+    })
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     window.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' })
   }
@@ -81,9 +84,9 @@ export function PostsPage() {
           label="搜索公告"
           onValueChange={(value) => changeFilter('q', value)}
           placeholder="搜索标题、摘要或标签"
-          value={query}
+          value={searchText}
         />
-        <ToolbarGroup align="end">
+        <div className={styles.tools}>
           {posts && (
             <span aria-live="polite" className={styles.count}>
               {keyword || pinnedOnly ? `匹配 ${filtered.length} 条 · ` : ''}共 {posts.length} 条公告
@@ -92,36 +95,43 @@ export function PostsPage() {
           <ActionButton
             aria-pressed={pinnedOnly}
             icon={<Pin aria-hidden size={15} />}
-            onClick={() => changeFilter('pinned', pinnedOnly ? '' : '1')}
-            shape="pill"
+            onClick={() => changeFilter('pinned')}
             tone={pinnedOnly ? 'primary' : 'secondary'}
             type="button"
           >
             只看置顶
           </ActionButton>
-        </ToolbarGroup>
+        </div>
       </FilterBar>
       {!posts && !error ? (
         <DataState description="正在读取公告目录。" loading title="公告加载中" />
       ) : error ? (
         <DataState description="请稍后刷新重试。" error={error} title="公告加载失败" />
       ) : pageEntries.length ? (
-        <HairlineList aria-label="公告目录">
-          {pageEntries.map((post) => (
-            <HairlineItem
-              key={post.id}
-              to={`/posts/${post.id}`}
-              title={
-                <div className={styles.titleLine}>
-                  <h2 className={styles.title}>{post.title}</h2>
-                  {post.isPinned && <PinnedBadge />}
-                </div>
-              }
-              summary={post.summary && <span className={styles.summary}>{post.summary}</span>}
-              meta={<PostMeta author={post.authorName} tags={post.tags?.slice(0, 3)} time={post.time} />}
-            />
-          ))}
-        </HairlineList>
+        <MotionConfig reducedMotion="user" transition={{ duration: 0.24, ease: 'easeOut' }}>
+          <HairlineList aria-label="公告目录">
+            {pageEntries.map((post, index) => {
+              const lead = page === 1 && index === 0 && post.isPinned && !pinnedOnly && !keyword
+              return (
+                <HairlineItem className={styles.entry} key={post.id} layout="position" to={`/posts/${post.id}`}>
+                  <div className={styles.notice} data-featured={lead || undefined}>
+                    <PostDate time={post.time} pinned={post.isPinned} />
+                    <div className={styles.copy}>
+                      <h2 className={styles.title}>{post.title}</h2>
+                      {post.summary && <p className={styles.summary}>{post.summary}</p>}
+                      <PostMeta author={post.authorName} tags={post.tags?.slice(0, 3)} />
+                    </div>
+                    {lead ? (
+                      <CraftedSpot className={styles.plane} kind="paper-plane" />
+                    ) : (
+                      <ArrowUpRight aria-hidden className={styles.arrow} size={20} />
+                    )}
+                  </div>
+                </HairlineItem>
+              )
+            })}
+          </HairlineList>
+        </MotionConfig>
       ) : (
         <DataState
           spot={keyword || pinnedOnly ? 'scan-sheet' : 'node-cursor'}

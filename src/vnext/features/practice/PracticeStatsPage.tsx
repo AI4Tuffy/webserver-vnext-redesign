@@ -1,5 +1,7 @@
+import { ArrowUpRight } from 'lucide-react'
 import { useMemo } from 'react'
-import { DataState, PageHeader, PageShell, ResourceMeter, SectionHeader, SpecItem, SpecStrip, SurfaceCard } from '../../shared'
+import { Link } from 'react-router'
+import { DataState, PageHeader, PageShell, ResourceMeter, SectionHeader, SpecItem, SpecStrip } from '../../shared'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { useExercises, type ExerciseInfoDto } from './api/practiceApi'
 import { practiceDifficultyLevels } from './usePracticeCatalog'
@@ -24,8 +26,8 @@ export function calculatePracticeStats(exercises: ExerciseInfoDto[]) {
     if (exercise.solved) solved++
     submissions += exercise.userSubmissionCount
     accepted += exercise.userAcceptedCount
-    countExercise(byCategory, exercise.category ?? '未分类', exercise.solved)
-    countExercise(byDifficulty, exercise.difficulty ?? '未标注', exercise.solved)
+    countExercise(byCategory, exercise.category?.trim() || '未分类', exercise.solved)
+    countExercise(byDifficulty, exercise.difficulty?.trim() || '未标注', exercise.solved)
   }
   const accuracy = submissions ? Math.round(accepted / submissions * 100) : null
   return { total: exercises.length, solved, submissions, accepted, accuracy, byCategory, byDifficulty }
@@ -37,20 +39,39 @@ function difficultyOrder(label: string) {
   return index < 0 ? difficulties.length : index
 }
 
-function CompletionBreakdown({ title, entries }: { title: string; entries: [string, Tally][] }) {
+function CompletionBreakdown({ title, entries, filter }: {
+  title: string
+  entries: [string, Tally][]
+  filter: 'category' | 'difficulty'
+}) {
   return (
-    <SurfaceCard className={styles.breakdown}>
+    <section aria-label={title} className={styles.breakdown}>
       <SectionHeader title={title} description="已完成 / 总题数" />
       {entries.length ? (
         <ul className={styles.meters}>
-          {entries.map(([label, { total, solved }]) => (
-            <li key={label}><ResourceMeter label={label} max={total} tone="ink" value={solved} /></li>
-          ))}
+          {entries.map(([label, { total, solved }]) => {
+            const meter = <ResourceMeter label={label} max={total} tone="ink" value={solved} />
+            const canFilter = label && label !== '未分类' && label !== '未标注'
+            return (
+              <li key={label} className={styles.meter}>
+                {canFilter ? (
+                  <Link
+                    aria-label={`查看 ${label} 题目，已完成 ${solved} / ${total}`}
+                    className={styles.meterLink}
+                    to={`/practice?${new URLSearchParams({ [filter]: label })}`}
+                  >
+                    {meter}
+                    <ArrowUpRight aria-hidden className={styles.arrow} size={16} />
+                  </Link>
+                ) : meter}
+              </li>
+            )
+          })}
         </ul>
       ) : (
         <DataState title="暂无分布数据" description="题库开放练习后可查看完成情况。" />
       )}
-    </SurfaceCard>
+    </section>
   )
 }
 
@@ -73,8 +94,9 @@ export function PracticeStatsPage() {
             />
           </SpecStrip>
           <div className={styles.charts}>
-            <CompletionBreakdown title="分类完成情况" entries={[...stats.byCategory.entries()]} />
+            <CompletionBreakdown filter="category" title="分类完成情况" entries={[...stats.byCategory.entries()]} />
             <CompletionBreakdown
+              filter="difficulty"
               title="难度分布"
               entries={[...stats.byDifficulty.entries()].sort(([a], [b]) => difficultyOrder(a) - difficultyOrder(b))}
             />

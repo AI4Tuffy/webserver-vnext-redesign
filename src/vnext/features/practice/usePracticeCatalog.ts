@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router'
 import { useCatalogPagination } from '../../shared/useCatalogPagination'
+import { useCatalogSearchParams } from '../../shared/useCatalogSearchParams'
 import { useCurrentAccount } from '../account/useCurrentAccount'
 import { useExercisePage } from './api/practiceApi'
 
@@ -15,8 +15,8 @@ export const practiceDifficultyLevels = [
 const difficultyByStar = ['', 'Baby', 'Trivial', 'Easy', 'Normal', 'Medium', 'Medium', 'Hard', 'Hard', 'Expert', 'Insane']
 
 export function usePracticeCatalog() {
-  const [params, setParams] = useSearchParams()
-  const { isTeacher } = useCurrentAccount()
+  const { params, updateParams, searchText } = useCatalogSearchParams()
+  const { isTeacher, isAuthenticated } = useCurrentAccount()
   const query = params.get('q') ?? ''
   const view = params.get('view') === 'list' ? 'list' : 'grid'
   const category = params.get('category')
@@ -30,6 +30,8 @@ export function usePracticeCatalog() {
   const exactLevel = practiceDifficultyLevels.findIndex(({ values }) =>
     values.length === difficulties.length && values.every((value) => difficulties.includes(value))
   )
+  const rawDifficulty = !params.has('difficultyStars') && difficulties.length === 1 ? difficulties[0] : ''
+  const knownDifficulty = practiceDifficultyLevels.some(({ values }) => values.includes(rawDifficulty))
   const filter = useMemo(() => {
     const request = new URLSearchParams()
     if (query.trim()) request.set('Search', query.trim())
@@ -46,10 +48,10 @@ export function usePracticeCatalog() {
   useCatalogPagination(data?.page)
 
   const updateFilters = (update: (next: URLSearchParams) => void) => {
-    const next = new URLSearchParams(params)
-    update(next)
-    next.delete('page')
-    setParams(next, { replace: true })
+    updateParams((next) => {
+      update(next)
+      next.delete('page')
+    }, { replace: true })
   }
 
   const updateSelection = (key: string, values: string[]) => updateFilters((next) => {
@@ -58,8 +60,12 @@ export function usePracticeCatalog() {
   })
 
   return {
-    query, view, category, difficultyLevel: Math.max(0, exactLevel), hasPriorFilters, data, error, isValidating, pagination,
+    query: searchText,
+    view, category, isAuthenticated, hasPriorFilters,
+    data, error, isValidating, pagination,
+    difficultyLevel: Math.max(0, exactLevel),
     hasExactDifficultyLevel: exactLevel >= 0,
+    customDifficulty: knownDifficulty ? rawDifficulty : '自定义',
     search: (value: string) => updateSelection('q', value.trim() ? [value] : []),
     setCategory: (value: string | null) => updateSelection('category', value ? [value] : []),
     clearPriorFilters: () => updateFilters((next) => {
@@ -72,11 +78,9 @@ export function usePracticeCatalog() {
       next.delete('difficulty')
       practiceDifficultyLevels[level].values.forEach((value) => next.append('difficulty', value))
     }),
-    setView: (mode: 'grid' | 'list') => {
-      const next = new URLSearchParams(params)
+    setView: (mode: 'grid' | 'list') => updateParams((next) => {
       if (mode === 'grid') next.delete('view')
       else next.set('view', mode)
-      setParams(next, { replace: true })
-    },
+    }, { replace: true }),
   }
 }

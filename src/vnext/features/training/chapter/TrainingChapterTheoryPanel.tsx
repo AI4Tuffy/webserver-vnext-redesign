@@ -33,7 +33,7 @@ export function TrainingChapterTheoryPanel({
         title={paper.title || '课后测验'}
         description={facts}
         actions={
-          <ActionLink shape="pill" to={`/training/courses/${courseId}/chapters/${chapterId}/theory`}>
+          <ActionLink to={`/training/courses/${courseId}/chapters/${chapterId}/theory`}>
             {progress.theorySubmitted ? '查看答卷' : '开始测验'} <ArrowRight size={16} aria-hidden />
           </ActionLink>
         }

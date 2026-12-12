@@ -253,7 +253,7 @@ describe('培训目录', () => {
     const native = window.matchMedia
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
       ...native(query),
-      matches: query === '(max-width: 740px)',
+      matches: query === '(max-width: 820px)',
     }))
     catalog()
     const trigger = screen.getByRole('button', { name: '筛选课程' })
