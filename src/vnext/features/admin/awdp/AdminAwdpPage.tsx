@@ -5,8 +5,11 @@ import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../share
 import { DataState } from '../../../shared/Primitives'
 import { SegmentedControl, segmentedItemClassName } from '../../../shared/SegmentedControl'
 import { errorMessage } from '../../../shared/errors'
+import { useMediaQuery } from '../../../shared/useMediaQuery'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { awdpPhase, patchMeta, phaseMeta } from '../../awdp/awdpDomain'
+import type { AwdpMonitorState } from '../../awdp/useAwdpMonitor'
+import { gameLifecycle } from '../games/gamePresentation'
 import type { GameAdminOutletContext } from '../games/GameAdminShell'
 import {
   AdminPageHeader,
@@ -23,17 +26,24 @@ import { awdpServiceWarnings } from './awdpServiceForm'
 import { useAdminAwdpController } from './useAdminAwdpController'
 
 type Tab = 'attacks' | 'patches' | 'runtime' | 'scoreboard' | 'services'
-const tabs: Array<{ id: Tab; label: string }> = [
-  { id: 'services', label: '服务配置' },
-  { id: 'runtime', label: '轮次与实例' },
-  { id: 'patches', label: '补丁记录' },
-  { id: 'attacks', label: '攻击日志' },
-  { id: 'scoreboard', label: 'AWDP 榜单' },
+const tabs: Array<{ id: Tab; label: string; short: string }> = [
+  { id: 'services', label: '服务配置', short: '服务' },
+  { id: 'runtime', label: '轮次与实例', short: '实例' },
+  { id: 'patches', label: '补丁记录', short: '补丁' },
+  { id: 'attacks', label: '攻击日志', short: '日志' },
+  { id: 'scoreboard', label: 'AWDP 榜单', short: '榜单' },
 ]
+
+function MonitorBadge({ state, archived }: { state: AwdpMonitorState; archived: boolean }) {
+  if (state === 'connected') return <StatusBadge tone="success">实时监视已连接</StatusBadge>
+  if (state === 'offline') return <StatusBadge tone={archived ? 'neutral' : 'danger'}>实时监视已断开</StatusBadge>
+  return <StatusBadge tone="warning">{state === 'reconnecting' ? '正在重新连接' : '正在连接实时监视'}</StatusBadge>
+}
 
 export function AdminAwdpPage() {
   const { game } = useOutletContext<GameAdminOutletContext>()
   const gameId = game.id as number
+  const compact = useMediaQuery('(max-width: 600px)')
   const controller = useAdminAwdpController(gameId)
   const [params, setParams] = useSearchParams()
   const [lifecycleAction, setLifecycleAction] = useState<'start' | 'stop' | null>(null)
@@ -68,7 +78,9 @@ export function AdminAwdpPage() {
     )
   const snapshot = controller.snapshot
   const phase = phaseMeta(snapshot.status.status)
-  const running = awdpPhase(snapshot.status.status) === 'attack' || awdpPhase(snapshot.status.status) === 'patch'
+  const stage = awdpPhase(snapshot.status.status)
+  const running = stage === 'attack' || stage === 'patch'
+  const archived = stage === 'finished' && gameLifecycle(game) === 'ended'
   const readyToStart = snapshot.services.length > 0 && metrics.completeServices === snapshot.services.length
   const executeLifecycle = async () => {
     if (!lifecycleAction) return false
@@ -82,24 +94,29 @@ export function AdminAwdpPage() {
       <AdminPageHeader
         actions={
           <>
-            <ActionButton
-              disabled={controller.operation !== null || running || !readyToStart}
-              icon={<Play size={16} />}
-              onClick={() => setLifecycleAction('start')}
-              tone="primary"
-              type="button"
-            >
-              开始 AWDP
-            </ActionButton>
-            <ActionButton
-              disabled={controller.operation !== null || !running}
-              icon={<Square size={15} />}
-              onClick={() => setLifecycleAction('stop')}
-              tone="danger"
-              type="button"
-            >
-              停止当前轮次
-            </ActionButton>
+            <MonitorBadge archived={archived} state={controller.monitorState} />
+            {!archived || readyToStart ? (
+              <ActionButton
+                disabled={controller.operation !== null || running || !readyToStart}
+                icon={<Play size={16} />}
+                onClick={() => setLifecycleAction('start')}
+                tone="primary"
+                type="button"
+              >
+                开始 AWDP
+              </ActionButton>
+            ) : null}
+            {!archived ? (
+              <ActionButton
+                disabled={controller.operation !== null || !running}
+                icon={<Square size={15} />}
+                onClick={() => setLifecycleAction('stop')}
+                tone="danger"
+                type="button"
+              >
+                停止当前轮次
+              </ActionButton>
+            ) : null}
             <ActionButton
               disabled={controller.refreshing}
               icon={<RefreshCw size={16} />}
@@ -110,7 +127,7 @@ export function AdminAwdpPage() {
             </ActionButton>
           </>
         }
-        title="AWDP 管理"
+        title={archived ? 'AWDP 赛后记录' : 'AWDP 管理'}
       />
       <MetricStrip>
         <MetricItem
@@ -119,14 +136,16 @@ export function AdminAwdpPage() {
           tone={phase.tone}
           value={phase.label}
         />
-        <MetricItem
-          detail={`${metrics.completeServices} 个含 Checker 与 Exp`}
-          label="服务配置"
-          tone={
-            metrics.completeServices === snapshot.services.length && snapshot.services.length ? 'success' : 'warning'
-          }
-          value={`${metrics.completeServices}/${snapshot.services.length}`}
-        />
+        {archived ? (
+          <MetricItem detail={`${snapshot.services.length} 个服务`} label="上榜队伍" value={snapshot.scoreboard.length} />
+        ) : (
+          <MetricItem
+            detail={`${metrics.completeServices} 个含 Checker 与 Exp`}
+            label="服务配置"
+            tone={readyToStart ? 'success' : 'warning'}
+            value={`${metrics.completeServices}/${snapshot.services.length}`}
+          />
+        )}
         <MetricItem
           detail="运行 / 全部"
           label="队伍实例"
@@ -140,23 +159,6 @@ export function AdminAwdpPage() {
           value={metrics.successfulPatches}
         />
       </MetricStrip>
-      <div className={styles.liveRow}>
-        <StatusBadge
-          tone={
-            controller.monitorState === 'connected'
-              ? 'success'
-              : controller.monitorState === 'offline'
-                ? 'danger'
-                : 'warning'
-          }
-        >
-          {controller.monitorState === 'connected'
-            ? 'Monitor Hub 已连接'
-            : controller.monitorState === 'offline'
-              ? 'Monitor Hub 已断开'
-              : 'Monitor Hub 连接中'}
-        </StatusBadge>
-      </div>
       {controller.feedback ? (
         <InlineFeedback tone={controller.feedback.tone}>{controller.feedback.message}</InlineFeedback>
       ) : null}
@@ -165,19 +167,20 @@ export function AdminAwdpPage() {
           {errorMessage(controller.error, 'AWDP 状态刷新失败，当前显示最后一次有效快照。')}
         </InlineFeedback>
       ) : null}
-      {!running && !readyToStart ? (
+      {!archived && !running && !readyToStart ? (
         <InlineFeedback>开始 AWDP 前至少需要一个服务，并为每个服务配置 Checker 与 Exp 脚本。</InlineFeedback>
       ) : null}
-      <SegmentedControl activeKey={tab} aria-label="AWDP 管理视图" as="nav" size="sm">
+      <SegmentedControl activeKey={tab} aria-label="AWDP 管理视图" as="nav" className={styles.tabs} size="sm">
         {tabs.map((item) => (
           <button
+            aria-label={item.label}
             aria-current={tab === item.id ? 'page' : undefined}
             className={segmentedItemClassName}
             key={item.id}
             onClick={() => setTab(item.id)}
             type="button"
           >
-            {item.label}
+            {compact ? item.short : item.label}
           </button>
         ))}
       </SegmentedControl>

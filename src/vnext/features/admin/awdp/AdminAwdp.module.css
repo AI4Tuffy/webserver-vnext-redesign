@@ -1,11 +1,3 @@
-.liveRow {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--yn-space-4);
-}
-
 .workspace {
   display: grid;
   gap: var(--yn-space-4);
@@ -139,13 +131,14 @@
   line-height: 1.55;
 }
 
-@media (max-width: 760px) {
-
-  .liveRow {
-    align-items: flex-start;
-    flex-direction: column;
+@media (max-width: 600px) {
+  .tabs[data-size='sm'] {
+    --segment-padding: 6px;
+    width: 100%;
   }
+}
 
+@media (max-width: 760px) {
   .fieldGrid {
     grid-template-columns: minmax(0, 1fr);
   }
