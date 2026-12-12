@@ -42,9 +42,9 @@
 .pageTitle {
   margin: 0;
   color: var(--yn-color-text);
-  font-family: var(--yn-font-sans);
+  font-family: var(--yn-page-title-font, var(--yn-font-sans));
   font-size: var(--yn-page-title-size, clamp(30px, 3.15vw, 46px));
-  font-weight: 650;
+  font-weight: var(--yn-page-title-weight, 650);
   line-height: 1.18;
   text-wrap: balance;
   letter-spacing: -0.015em;
