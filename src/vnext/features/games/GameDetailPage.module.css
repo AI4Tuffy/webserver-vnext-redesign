@@ -16,6 +16,7 @@
 }
 
 .head {
+  --yn-page-title-size: clamp(28px, 3.1vw, 44px);
   grid-area: head;
 }
 
@@ -34,6 +35,12 @@
   gap: var(--yn-space-4);
 }
 
+.leaveError {
+  display: block;
+  margin-block-start: var(--yn-space-3);
+  color: var(--yn-color-danger);
+}
+
 .teamsLink {
   margin-inline-start: var(--yn-space-1);
   text-decoration: underline;
@@ -44,9 +51,14 @@
     grid-template-areas: 'head' 'aside' 'body';
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
+    gap: var(--yn-space-6);
   }
 
   .aside {
-    max-width: 720px;
+    max-width: 780px;
   }
+}
+
+@media (max-width: 520px) {
+  .head { --yn-page-title-size: clamp(24px, 6.5vw, 28px); }
 }

@@ -49,7 +49,6 @@ export function ChallengeUpdates({
         className={styles.notificationButton}
         aria-haspopup="dialog"
         size="sm"
-        shape="pill"
         tone="ghost"
         icon={<Bell size={15} />}
         onClick={() => setOpen(true)}

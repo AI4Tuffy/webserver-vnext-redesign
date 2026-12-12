@@ -1,5 +1,4 @@
 import type { ScoreboardItem } from '@Api'
-import { SurfaceCard } from '../../../shared'
 import { FieldMark, PodiumCrest } from '../../../shared/art/FieldMarks'
 import styles from './PodiumShowcase.module.css'
 import type { TeamLedger } from './scoreboardData'
@@ -20,8 +19,7 @@ export function PodiumShowcase({
   return (
     <section aria-label="三甲揭榜台" className={styles.podium} data-places={placesInPlay.length}>
       {placesInPlay.map(({ rank, teams }) => (
-        <SurfaceCard
-          as="article"
+        <article
           aria-label={places[rank - 1]}
           key={rank}
           className={styles.honour + ' ' + (rank === 1 ? styles.champion : rank === 2 ? styles.silver : styles.bronze)}
@@ -35,7 +33,7 @@ export function PodiumShowcase({
               return (
                 <div className={styles.winner} key={team.id}>
                   <h2 className={styles.team}>{team.name}</h2>
-                  <div className={styles.points} aria-label={`总分 ${team.score}`}>
+                  <div key={team.score} className={styles.points} aria-label={`总分 ${team.score}`}>
                     {team.score}
                   </div>
                   <div className={styles.marks}>
@@ -62,7 +60,7 @@ export function PodiumShowcase({
               )
             })}
           </div>
-        </SurfaceCard>
+        </article>
       ))}
     </section>
   )

@@ -6,15 +6,6 @@
   max-width: 780px;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-}
-
 /* 附件栏 */
 .attachments {
   display: flex;
@@ -59,7 +50,7 @@
   gap: 8px;
   padding: 4px 12px 4px 4px;
   border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-pill);
+  border-radius: var(--yn-radius-sm);
   background: var(--yn-color-surface);
   color: var(--yn-color-text);
   transition: border-color var(--yn-motion-fast) ease-in-out;
@@ -81,7 +72,7 @@
   flex: 0 0 auto;
   place-items: center;
   padding: 0 6px;
-  border-radius: var(--yn-radius-pill);
+  border-radius: var(--yn-radius-sm);
   background: var(--yn-color-canvas-raised);
   color: var(--yn-color-text-secondary);
   font-family: var(--yn-font-mono);

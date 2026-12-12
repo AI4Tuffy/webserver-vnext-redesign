@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { SelectField, TextField } from '../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextConfirmDialog, VNextDialog } from '../../shared/Interaction'
 import { PageShell } from '../../shared/Layout'
-import { DataState, PageHeader, SectionHeader, StatusBadge } from '../../shared/Primitives'
+import { DataState, PageHeader, SectionHeader } from '../../shared/Primitives'
 import { errorMessage } from '../../shared/errors'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { useCurrentAccount } from '../account/useCurrentAccount'
@@ -12,11 +12,9 @@ import styles from './GameDetailPage.module.css'
 import { GameFacts, GameTimeline } from './GameFacts'
 import { GameNoticeCards } from './GameNoticeCards'
 import { GameReadme } from './GameReadme'
-import { gameStatusLabel, gameStatusTone } from './gameCatalog'
 import { gamePlayerApi, useGameJoinCheck, useGameNotices, usePlayerGame, usePlayerTeams } from './gamePlayerApi'
 
-function gameStatus(start?: number, end?: number) {
-  const now = Date.now()
+function gameStatus(now: number, start?: number, end?: number) {
   if (start && now < start) return 'upcoming' as const
   if (end && now >= end) return 'ended' as const
   return 'ongoing' as const
@@ -28,11 +26,16 @@ export function GameDetailPage() {
   const validId = Number.isInteger(id) && id > 0
   const account = useCurrentAccount()
   const { data: game, error, mutate } = usePlayerGame(id, validId)
-  const { data: teams } = usePlayerTeams(account.isAuthenticated)
+  const { data: teams, error: teamsError } = usePlayerTeams(account.isAuthenticated)
   const { data: notices } = useGameNotices(id, 5, validId)
   const [joinOpen, setJoinOpen] = useState(false)
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
-  const { data: checkInfo, mutate: mutateCheck } = useGameJoinCheck(id, validId && joinOpen && account.isAuthenticated)
+  const {
+    data: checkInfo,
+    error: checkError,
+    mutate: mutateCheck,
+  } = useGameJoinCheck(id, validId && joinOpen && account.isAuthenticated)
+  const joinCheckFailed = Boolean((checkError && !checkInfo) || (teamsError && !teams))
   const [teamId, setTeamId] = useState<number | null>(null)
   const [divisionId, setDivisionId] = useState<number | null>(null)
   const [inviteCode, setInviteCode] = useState('')
@@ -40,7 +43,7 @@ export function GameDetailPage() {
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null)
   const [now, setNow] = useState(Date.now())
 
-  const status = gameStatus(game?.start, game?.end)
+  const status = gameStatus(now, game?.start, game?.end)
   const joinedTeamIds = useMemo(
     () => new Set(checkInfo?.joinedTeams?.map((team) => team.id) ?? []),
     [checkInfo?.joinedTeams]
@@ -57,7 +60,7 @@ export function GameDetailPage() {
 
   useEffect(() => {
     const target = status === 'upcoming' ? game?.start : status === 'ongoing' ? game?.end : undefined
-    if (!target || target <= Date.now()) return undefined
+    if (!target) return undefined
     const update = () => {
       if (!document.hidden) setNow(Date.now())
     }
@@ -71,10 +74,10 @@ export function GameDetailPage() {
 
   useEffect(() => {
     if (!joinOpen || !checkInfo) return
-    if (!teamId || joinedTeamIds.has(teamId)) setTeamId(selectableTeams[0]?.id ?? null)
+    if (!teamId || !selectableTeams.some((team) => team.id === teamId)) setTeamId(selectableTeams[0]?.id ?? null)
     if (!divisionId || !divisions.some((division) => division.id === divisionId))
       setDivisionId(divisions[0]?.id ?? null)
-  }, [checkInfo, divisionId, divisions, joinOpen, joinedTeamIds, selectableTeams, teamId])
+  }, [checkInfo, divisionId, divisions, joinOpen, selectableTeams, teamId])
 
   const joinGame = async (event: FormEvent) => {
     event.preventDefault()
@@ -133,16 +136,14 @@ export function GameDetailPage() {
 
   return (
     <PageShell>
-      {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
+      {feedback && !joinOpen && !leaveConfirmOpen && (
+        <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback>
+      )}
 
       <div className={styles.layout}>
         <div className={styles.head}>
-          <PageHeader
-            actions={<StatusBadge tone={gameStatusTone(status)}>{gameStatusLabel(status)}</StatusBadge>}
-            border={false}
-            title={game.title || `赛事 ${id}`}
-          />
-          <GameTimeline end={game.end} now={now} start={game.start} />
+          <PageHeader border={false} title={game.title || `赛事 ${id}`} />
+          <GameTimeline end={game.end} now={now} start={game.start} state={status} />
           <GameFacts game={game} />
         </div>
 
@@ -151,9 +152,14 @@ export function GameDetailPage() {
             authenticated={account.isAuthenticated}
             game={game}
             id={id}
-            now={now}
-            onJoin={() => setJoinOpen(true)}
-            onLeave={() => setLeaveConfirmOpen(true)}
+            onJoin={() => {
+              setFeedback(null)
+              setJoinOpen(true)
+            }}
+            onLeave={() => {
+              setFeedback(null)
+              setLeaveConfirmOpen(true)
+            }}
             status={status}
             submitting={submitting}
           />
@@ -180,7 +186,7 @@ export function GameDetailPage() {
             </ActionButton>
             <ActionButton
               loading={submitting}
-              disabled={submitting || !teamId || (needsInvite && !inviteCode.trim())}
+              disabled={submitting || !checkInfo || !teams || !teamId || (needsInvite && !inviteCode.trim())}
               form="vnext-game-join-form"
               tone="primary"
               type="submit"
@@ -193,10 +199,13 @@ export function GameDetailPage() {
         open={joinOpen}
         title="报名参赛"
       >
-        {!checkInfo ? (
+        {joinCheckFailed ? (
+          <InlineFeedback tone="danger">未能读取报名信息，请稍后重试。</InlineFeedback>
+        ) : !checkInfo || !teams ? (
           <DataState loading title="报名检查中" />
         ) : (
           <form className={styles.joinForm} id="vnext-game-join-form" onSubmit={joinGame}>
+            {feedback?.tone === 'danger' && <InlineFeedback tone="danger">{feedback.message}</InlineFeedback>}
             {!selectableTeams.length ? (
               <InlineFeedback tone="neutral">
                 没有可用于报名的战队。请先前往战队页面创建或加入战队。
@@ -249,7 +258,16 @@ export function GameDetailPage() {
       </VNextDialog>
       <VNextConfirmDialog
         confirmLabel="撤回报名"
-        message="撤回后当前参赛资格会被取消；如比赛仍开放报名，可以重新提交。"
+        message={
+          <>
+            撤回后当前参赛资格会被取消。如比赛仍开放报名，可以重新提交。
+            {feedback?.tone === 'danger' && leaveConfirmOpen && (
+              <span className={styles.leaveError} role="alert">
+                {feedback.message}
+              </span>
+            )}
+          </>
+        }
         onClose={() => setLeaveConfirmOpen(false)}
         onConfirm={leaveGame}
         open={leaveConfirmOpen}

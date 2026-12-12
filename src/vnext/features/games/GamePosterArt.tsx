@@ -1,8 +1,13 @@
 import { PosterImage } from '../../shared/Primitives'
 import type { GameListStatus } from './gameCatalog'
 
-/** 赛前与赛中沿用同一棵晋级树；结赛后用积分阶梯图表达复盘。 */
-export function GamePosterArt({ seed, src, status, title }: {
+/** 优先采用赛事海报。缺图时按赛程和赛事编号选择晋级或复盘插画。 */
+export function GamePosterArt({
+  seed,
+  src,
+  status,
+  title,
+}: {
   seed: number
   src?: string | null
   status: GameListStatus

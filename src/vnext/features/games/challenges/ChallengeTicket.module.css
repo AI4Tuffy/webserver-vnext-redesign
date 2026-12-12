@@ -1,50 +1,39 @@
 .ticket {
-  --folder-paper: color-mix(in srgb, var(--track-accent) 3%, var(--yn-color-surface));
-  position: relative;
+  --folder-paper: var(--yn-color-surface);
   display: flex;
   width: 100%;
   height: 100%;
   min-width: 0;
   flex-direction: column;
-  padding: 18px clamp(16px, 1.45vw, 24px) 14px;
+  padding: 14px clamp(14px, 1.5vw, 24px);
   overflow: hidden;
   border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-lg);
+  border-radius: var(--yn-radius-sm);
   background: var(--folder-paper);
   color: var(--yn-color-text);
-  box-shadow: var(--yn-shadow-surface);
   text-align: start;
   cursor: pointer;
-  transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms;
+  transition: border-color var(--yn-motion-fast) var(--yn-ease-standard), transform var(--yn-motion-fast) ease-out;
 }
 .ticket[data-solved] {
-  --folder-paper: color-mix(in srgb, var(--yn-color-warning-soft) 32%, var(--yn-color-surface));
-}
-.ticket::before {
-  position: absolute;
-  inset: 4px 17px auto;
-  height: 3px;
-  border-top: 1px solid color-mix(in srgb, var(--track-accent) 25%, var(--folder-paper));
-  border-bottom: 1px solid color-mix(in srgb, var(--track-accent) 13%, var(--folder-paper));
-  content: '';
-  pointer-events: none;
+  --folder-paper: color-mix(in srgb, var(--yn-color-brand-soft) 48%, var(--yn-color-surface));
 }
 .mast {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: 36px;
 }
 .subject {
   margin-inline-end: auto;
   color: var(--track-ink);
-  font: 600 14px / 1.3 var(--yn-font-sans);
+  font: 600 var(--yn-font-sm) / 1.3 var(--yn-font-sans);
   overflow-wrap: anywhere;
 }
 .score { font: 600 24px / 1 var(--yn-font-mono); font-variant-numeric: tabular-nums; }
 .impression {
-  width: 57px;
-  height: 57px;
+  width: 49px;
+  height: 49px;
   margin-block: -7px -6px;
   flex-shrink: 0;
 }
@@ -53,11 +42,11 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 8px;
-  margin-block: 15px 17px;
+  margin-block: var(--yn-space-2) var(--yn-space-4);
 }
 .title {
   min-width: 0;
-  font: 400 clamp(20px, 1.52vw, 22px) / 1.32 var(--yn-font-serif);
+  font: 650 clamp(18px, 1.45vw, 21px) / 1.35 var(--yn-font-sans);
   overflow-wrap: anywhere;
 }
 .feature { display: inline-flex; align-self: center; color: var(--yn-color-muted); }
@@ -66,8 +55,6 @@
   align-items: center;
   gap: 10px;
   margin-block-start: auto;
-  padding-block-start: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--yn-color-border) 70%, var(--folder-paper));
   color: var(--yn-color-muted);
   font: 450 13px / 1.35 var(--yn-font-sans);
 }
@@ -76,13 +63,11 @@
 .solves { margin-inline-start: auto; font-family: var(--yn-font-mono); font-variant-numeric: tabular-nums; }
 .ticket:focus-visible { outline: 2px solid var(--yn-color-focus); outline-offset: 2px; box-shadow: none; }
 @media (hover: hover) {
-  .ticket:hover {
-    transform: translateY(-3px);
-    border-color: var(--yn-color-border-strong);
-    box-shadow: 0 5px 13px color-mix(in srgb, var(--yn-color-text) 9%, transparent);
-  }
+  .ticket:hover { border-color: var(--yn-color-muted); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ticket:hover { transform: translateY(-2px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ticket { transition: none; }
-  .ticket:hover { transform: none; }
 }

@@ -60,7 +60,7 @@ export function ChallengeCatalog({
       />
       <section aria-label="赛题选盘" className={styles.catalog}>
         <FilterBar className={styles.toolbar}>
-          <SegmentedControl aria-label="攻克状态" activeKey={status} role="group" size="sm">
+          <SegmentedControl className={styles.filters} aria-label="攻克状态" activeKey={status} role="group" size="sm">
             {filters.map(([value, label]) => (
               <button
                 aria-pressed={status === value}
@@ -89,8 +89,8 @@ export function ChallengeCatalog({
             {tickets.map(({ item, subject }) => (
               <motion.li
                 className={styles.slot}
-                key={`${selected}:${status}:${keyword}:${item.id}`}
-                initial={reduceMotion ? false : { opacity: 0.3, y: 6 }}
+                key={`${selected}:${status}:${item.id}`}
+                initial={reduceMotion ? false : { opacity: 0.6, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
               >

@@ -69,8 +69,9 @@ export function ChallengeTrackNavigator({
     if (!list || !active || list.scrollWidth <= list.clientWidth) return
     const item = active.getBoundingClientRect()
     const frame = list.getBoundingClientRect()
-    if (item.left < frame.left) list.scrollLeft -= frame.left - item.left
-    else if (item.right > frame.right) list.scrollLeft += item.right - frame.right
+    const inset = list.clientLeft + parseFloat(window.getComputedStyle(list).paddingLeft)
+    if (item.left < frame.left + inset) list.scrollLeft -= frame.left + inset - item.left
+    else if (item.right > frame.right - inset) list.scrollLeft += item.right - frame.right + inset
   }, [category, groups])
 
   return (

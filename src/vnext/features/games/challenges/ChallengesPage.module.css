@@ -1,7 +1,8 @@
+.page[data-gap] { padding-block-start: var(--yn-space-5); }
 .workspaceLayout {
   display: grid;
   min-width: 0;
-  grid-template-columns: clamp(242px, 20vw, 270px) minmax(0, 1fr);
+  grid-template-columns: clamp(212px, 18vw, 246px) minmax(0, 1fr);
   align-items: start;
   gap: clamp(20px, 2.8vw, 40px);
 }
@@ -17,10 +18,12 @@
   list-style: none;
 }
 @media (max-width: 899px) {
-  .workspaceLayout { grid-template-columns: minmax(0, 1fr); row-gap: var(--yn-space-4); }
+  .page[data-gap] { padding-block-start: var(--yn-space-3); }
+  .workspaceLayout { grid-template-columns: minmax(0, 1fr); row-gap: var(--yn-space-3); }
 }
 @media (max-width: 719px) {
   .tickets { grid-template-columns: minmax(0, 1fr); }
-  .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px; }
+  .toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; margin-block-end: var(--yn-space-3); }
+  .filters[data-size='sm'] { --segment-padding: clamp(6px, 2vw, 10px); }
   .search[data-size='sm'] { width: 100%; }
 }

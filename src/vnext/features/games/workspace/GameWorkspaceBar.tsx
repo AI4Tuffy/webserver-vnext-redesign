@@ -27,7 +27,7 @@ function GameCountdown({ start, end }: Pick<DetailedGameInfoModel, 'start' | 'en
     }
   }, [counting])
   if (!counting || !target) return null
-  const seconds = Math.max(0, Math.floor((target - now) / 1000))
+  const seconds = Math.max(0, Math.ceil((target - now) / 1000))
   const days = Math.floor(seconds / 86400)
   const parts = [Math.floor((seconds % 86400) / 3600), Math.floor((seconds % 3600) / 60)]
   if (!days) parts.push(seconds % 60)
@@ -55,17 +55,20 @@ export function GameWorkspaceBar({
 }) {
   const { pathname } = useLocation()
   const title = game.title || `比赛 ${id}`
+  const modules = gameModulesFor(game.gameType).filter((module) => module.implemented)
+  const multiModule = modules.length > 2
   return (
-    <header aria-label="比赛工作区" className={styles.workspaceBar}>
+    <header aria-label="比赛工作区" className={styles.workspaceBar} data-many-modules={multiModule || undefined}>
       <ActionLink
         aria-label={`返回赛事详情，${title}`}
         className={styles.gameLink}
         icon={<ArrowLeft aria-hidden="true" size={16} />}
-        shape="pill"
+        title={`返回赛事详情，${title}`}
+        tone="ghost"
         size="sm"
         to={`/games/${id}`}
       >
-        返回赛事详情
+        <span className={styles.gameTitle}>{title}</span>
       </ActionLink>
       <div className={styles.metadata}>
         {team && (
@@ -82,20 +85,19 @@ export function GameWorkspaceBar({
         <GameCountdown start={game.start} end={game.end} />
         {connection === 'reconnecting' && <span role="status">重连中</span>}
       </div>
+      {multiModule && updates}
       <SegmentedControl activeKey={pathname} aria-label="比赛模块" as="nav" className={styles.moduleNav} size="sm">
-        {gameModulesFor(game.gameType)
-          .filter((module) => module.implemented)
-          .map((module) => {
-            const Icon = module.icon
-            return (
-              <NavLink className={segmentedItemClassName} key={module.id} to={`/games/${id}/${module.id}`}>
-                <Icon aria-hidden="true" className={styles.moduleIcon} size={15} />
-                {module.shortLabel}
-              </NavLink>
-            )
-          })}
+        {modules.map((module) => {
+          const Icon = module.icon
+          return (
+            <NavLink className={segmentedItemClassName} key={module.id} to={`/games/${id}/${module.id}`}>
+              <Icon aria-hidden="true" className={styles.moduleIcon} size={15} />
+              {module.shortLabel}
+            </NavLink>
+          )
+        })}
       </SegmentedControl>
-      {updates}
+      {!multiModule && updates}
     </header>
   )
 }

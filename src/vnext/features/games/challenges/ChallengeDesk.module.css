@@ -57,7 +57,7 @@
   gap: var(--yn-space-1);
   min-width: 0;
   padding: var(--yn-space-3) var(--yn-space-4);
-  border: 1px dashed var(--yn-color-border-strong);
+  border-inline-start: 3px solid var(--track-accent);
   border-radius: var(--yn-radius-sm);
   background: var(--track-tint);
 }

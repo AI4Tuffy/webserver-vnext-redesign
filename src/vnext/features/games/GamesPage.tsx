@@ -1,6 +1,7 @@
-import { ChevronRight, Clock3, Users } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import accessibility from '../../shared/Accessibility.module.css'
 import { PaginationBar } from '../../shared/CatalogPagination'
 import { PageShell } from '../../shared/Layout'
 import { DataState, StatusBadge } from '../../shared/Primitives'
@@ -10,8 +11,9 @@ import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { GamePoster } from './GamePosterArt'
 import styles from './GamesPage.module.css'
 import {
-  formatGameRange,
-  GameListStatus,
+  formatGameTime,
+  type GameCatalogItem,
+  type GameListStatus,
   gameStatusLabel,
   gameStatusTone,
   participationLabel,
@@ -33,6 +35,44 @@ function parsePage(value: string | null) {
   return Number.isInteger(page) && page > 0 ? page : 1
 }
 
+/** 切换筛选或翻页时，同时保留防抖期间已经键入的关键词。 */
+function paramsWithQuery(current: URLSearchParams, query: string) {
+  const next = new URLSearchParams(current)
+  const normalized = query.trim()
+  if (normalized) next.set('q', normalized)
+  else next.delete('q')
+  return next
+}
+
+function GameListing({ game, featured }: { game: GameCatalogItem; featured: boolean }) {
+  return (
+    <li>
+      <Link className={styles.game} data-featured={featured || undefined} to={`/games/${game.id}`}>
+        <span className={styles.poster}>
+          <GamePoster seed={game.id} src={game.poster} status={game.status} title={game.title} />
+        </span>
+        <div className={styles.context}>
+          <StatusBadge tone={gameStatusTone(game.status)}>{gameStatusLabel(game.status)}</StatusBadge>
+          <span>{participationLabel(game.limit)}</span>
+        </div>
+        <div className={styles.copy}>
+          <h2 className={styles.title}>{game.title || `赛事 ${game.id}`}</h2>
+          {game.summary && <p className={styles.summary}>{game.summary}</p>}
+        </div>
+        <div className={styles.schedule}>
+          <time dateTime={new Date(game.startsAt).toISOString()}>{formatGameTime(game.startsAt)}</time>
+          <span>至</span>
+          <time dateTime={new Date(game.endsAt).toISOString()}>{formatGameTime(game.endsAt)}</time>
+        </div>
+        <span className={styles.action}>
+          {featured && '查看赛事'}
+          <ArrowRight aria-hidden="true" className={styles.arrow} size={18} />
+        </span>
+      </Link>
+    </li>
+  )
+}
+
 export function GamesPage() {
   const catalog = useGameCatalog()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -52,10 +92,7 @@ export function GamesPage() {
     if (query.trim() === current) return undefined
 
     const timer = window.setTimeout(() => {
-      const next = new URLSearchParams(searchParams)
-      const normalized = query.trim()
-      if (normalized) next.set('q', normalized)
-      else next.delete('q')
+      const next = paramsWithQuery(searchParams, query)
       next.delete('page')
       setSearchParams(next, { replace: true })
     }, 250)
@@ -83,6 +120,8 @@ export function GamesPage() {
 
   const pageCount = Math.max(1, Math.ceil(filteredGames.length / PAGE_SIZE))
   const safePage = Math.min(page, pageCount)
+  // 仅在未筛选的第一页突出最靠前的在赛或预告，仍占原来的一个分页位置。
+  const showFeature = safePage === 1 && !status && !searchParams.get('q')?.trim()
   const visibleGames = filteredGames.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
   useEffect(() => {
@@ -94,7 +133,7 @@ export function GamesPage() {
   }, [catalog.isLoading, catalog.error, page, pageCount, searchParams, setSearchParams])
 
   const setStatus = (nextStatus: GameListStatus | null) => {
-    const next = new URLSearchParams(searchParams)
+    const next = paramsWithQuery(searchParams, query)
     if (nextStatus) next.set('status', nextStatus)
     else next.delete('status')
     next.delete('page')
@@ -102,7 +141,7 @@ export function GamesPage() {
   }
 
   const setPage = (nextPage: number) => {
-    const next = new URLSearchParams(searchParams)
+    const next = paramsWithQuery(searchParams, query)
     if (nextPage <= 1) next.delete('page')
     else next.set('page', String(nextPage))
     setSearchParams(next)
@@ -114,7 +153,7 @@ export function GamesPage() {
 
   return (
     <PageShell>
-      <h1 className={styles.srOnly}>赛事中心</h1>
+      <h1 className={accessibility.srOnly}>赛事中心</h1>
 
       <FilterBar>
         <SearchInput
@@ -128,7 +167,8 @@ export function GamesPage() {
           {statusFilters.map((filter) => (
             <button
               aria-pressed={status === filter.value}
-              className={segmentedItemClassName}
+              className={`${segmentedItemClassName} ${styles.filter}`}
+              data-large-counts={counts.all > 99 || undefined}
               key={filter.label}
               onClick={() => setStatus(filter.value)}
               type="button"
@@ -146,32 +186,8 @@ export function GamesPage() {
         <DataState error={catalog.error} description="请稍后刷新重试。" title="赛事加载失败" />
       ) : visibleGames.length > 0 ? (
         <ul aria-label="赛事列表" className={styles.games}>
-          {visibleGames.map((game) => (
-            <li key={game.id}>
-              <Link className={styles.game} to={`/games/${game.id}`}>
-                <span className={styles.poster}>
-                  <GamePoster seed={game.id} src={game.poster} status={game.status} title={game.title} />
-                </span>
-                <div className={styles.copy}>
-                  <div className={styles.titleLine}>
-                    <h2 className={styles.title}>{game.title || `赛事 ${game.id}`}</h2>
-                    <StatusBadge tone={gameStatusTone(game.status)}>{gameStatusLabel(game.status)}</StatusBadge>
-                  </div>
-                  <span className={styles.summary}>{game.summary || '赛事介绍尚未填写。'}</span>
-                  <span className={styles.metaLine}>
-                    <span className={styles.meta}>
-                      <Users aria-hidden="true" size={15} />
-                      {participationLabel(game.limit)}
-                    </span>
-                    <span className={styles.meta}>
-                      <Clock3 aria-hidden="true" size={15} />
-                      {formatGameRange(game)}
-                    </span>
-                  </span>
-                </div>
-                <ChevronRight aria-hidden="true" className={styles.arrow} size={18} />
-              </Link>
-            </li>
+          {visibleGames.map((game, index) => (
+            <GameListing featured={showFeature && index === 0 && game.status !== 'ended'} game={game} key={game.id} />
           ))}
         </ul>
       ) : (

@@ -1,5 +1,5 @@
 import { Download, Paperclip } from 'lucide-react'
-import { MarkdownContent } from '../../shared/MarkdownContent'
+import { MarkdownContent, SectionHeader } from '../../shared'
 import styles from './GameReadme.module.css'
 
 export interface GameAttachmentLink {
@@ -52,9 +52,6 @@ export function extractGameAttachments(markdown: string): GameAttachmentLink[] {
   return links
 }
 
-/**
- * 比赛说明：一个文档框。有附件时，框顶是一条附件栏，列出可下载的文件；没有附件时不显示这条栏。
- */
 /** 说明正文若以一级或二级标题开头（如「## 赛事说明」），这一节本身就是说明，去掉这行标题再显示。 */
 export function withoutLeadingHeading(markdown: string) {
   return markdown.replace(/^\s*#{1,2}\s+[^\n]*\n*/, '')
@@ -65,9 +62,7 @@ export function GameReadme({ source }: { source: string }) {
   const body = withoutLeadingHeading(source) || source
   return (
     <section aria-labelledby="game-rules-title" className={styles.readme}>
-      <h2 className={styles.srOnly} id="game-rules-title">
-        比赛说明
-      </h2>
+      <SectionHeader title={<span id="game-rules-title">比赛说明</span>} />
 
       {attachments.length ? (
         <div aria-label="比赛附件" className={styles.attachments} role="group">

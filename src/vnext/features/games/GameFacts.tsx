@@ -1,23 +1,9 @@
-import { UserRound, Users } from 'lucide-react'
 import { ReactNode, useId } from 'react'
 import { DetailedGameInfoModel } from '@Api'
 import { StatusBadge } from '../../shared/Primitives'
 import { SpecItem, SpecStrip } from '../../shared/SpecStrip'
 import styles from './GameFacts.module.css'
-import { participationLabel } from './gameCatalog'
-
-/** 当年的比赛省去年份，放得进一栏不折行。 */
-function shortDate(value: number) {
-  const sameYear = new Date(value).getFullYear() === new Date().getFullYear()
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: sameYear ? undefined : 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(value)
-}
+import { formatGameTime, type GameListStatus, gameStatusLabel, gameStatusTone, participationLabel } from './gameCatalog'
 
 /** 剩余时间拆成「天、小时、分钟」；不满一天时省去天，始终写出分钟。 */
 export function durationParts(ms: number): Array<[number, string]> {
@@ -32,11 +18,14 @@ export function durationParts(ms: number): Array<[number, string]> {
   return parts
 }
 
-/** 数字用衬线大字，单位用小一号的字。 */
+/** 最后一小时保留秒级读数，避免开赛或交卷前只看到「剩余 0 分钟」。 */
 function Duration({ ms }: { ms: number }) {
+  const seconds = Math.ceil(ms / 1000)
+  const parts = durationParts(seconds * 1000)
+  if (seconds < 3600) parts.push([seconds % 60, '秒'])
   return (
     <>
-      {durationParts(ms).map(([value, unit]) => (
+      {parts.map(([value, unit]) => (
         <span className={styles.durationPart} key={unit}>
           {value}
           <small className={styles.unit}>{unit}</small>
@@ -46,84 +35,65 @@ function Duration({ ms }: { ms: number }) {
   )
 }
 
-/**
- * 比赛进程：一条圆头的粗进度条。已过去的部分是实心绿色，还没到的部分是斜线阴影，
- * 圆形旋钮标出此刻。未开始时整条是斜线阴影；结束后整条填成灰色，不再有旋钮。
- * 不设 viewBox，宽度与位置用百分比，圆角和旋钮不会被拉伸变形。
- */
-export function GameTimeline({ start, end, now }: { start?: number; end?: number; now: number }) {
+/** 时间轴与票根各司其职。赛程有缺失时只展示已知状态和倒计时。 */
+export function GameTimeline({
+  start,
+  end,
+  now,
+  state,
+}: {
+  start?: number
+  end?: number
+  now: number
+  state: GameListStatus
+}) {
   const hatchId = `timeline-hatch-${useId().replace(/:/g, '')}`
-  if (!start || !end || end <= start) return null
-  const total = end - start
-  const ratio = Math.min(1, Math.max(0, (now - start) / total))
-  const state = now < start ? 'upcoming' : now >= end ? 'ended' : 'ongoing'
-  const summary =
-    state === 'upcoming' ? (
-      <>
-        距开始 <Duration ms={start - now} />
-      </>
-    ) : state === 'ended' ? (
-      '已结束'
-    ) : (
-      <>
-        剩余 <Duration ms={end - now} />
-      </>
-    )
+  const target = state === 'upcoming' ? start : state === 'ongoing' ? end : undefined
+  const ratio = start && end && end > start ? Math.min(1, Math.max(0, (now - start) / (end - start))) : 0
 
   return (
     <section aria-label="比赛进程" className={styles.timeline} data-state={state}>
       <div className={styles.timelineHead}>
-        <span className={styles.label}>比赛进程</span>
-        <strong className={styles.summary}>{summary}</strong>
-      </div>
-      <svg aria-hidden="true" className={styles.timelineBar}>
-        <defs>
-          <pattern height="7" id={hatchId} patternTransform="rotate(45)" patternUnits="userSpaceOnUse" width="7">
-            <line className={styles.hatchLine} strokeWidth="2.2" x1="0" x2="0" y1="0" y2="7" />
-          </pattern>
-        </defs>
-        <rect className={styles.track} height="12" rx="6" width="100%" y="7" />
-        <rect fill={`url(#${hatchId})`} height="12" rx="6" width="100%" y="7" />
-        {ratio > 0 ? <rect className={styles.fill} height="12" rx="6" width={`${ratio * 100}%`} y="7" /> : null}
-        {state === 'ongoing' ? (
-          <g>
-            <circle className={styles.knob} cx={`${ratio * 100}%`} cy="13" r="9" strokeWidth="2" />
-            <circle className={styles.knobDot} cx={`${ratio * 100}%`} cy="13" r="3.5" />
-          </g>
-        ) : null}
-      </svg>
-      <div className={styles.timelineEnds}>
-        <span>
-          <time className={styles.date} dateTime={new Date(start).toISOString()}>
-            {shortDate(start)}
-          </time>{' '}
-          开始
-        </span>
-        <span>
-          <time className={styles.date} dateTime={new Date(end).toISOString()}>
-            {shortDate(end)}
-          </time>{' '}
-          结束
-        </span>
-      </div>
-    </section>
-  )
-}
-
-/** 赛制：每队人数上限画成同样数量的小人（至多 8 个），后面写参赛方式；团队赛不限人数时画一组人。 */
-function FormatFact({ limit }: { limit?: number }) {
-  const count = limit ? Math.min(limit, 8) : 0
-  return (
-    <>
-      <span aria-hidden="true" className={styles.people}>
-        {count ? (
-          Array.from({ length: count }, (_, index) => <UserRound key={index} size={15} strokeWidth={1.8} />)
-        ) : (
-          <Users size={16} strokeWidth={1.8} />
+        <StatusBadge tone={gameStatusTone(state)}>{gameStatusLabel(state)}</StatusBadge>
+        {target != null && target > now && (
+          <strong className={styles.summary} role="timer">
+            {state === 'upcoming' ? '距开始' : '剩余'}
+            <Duration ms={target - now} />
+          </strong>
         )}
-      </span>
-      {participationLabel(limit)}
-    </>
+      </div>
+      {start && end && end > start ? (
+        <>
+          <svg aria-hidden="true" className={styles.timelineBar}>
+            <defs>
+              <pattern height="7" id={hatchId} patternTransform="rotate(45)" patternUnits="userSpaceOnUse" width="7">
+                <line className={styles.hatchLine} strokeWidth="2.2" x1="0" x2="0" y1="0" y2="7" />
+              </pattern>
+            </defs>
+            <rect className={styles.track} height="7" width="100%" y="4" />
+            <rect fill={`url(#${hatchId})`} height="7" width="100%" y="4" />
+            {ratio > 0 && <rect className={styles.fill} height="7" width={`${ratio * 100}%`} y="4" />}
+            {state === 'ongoing' && (
+              <line className={styles.tick} x1={`${ratio * 100}%`} x2={`${ratio * 100}%`} y1="0" y2="15" />
+            )}
+          </svg>
+          <div className={styles.timelineEnds}>
+            <span>
+              <time className={styles.date} dateTime={new Date(start).toISOString()}>
+                {formatGameTime(start)}
+              </time>{' '}
+              开始
+            </span>
+            <span>
+              <time className={styles.date} dateTime={new Date(end).toISOString()}>
+                {formatGameTime(end)}
+              </time>{' '}
+              结束
+            </span>
+          </div>
+        </>
+      ) : null}
+    </section>
   )
 }
 
@@ -133,19 +103,9 @@ function FormatFact({ limit }: { limit?: number }) {
  */
 export function GameFacts({ game }: { game: DetailedGameInfoModel }) {
   const divisionNames = (game.divisions ?? []).map((division) => division.name).filter(Boolean) as string[]
-  const facts: Array<[string, ReactNode]> = [
-    ['赛制', <FormatFact key="format" limit={game.limit} />],
-    ['已报名', `${game.teamCount ?? 0} 支队伍`],
-  ]
-  if (divisionNames.length)
-    facts.push([
-      '赛区',
-      <span className={styles.chips} key="divisions">
-        {divisionNames.map((name) => (
-          <StatusBadge key={name}>{name}</StatusBadge>
-        ))}
-      </span>,
-    ])
+  const facts: Array<[string, ReactNode]> = [['赛制', participationLabel(game.limit)]]
+  if (game.teamCount != null) facts.push(['已报名', `${game.teamCount} 支队伍`])
+  if (divisionNames.length) facts.push(['赛区', divisionNames.join('、')])
   if (game.inviteCodeRequired) facts.push(['邀请码', '报名时需要'])
   if (game.writeupRequired) facts.push(['Writeup', '赛后需要提交'])
   if (game.practiceMode) facts.push(['赛后练习', '结束后开放'])

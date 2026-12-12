@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnswerResult, type ChallengeDetailModel, ChallengeType, SubmissionType } from '@Api'
 import { DataState, PageShell } from '../../../shared'
+import accessibility from '../../../shared/Accessibility.module.css'
 import { safeResourceHref } from '../../../shared/urls'
 import { FlagSubmission } from '../../challenge-runtime/FlagSubmission'
 import { InstanceControl } from '../../challenge-runtime/InstanceControl'
@@ -9,6 +10,7 @@ import { useGameWorkspace } from '../workspace/GameWorkspaceShell'
 import { ChallengeCatalog, type ChallengeGroup } from './ChallengeCatalog'
 import { ChallengeDesk, ChallengeReceipt } from './ChallengeDesk'
 import { ChallengeDossier } from './ChallengeDossier'
+import styles from './ChallengesPage.module.css'
 import { useDossierLocation } from './useDossierLocation'
 import { flagStepKey } from './useFlagSubmission'
 import { useGameInstance } from './useGameInstance'
@@ -207,7 +209,8 @@ export function ChallengesPage() {
   }
 
   return (
-    <PageShell gap="none">
+    <PageShell className={styles.page} gap="none">
+      <h1 className={accessibility.srOnly}>CTF 题目</h1>
       <div ref={location.board}>
         <ChallengeCatalog
           groups={groups}

@@ -5,10 +5,6 @@
   --dialog-heading-padding: var(--yn-space-5) var(--dossier-inset);
   --dialog-heading-align: center;
   --dialog-heading-flex: 1 1 auto;
-  --dialog-heading-border: 1px solid var(--yn-color-border-strong);
-  --dialog-heading-background:
-    linear-gradient(to top, transparent 3px, var(--yn-color-text-secondary) 3px 5px, transparent 5px),
-    var(--yn-color-surface-muted);
   --dialog-body-padding: 0;
   max-width: var(--dialog-width);
 }
@@ -21,7 +17,7 @@
   min-width: 0;
   max-height: 22dvh;
   overflow: auto;
-  font: 400 clamp(23px, 2.5vw, 32px) / 1.25 var(--yn-font-serif);
+  font: 650 clamp(19px, 2vw, 26px) / 1.3 var(--yn-font-sans);
   overflow-wrap: anywhere;
 }
 .marks {
@@ -36,10 +32,8 @@
   min-width: 3.2ch;
   padding: 4px 8px;
   place-items: center;
-  border: 1px dashed var(--yn-color-border-strong);
-  outline: 1px solid var(--yn-color-border);
-  outline-offset: -4px;
-  background: var(--yn-color-surface);
+  border-radius: var(--yn-radius-sm);
+  background: var(--yn-color-surface-muted);
   color: var(--yn-color-text);
   font: 600 clamp(18px, 2vw, 25px) / 1.34 var(--yn-font-mono);
   font-variant-numeric: tabular-nums;
@@ -49,5 +43,5 @@
   .dialog { --dialog-heading-padding: 18px 12px; }
   .heading { gap: 8px; }
   .marks:has(.seal) { padding-block-end: 12px; }
-  .seal { position: absolute; bottom: -12px; right: -7px; width: 32px; height: 32px; }
+  .seal { position: absolute; bottom: -8px; right: -7px; width: 32px; height: 32px; }
 }

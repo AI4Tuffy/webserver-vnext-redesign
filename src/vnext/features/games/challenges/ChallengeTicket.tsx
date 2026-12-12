@@ -50,7 +50,7 @@ export function ChallengeTicket({
       type="button"
     >
       <span className={styles.mast}>
-        <LineStamp category={category} />
+        <LineStamp category={category} size="sm" />
         <span className={styles.subject}>{label}</span>
         {solved && <FieldMark kind="decoded" size={57} className={styles.impression} />}
         <span className={styles.score}>{item.score}</span>

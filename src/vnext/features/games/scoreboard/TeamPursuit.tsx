@@ -16,13 +16,13 @@ export function TeamPursuit({ mine, ranked }: { mine: ScoreboardItem; ranked: Sc
   const relation = mine.rank !== 1 ? '追赶' : rival?.rank === 1 ? '并列' : '领先'
   const signed = gap > 0 ? `+${gap}` : String(gap)
   return (
-    <section aria-label="本队追分战报" className={styles.band} data-yn-band="">
+    <section aria-label="本队追分战报" className={styles.band} data-yn-band="" data-team-pursuit="">
       <div className={styles.team}>
-        <span className={styles.rank} aria-label={`本队名次 ${rank}`}>
+        <span key={rank} className={styles.rank} aria-label={`本队名次 ${rank}`}>
           {rank}
         </span>
         <h2 className={styles.name}>{mine.name}</h2>
-        <span className={styles.points}>
+        <span key={mine.score} className={styles.points}>
           {mine.score}
           <span className={styles.unit}>分</span>
         </span>
@@ -33,7 +33,7 @@ export function TeamPursuit({ mine, ranked }: { mine: ScoreboardItem; ranked: Sc
             <span className={styles.rival}>
               {relation} <b>{rival.name}</b>
             </span>
-            <strong className={styles.gap} aria-label={`分差 ${signed}`}>
+            <strong key={signed} className={styles.gap} aria-label={`分差 ${signed}`}>
               {signed}
             </strong>
           </div>

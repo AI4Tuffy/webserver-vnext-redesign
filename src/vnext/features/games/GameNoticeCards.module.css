@@ -1,6 +1,5 @@
 .cards {
   display: grid;
-  gap: var(--yn-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -8,8 +7,7 @@
 
 .card,
 .placeholder {
-  height: 76px;
-  border-radius: 12px;
+  height: 92px;
 }
 
 .card {
@@ -18,8 +16,10 @@
   min-width: 0;
   overflow: hidden;
   padding: 0;
-  border: 1px solid var(--yn-color-border);
-  background: var(--yn-color-surface);
+  align-items: center;
+  border: 0;
+  border-top: 1px solid var(--yn-color-border);
+  background: transparent;
   color: var(--yn-color-text);
   cursor: pointer;
   text-align: start;
@@ -36,10 +36,10 @@
 }
 
 .tile {
-  align-self: stretch;
-  height: 100%;
+  height: 52px;
+  border-radius: var(--yn-radius-sm);
   overflow: hidden;
-  flex: 0 0 64px;
+  flex: 0 0 52px;
 }
 
 .copy {
@@ -48,13 +48,13 @@
   flex-direction: column;
   justify-content: center;
   gap: var(--yn-space-1);
-  padding: 6px var(--yn-space-3);
+  padding-inline-start: var(--yn-space-3);
 }
 
 .title {
   display: -webkit-box;
   overflow: hidden;
-  font-family: var(--yn-font-serif);
+  font-weight: 600;
   font-size: 15px;
   line-height: 1.4;
   overflow-wrap: anywhere;

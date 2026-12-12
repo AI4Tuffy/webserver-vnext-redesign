@@ -53,6 +53,7 @@ export function StandingsMatrix({
     {
       id: 'team',
       header: '战队',
+      sticky: true,
       render: (team) => (
         <div
           className={styles.team}
@@ -125,7 +126,7 @@ export function StandingsMatrix({
       columns={columns}
       rows={items}
       rowKey={(team) => team.id}
-      rowClassName={(team) => (team.id === myTeamId ? styles.mine : undefined)}
+      rowClassName={(team) => (team.id === myTeamId ? styles.mine : styles.row)}
     />
   )
 }

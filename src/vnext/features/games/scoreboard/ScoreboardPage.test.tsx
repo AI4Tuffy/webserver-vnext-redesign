@@ -121,12 +121,14 @@ describe('赛中战报', () => {
     expect(band).toHaveAttribute('data-yn-band')
     expect(band).toHaveTextContent('#02墨线工作台105分追赶 纸面研究社-45')
     expect(screen.getAllByRole('table')).toHaveLength(1)
+    expect(screen.getByRole('columnheader', { name: '战队' })).toHaveAttribute('data-sticky')
     const row = screen.getByRole('row', { name: /墨线工作台/ })
     expect(within(row).getByRole('img', { name: /第一枚书签 · 二血/ })).toHaveAttribute(
       'title',
       expect.stringContaining('06')
     )
     expect(within(row).getByRole('img', { name: /双页笔记 · 已解 1\/2 个分项/ })).toBeVisible()
+    expect(within(row).getAllByRole('cell')[1]).toHaveAttribute('data-sticky')
     expect(within(row).getAllByRole('cell')[3]).toHaveTextContent('1')
     const slider = screen.getByRole('slider', { name: '查看各时点队伍得分' })
     fireEvent.keyDown(slider, { key: 'Home' })
@@ -135,6 +137,32 @@ describe('赛中战报', () => {
     expect(slider).toHaveAttribute('aria-valuetext', expect.stringContaining('墨线工作台 0 分'))
     fireEvent.keyDown(slider, { key: 'End' })
     expect(slider).toHaveAttribute('aria-valuetext', expect.stringContaining('墨线工作台 105 分'))
+  })
+
+  it('按实际变动更新分数与排名，常规刷新不重播入场动画', () => {
+    const { rerender } = show()
+    const podium = within(screen.getByRole('region', { name: '三甲揭榜台' }))
+    const band = within(screen.getByRole('region', { name: '本队追分战报' }))
+    const points = podium.getByLabelText('总分 105')
+    const rank = band.getByLabelText('本队名次 #02')
+    const refresh = (items: ScoreboardItem[]) =>
+      rerender(
+        <MemoryRouter>
+          <ScoreboardReport board={{ ...board, items }} start={start} myTeamId={own.id} ongoing />
+        </MemoryRouter>
+      )
+    refresh([{ ...own }, leaders])
+    expect(podium.getByLabelText('总分 105')).toBe(points)
+    expect(band.getByLabelText('本队名次 #02')).toBe(rank)
+    refresh([{ ...own, score: 110 }, leaders])
+    expect(podium.getByLabelText('总分 110')).not.toBe(points)
+    expect(band.getByLabelText('本队名次 #02')).toBe(rank)
+    refresh([
+      { ...own, score: 155, rank: 1 },
+      { ...leaders, rank: 2 },
+    ])
+    expect(band.getByLabelText('本队名次 #01')).not.toBe(rank)
+    expect(band.getByLabelText('分差 +5')).toBeVisible()
   })
 
   it('keeps overall standings in the report while filtering the table by team and division', () => {

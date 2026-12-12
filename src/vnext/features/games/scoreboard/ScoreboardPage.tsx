@@ -9,8 +9,8 @@ import {
   SearchInput,
   SegmentedControl,
   segmentedItemClassName,
-  SurfaceCard,
 } from '../../../shared'
+import accessibility from '../../../shared/Accessibility.module.css'
 import { useGameScoreboard } from '../gamePlayerApi'
 import { useGameWorkspace } from '../workspace/GameWorkspaceShell'
 import { PodiumShowcase } from './PodiumShowcase'
@@ -30,7 +30,7 @@ export function ScoreboardPage() {
 
   return (
     <PageShell className={styles.page}>
-      <h1 className={styles.srOnly}>积分榜</h1>
+      <h1 className={accessibility.srOnly}>积分榜</h1>
       {error ? (
         <DataState description="积分榜尚未生成或当前账户无权查看。" title="积分榜加载失败" />
       ) : !board ? (
@@ -103,7 +103,7 @@ export function ScoreboardReport({
         ongoing={ongoing}
         lastUpdate={board.updateTimeUtc}
       />
-      <SurfaceCard aria-label="积分排名" className={styles.matrix}>
+      <section aria-label="积分排名" className={styles.matrix}>
         <FilterBar>
           <div className={styles.matrixHeading}>
             <h2 className={styles.title}>积分排名</h2>
@@ -158,7 +158,7 @@ export function ScoreboardReport({
             description={ranked.length ? '调整战队关键词或赛区后重试。' : '队伍成绩公布后会在这里显示。'}
           />
         )}
-      </SurfaceCard>
+      </section>
     </>
   )
 }

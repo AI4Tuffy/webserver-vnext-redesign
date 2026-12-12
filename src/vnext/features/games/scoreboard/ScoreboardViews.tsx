@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { SurfaceCard } from '../../../shared'
+import { SectionHeader } from '../../../shared'
 import styles from './ScoreboardViews.module.css'
 import { formatStamp, scoreAt, type ScoreSeries } from './scoreboardData'
 
@@ -85,7 +85,7 @@ function TrendPlot({ series, myTeamId, start }: { series: ScoreSeries[]; myTeamI
   const y = (score: number) => bottom - ((score - ticks[0]) / (ticks[ticks.length - 1] - ticks[0])) * (bottom - top)
   const selectedIndex = Math.min(cursor ?? times.length - 1, times.length - 1)
   const at = times[selectedIndex]
-  const axisCount = width < 520 ? 3 : 5
+  const axisCount = width < 330 ? 2 : width < 520 ? 3 : 5
   const getColor = (line: ScoreSeries, i: number) => (line.team.id === myTeamId ? 'mine' : String(i))
   const lines = series.map((line, i) => ({ ...line, tone: getColor(line, i) }))
   const focusTime = (event: PointerEvent<HTMLDivElement>) => {
@@ -229,19 +229,21 @@ export function ScoreTrends({
   lastUpdate: number
 }) {
   return (
-    <SurfaceCard aria-label="前十强得分趋势" className={styles.card}>
-      <div className={styles.chartHead}>
-        <h2 className={styles.title}>得分走势</h2>
-        {ongoing && (
-          <span
-            className={styles.live}
-            role="img"
-            aria-label="计分进行中"
-            title={lastUpdate > 0 ? '最近更新 ' + formatStamp(lastUpdate) : '计分进行中'}
-          />
-        )}
-      </div>
+    <section aria-label="前十强得分趋势" className={styles.report}>
+      <SectionHeader
+        title="得分走势"
+        actions={
+          ongoing || lastUpdate > 0 ? (
+            <span className={styles.update}>
+              {ongoing && <span className={styles.live}>计分中</span>}
+              {lastUpdate > 0 && (
+                <time dateTime={new Date(lastUpdate).toISOString()}>{formatStamp(lastUpdate)} 更新</time>
+              )}
+            </span>
+          ) : null
+        }
+      />
       <TrendPlot series={series} myTeamId={myTeamId} start={start} />
-    </SurfaceCard>
+    </section>
   )
 }
