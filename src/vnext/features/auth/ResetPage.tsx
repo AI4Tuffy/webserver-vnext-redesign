@@ -84,7 +84,7 @@ export function ResetPage() {
           required
           value={confirmation}
         />
-        <ActionButton icon={<KeyRound aria-hidden="true" size={17} />} loading={action.pending} shape="pill" tone="primary" type="submit">
+        <ActionButton icon={<KeyRound aria-hidden="true" size={17} />} loading={action.pending} tone="primary" type="submit">
           更新密码
         </ActionButton>
       </AuthForm>

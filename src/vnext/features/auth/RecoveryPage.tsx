@@ -70,7 +70,7 @@ export function RecoveryPage() {
               value={email}
             />
             <CaptchaField action="recovery" disabled={action.pending} ref={captchaRef} />
-            <ActionButton icon={<Mail aria-hidden="true" size={17} />} loading={action.pending} shape="pill" tone="primary" type="submit">
+            <ActionButton icon={<Mail aria-hidden="true" size={17} />} loading={action.pending} tone="primary" type="submit">
               发送重置邮件
             </ActionButton>
           </AuthForm>

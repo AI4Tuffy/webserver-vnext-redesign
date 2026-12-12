@@ -124,7 +124,7 @@ export function RegisterPage() {
           value={confirmation}
         />
         <CaptchaField action="register" disabled={action.pending} ref={captchaRef} />
-        <ActionButton icon={<UserPlus aria-hidden="true" size={17} />} loading={action.pending} shape="pill" tone="primary" type="submit">
+        <ActionButton icon={<UserPlus aria-hidden="true" size={17} />} loading={action.pending} tone="primary" type="submit">
           创建账户
         </ActionButton>
       </AuthForm>

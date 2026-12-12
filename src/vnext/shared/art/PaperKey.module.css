@@ -1,0 +1,19 @@
+.print { display: block; width: 100%; height: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .key {
+    transform-origin: 185px 172px;
+    animation: align 1060ms var(--yn-ease-emphasized) 260ms backwards;
+  }
+  .roll { animation: feed 820ms var(--yn-ease-emphasized) backwards; }
+  .pixels { animation: register 600ms steps(3) 360ms backwards; }
+  .digits { animation: read 600ms steps(5) 750ms backwards; }
+}
+
+@keyframes align {
+  from { transform: rotate(-14deg); }
+  68% { transform: rotate(1deg); }
+}
+@keyframes feed { from { transform: translate(21px,-29px); } }
+@keyframes register { from { transform: translate(-32px,-32px); opacity: 0; } }
+@keyframes read { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

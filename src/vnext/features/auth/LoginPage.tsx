@@ -1,4 +1,4 @@
-import { ExternalLink, KeyRound } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useConfig } from '@Hooks/useConfig'
@@ -91,7 +91,7 @@ export function LoginPage() {
             disabled={action.pending}
             label="用户名或邮箱"
             onValueChange={setUserName}
-            placeholder="ctfer"
+            placeholder="输入用户名或邮箱"
             required
             value={userName}
           />
@@ -108,7 +108,7 @@ export function LoginPage() {
           {capabilities.passwordRecoveryAvailable ? (
             <AuthTextLink to="/account/recovery">忘记密码</AuthTextLink>
           ) : null}
-          <ActionButton icon={<KeyRound aria-hidden="true" size={17} />} loading={action.pending} shape="pill" tone="primary" type="submit">
+          <ActionButton loading={action.pending} tone="primary" type="submit">
             登录
           </ActionButton>
         </AuthForm>
@@ -117,7 +117,7 @@ export function LoginPage() {
       {portalEntry ? (
         <>
           {capabilities.allowPasswordLogin ? <AuthDivider>统一身份</AuthDivider> : null}
-          <ActionButton icon={<ExternalLink aria-hidden="true" size={17} />} onClick={() => window.location.assign(portalEntry)} shape="pill" type="button">
+          <ActionButton icon={<ExternalLink aria-hidden="true" size={17} />} onClick={() => window.location.assign(portalEntry)} type="button">
             统一身份认证
           </ActionButton>
         </>

@@ -63,7 +63,7 @@ export function VerifyPage({ mode = 'account' }: { mode?: 'account' | 'email-cha
     >
       {action.error ? <AuthMessage>{action.error}</AuthMessage> : null}
       <AuthForm onSubmit={submit}>
-        <ActionButton icon={<BadgeCheck aria-hidden="true" size={17} />} loading={action.pending} shape="pill" tone="primary" type="submit">
+        <ActionButton icon={<BadgeCheck aria-hidden="true" size={17} />} loading={action.pending} tone="primary" type="submit">
           {mode === 'account' ? '验证并登录' : '确认邮箱变更'}
         </ActionButton>
       </AuthForm>

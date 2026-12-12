@@ -40,9 +40,9 @@ export function PendingPage() {
       description={copy.description}
       title={copy.title}
     >
-      <ActionLink replace shape="pill" to={loginUrl} tone="primary">重新登录检查</ActionLink>
+      <ActionLink replace to={loginUrl} tone="primary">重新登录检查</ActionLink>
       {account.isAuthenticated ? (
-        <ActionButton icon={<LogOut aria-hidden="true" size={17} />} onClick={() => void logout({ redirectTo: '/account/login' })} shape="pill" type="button">
+        <ActionButton icon={<LogOut aria-hidden="true" size={17} />} onClick={() => void logout({ redirectTo: '/account/login' })} type="button">
           退出当前账户
         </ActionButton>
       ) : null}
