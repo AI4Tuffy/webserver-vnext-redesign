@@ -65,7 +65,7 @@ export function useUserProfileController() {
   )
   const privateOverviewRequest = useSWR(
     resolvedUserId && account.user?.userId === resolvedUserId && activitySection.enabled
-      ? 'vnext:user-private-overview'
+      ? ['vnext:user-private-overview', resolvedUserId]
       : null,
     () => userProfileApi.privateOverview(),
     requestOptions

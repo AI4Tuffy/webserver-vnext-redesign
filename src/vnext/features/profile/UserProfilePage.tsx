@@ -37,17 +37,20 @@ export function UserProfilePage() {
 
   return (
     <PageShell>
-      <ProfileIdentity isOwnProfile={controller.isOwnProfile} profile={controller.profile} />
       <SplitWorkspace
-        asideWidth="narrow"
+        asidePosition="left"
+        stickyAside={false}
         aside={
-          <ProfileFacts
-            isOwnProfile={controller.isOwnProfile}
-            metrics={controller.overview?.metrics}
-            overviewFailed={Boolean(controller.overviewError)}
-            privateOverview={controller.privateOverview}
-            profile={controller.profile}
-          />
+          <>
+            <ProfileIdentity isOwnProfile={controller.isOwnProfile} profile={controller.profile} />
+            <ProfileFacts
+              isOwnProfile={controller.isOwnProfile}
+              metrics={controller.overview?.metrics}
+              overviewFailed={Boolean(controller.overviewError)}
+              privateOverview={controller.privateOverview}
+              profile={controller.profile}
+            />
+          </>
         }
       >
         <div className={styles.profileMain}>

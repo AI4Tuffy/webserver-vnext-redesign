@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { type PointerEvent, useMemo, useState } from 'react'
 import styles from './GrowthPlot.module.css'
 import { buildTrendGeometry, type TrendSample } from './chartGeometry'
 
@@ -36,6 +36,12 @@ export function GrowthPlot({
       })
       .join(' ')
   }, [geometry, timeline])
+  function inspect(event: PointerEvent<SVGSVGElement>) {
+    const { left, width } = event.currentTarget.getBoundingClientRect()
+    if (width <= 0) return
+    const ratio = Math.max(0, Math.min(1, (event.clientX - left) / width))
+    setCursor(Math.round(ratio * last))
+  }
   if (!active) return null
   const reading = dateFormat.format(day(active.point.date))
   return (
@@ -43,36 +49,43 @@ export function GrowthPlot({
       <div className={styles.plot}>
         <svg
           aria-label={`${metric}趋势，当前 ${reading} 共 ${active.point.cumulativeSolved} 题`}
-          aria-keyshortcuts="ArrowLeft ArrowRight"
+          aria-keyshortcuts="ArrowLeft ArrowRight Home End PageUp PageDown"
           className={styles.trendChart}
           role="img"
           tabIndex={0}
           viewBox="0 0 720 220"
-          onPointerMove={(event) => {
-            const box = event.currentTarget.getBoundingClientRect()
-            const ratio = Math.max(0, Math.min(1, (event.clientX - box.left) / box.width))
-            setCursor(Math.round(ratio * last))
+          onPointerDown={inspect}
+          onPointerMove={inspect}
+          onPointerLeave={(event) => {
+            if (event.pointerType === 'mouse' && !event.currentTarget.matches(':focus-visible')) setCursor(null)
           }}
           onKeyDown={(event) => {
-            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+            if (event.altKey || event.ctrlKey || event.metaKey) return
+            const targets: Record<string, number> = {
+              ArrowLeft: index - 1, ArrowRight: index + 1, PageUp: index - 7, PageDown: index + 7, Home: 0, End: last,
+            }
+            const target = targets[event.key]
+            if (!Number.isFinite(target)) return
             event.preventDefault()
-            setCursor(Math.max(0, Math.min(last, index + (event.key === 'ArrowLeft' ? -1 : 1))))
+            setCursor(Math.max(0, Math.min(last, target)))
           }}
         >
           {[50, 100, 150, 196].map((y) => (
             <line className={styles.trendGrid} key={y} x1="0" x2="720" y1={y} y2={y} />
           ))}
-          {timeline ? (
-            <>
-              <path className={styles.trendArea} d={curve + ' L ' + geometry.points[last].x + ' 196 L 0 196 Z'} />
-              <path className={styles.trendLine} d={curve} />
-            </>
-          ) : (
-            <>
-              <polygon className={styles.trendArea} points={geometry.area} />
-              <polyline className={styles.trendLine} points={geometry.line} />
-            </>
-          )}
+          <g className={styles.track}>
+            {timeline ? (
+              <>
+                <path className={styles.trendArea} d={curve + ' L ' + geometry.points[last].x + ' 196 L 0 196 Z'} />
+                <path className={styles.trendLine} d={curve} />
+              </>
+            ) : (
+              <>
+                <polygon className={styles.trendArea} points={geometry.area} />
+                <polyline className={styles.trendLine} points={geometry.line} />
+              </>
+            )}
+          </g>
           <line className={styles.trendCursor} x1={active.x} x2={active.x} y1="16" y2="196" />
           <circle className={styles.trendDot} cx={active.x} cy={active.y} r="5" />
         </svg>

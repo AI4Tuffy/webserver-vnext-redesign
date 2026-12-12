@@ -1,7 +1,8 @@
 import { BookOpenCheck, Flag, GraduationCap, Network, ShieldCheck, Trophy } from 'lucide-react'
 import { ComponentType } from 'react'
-import { HairlineItem, HairlineList, SectionHeader, SurfaceCard } from '../../shared'
+import { HairlineItem, HairlineList, SectionHeader } from '../../shared'
 import { ActionButton } from '../../shared/Interaction'
+import { safeReturnUrl } from '../../shared/urls'
 import layout from './UserProfilePage.module.css'
 import type { UserProfileHistoryItem } from './api/userProfileApi'
 
@@ -41,7 +42,7 @@ export function ProfileHistory({
   onLoadMore: () => void
 }) {
   return (
-    <SurfaceCard>
+    <section className={layout.subsection}>
       <SectionHeader title="近期经历" />
       {loading ? (
         <p className={layout.panelStatus} role="status">正在读取经历记录...</p>
@@ -60,7 +61,7 @@ export function ProfileHistory({
                 }
                 summary={item.summary}
                 title={item.title}
-                to={item.route || undefined}
+                to={safeReturnUrl(item.route, '') || undefined}
               />
             )
           })}
@@ -75,6 +76,6 @@ export function ProfileHistory({
           </ActionButton>
         </p>
       ) : null}
-    </SurfaceCard>
+    </section>
   )
 }

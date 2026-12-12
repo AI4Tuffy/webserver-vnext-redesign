@@ -30,11 +30,12 @@
 }
 
 .radarValue {
-  fill: color-mix(in srgb, var(--yn-color-text) 12%, transparent);
-  stroke: var(--yn-color-text);
+  fill: color-mix(in srgb, var(--yn-art-map-blue) 17%, transparent);
+  stroke: var(--yn-art-map-blue);
   stroke-linejoin: round;
   stroke-width: 2;
-  transform-box: view-box;
+}
+.radarValue, .points {
   transform-origin: 50% 50%;
   animation: radar-enter 520ms var(--yn-ease-standard) both;
 }
@@ -47,7 +48,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .radarValue {
+  .radarValue, .points {
     animation: none;
   }
 }
@@ -57,3 +58,11 @@
   outline: 2px solid var(--yn-color-focus);
   outline-offset: 2px;
 }
+
+.point { fill: var(--yn-art-map-blue); stroke: var(--yn-color-canvas); stroke-width: 1.12; }
+.point[data-active] { fill: var(--yn-color-signal); }
+@media (prefers-reduced-motion: no-preference) {
+  .point { transition: r 160ms var(--yn-ease-standard), fill 160ms; }
+}
+
+.radar[tabindex] { cursor: crosshair; }

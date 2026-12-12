@@ -23,12 +23,12 @@
 }
 
 .trendArea {
-  fill: color-mix(in srgb, var(--yn-color-signal) 9%, transparent);
+  fill: color-mix(in srgb, var(--yn-art-map-blue) 10%, transparent);
 }
 
 .trendLine {
   fill: none;
-  stroke: var(--yn-color-text);
+  stroke: var(--yn-art-map-blue);
   stroke-linejoin: round;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
@@ -108,3 +108,12 @@
   font-family: var(--yn-font-mono);
   font-size: var(--yn-font-xs);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .track { animation: plot 840ms var(--yn-ease-standard) backwards; }
+  .trendDot, .trendCursor { animation: point 240ms ease 660ms backwards; }
+}
+@keyframes plot { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes point { from { opacity: 0; } }
+
+.trendChart { cursor: crosshair; }
