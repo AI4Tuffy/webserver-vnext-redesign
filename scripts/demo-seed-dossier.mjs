@@ -73,7 +73,7 @@ export function memberOverview(solvedByDimension, cadenceOffset, now) {
   }
 }
 
-function exhibition(team, rival, gameId, now) {
+export function exhibition(team, rival, gameId, now) {
   const end = Math.floor(now / day) * day - 12 * day,
     start = end - 8 * 3600000
   const divisions = ['公开组', '校园组', '研习组'].map((name, i) => ({
