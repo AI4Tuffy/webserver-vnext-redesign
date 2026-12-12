@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DataState } from './Primitives'
+import { useScrollTabStop } from './useScrollTabStop'
 import styles from './DataView.module.css'
 
 export type ColumnWidth = 'compact' | 'medium' | 'wide'
@@ -134,6 +135,7 @@ export function DataTable<T>({
   density?: 'compact' | 'comfortable'
   dimSiblings?: boolean
 }) {
+  const scroll = useScrollTabStop('horizontal', !onRowClick && !onRowHover)
   if (!rows.length) return <DataState description={emptyDescription} title={emptyTitle} />
 
   const activate = (row: T, event: MouseEvent<HTMLTableRowElement>) => {
@@ -148,7 +150,12 @@ export function DataTable<T>({
   }
 
   return (
-    <div className={styles.tableFrame}>
+    <div
+      {...scroll}
+      aria-label={scroll.tabIndex === 0 ? `${caption}，可横向滚动` : undefined}
+      className={styles.tableFrame}
+      role={scroll.tabIndex === 0 ? 'region' : undefined}
+    >
       <table
         className={styles.dataTable}
         data-density={density}

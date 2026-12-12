@@ -34,16 +34,24 @@
 }
 
 .previewColumn {
+  --preview-top: calc(var(--yn-context-height) + var(--yn-space-5));
+  --preview-bottom: 92px;
   position: sticky;
-  top: calc(var(--yn-context-height) + var(--yn-space-5));
+  top: var(--preview-top);
   min-width: 0;
-  max-height: calc(100vh - var(--yn-context-height) - 112px);
+  max-height: calc(100vh - var(--preview-top) - var(--preview-bottom));
+  scroll-margin-block: var(--preview-top) var(--preview-bottom);
   padding: var(--yn-space-5);
   overflow: auto;
   border: 1px solid var(--yn-color-border);
   border-radius: var(--yn-radius-md);
   background: var(--yn-color-surface);
   overscroll-behavior: contain;
+}
+
+.previewColumn:focus-visible {
+  outline: 2px solid var(--yn-color-focus);
+  outline-offset: 2px;
 }
 
 .deleteRow {
@@ -71,6 +79,7 @@
   .previewColumn {
     position: static;
     max-height: none;
+    scroll-margin-block: 0;
     overflow: visible;
   }
 }

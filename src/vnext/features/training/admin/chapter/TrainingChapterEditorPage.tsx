@@ -8,6 +8,7 @@ import { EditorActionBar, EditorSection } from '../../../../shared/Layout'
 import { MarkdownContent } from '../../../../shared/MarkdownContent'
 import { SectionHeader, DataState, StatusPill } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
+import { useScrollTabStop } from '../../../../shared/useScrollTabStop'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { TrainingEditorShell } from '../TrainingEditorShell'
 import {
@@ -39,6 +40,7 @@ const emptyDraft = (): TrainingCourseChapterEditModel => ({
 
 export function TrainingChapterEditorPage() {
   const { courseId, chapterId } = useParams()
+  const preview = useScrollTabStop('vertical')
   const navigate = useNavigate()
   const courseNumber = Number(courseId)
   const chapterNumber = Number(chapterId)
@@ -343,7 +345,7 @@ export function TrainingChapterEditorPage() {
             </EditorSection>
           </div>
 
-          <aside className={styles.previewColumn}>
+          <aside {...preview} aria-label="章节预览" className={styles.previewColumn}>
             <SectionHeader title={draft.title || '未命名章节'} description={draft.summary} />
             <MarkdownContent source={draft.content || '暂无章节内容。'} />
           </aside>

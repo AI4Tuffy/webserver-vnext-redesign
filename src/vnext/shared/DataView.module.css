@@ -106,6 +106,8 @@
   border-bottom: 1px solid var(--yn-color-border);
 }
 
+.tableFrame:focus-visible { outline: 2px solid var(--yn-color-focus); outline-offset: 2px; }
+
 .dataTable {
   width: 100%;
   border-collapse: collapse;
