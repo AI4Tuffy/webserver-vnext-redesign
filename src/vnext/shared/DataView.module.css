@@ -113,12 +113,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tableCaption {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.tableCaption { composes: srOnly from './Accessibility.module.css'; }
+
+.tableHeadCell[data-sticky],
+.tableCell[data-sticky] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--yn-sticky-cell-bg, var(--yn-color-canvas));
 }
 
 .tableHeadCell {

@@ -164,7 +164,7 @@ describe('unified shared UI kit', () => {
       <>
         <DataTable
           caption="节点表"
-          columns={[{ id: 'name', header: '名称', render: (row: { id: number; name: string }) => row.name }]}
+          columns={[{ id: 'name', header: '名称', sticky: true, render: (row: { id: number; name: string }) => row.name }]}
           rowClassName={(row) => row.id === 1 ? 'current-node' : undefined}
           rowKey={(row) => row.id}
           rows={[{ id: 1, name: 'node-alpha' }, { id: 2, name: 'node-beta' }]}
@@ -173,6 +173,8 @@ describe('unified shared UI kit', () => {
       </>
     )
 
+    expect(screen.getByRole('columnheader', { name: '名称' })).toHaveAttribute('data-sticky', 'true')
+    expect(screen.getByRole('cell', { name: 'node-alpha' })).toHaveAttribute('data-sticky', 'true')
     expect(screen.getByRole('row', { name: 'node-alpha' })).toHaveClass('current-node')
     expect(screen.getByRole('row', { name: 'node-beta' })).not.toHaveClass('current-node')
     expect(screen.getByRole('img', { name: '训练配图' })).toHaveAttribute('src', '/cover.webp')

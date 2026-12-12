@@ -14,6 +14,8 @@ export interface DataColumn<T> {
   render: (row: T) => ReactNode
   width?: ColumnWidth
   visibility?: ColumnVisibility
+  /** 横向滚动时固定一列行标识，同表只指定一列。 */
+  sticky?: boolean
   align?: 'left' | 'right'
 }
 
@@ -159,6 +161,7 @@ export function DataTable<T>({
               <th
                 className={styles.tableHeadCell}
                 data-align={column.align}
+                data-sticky={column.sticky || undefined}
                 data-visibility={column.visibility ?? 'always'}
                 data-width={column.width ?? 'medium'}
                 key={column.id}
@@ -187,6 +190,7 @@ export function DataTable<T>({
                 <td
                   className={styles.tableCell}
                   data-align={column.align}
+                  data-sticky={column.sticky || undefined}
                   data-visibility={column.visibility ?? 'always'}
                   data-width={column.width ?? 'medium'}
                   key={column.id}

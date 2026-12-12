@@ -41,13 +41,14 @@
 }
 
 .primaryNav[data-orientation='horizontal'] {
-  --segment-height: 34px;
-  --segment-gap: 5px;
-  --segment-padding: clamp(13px, 1.15vw, 18px);
+  --segment-height: 36px;
+  --segment-gap: 2px;
+  --segment-padding: clamp(14px, 1.45vw, 23px);
   --segment-selection-fill: var(--yn-color-surface-stone);
-  --segment-selection-border: transparent;
+  --segment-selection-border: color-mix(in srgb, var(--yn-color-text) 12%, transparent);
   --segment-radius: var(--yn-radius-pill);
-  --segment-item-bg: color-mix(in srgb, var(--yn-color-canvas-raised) 55%, transparent);
+  border: 1px solid var(--yn-color-border);
+  border-radius: var(--yn-radius-pill);
   background: transparent;
 }
 
