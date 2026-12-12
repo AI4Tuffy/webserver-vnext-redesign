@@ -1,3 +1,6 @@
+import { Relay, Finish } from './RacePrint'
+import { Observatory } from './Observatory'
+import { PrintScreens } from './printmaking'
 import { useArtId } from './artIds'
 import { Bytes, Circuit, Sampling } from './schematicElectronics'
 import { BookSpine, PlateTextures, press } from './schematicPrint'
@@ -20,6 +23,18 @@ export type SchematicKind = keyof typeof jackets | 'bracket' | 'scorecurve'
 
 export function SchematicPlate({ kind, seed = 0 }: { kind: SchematicKind; seed?: number }) {
   const id = useArtId('schematic')
+  const serial = Math.abs(Math.trunc(seed))
+  const print = kind === 'scorecurve' && serial % 4 !== 0 ? 'finish'
+    : kind === 'bracket' ? ([null, 'observatory', 'relay'] as const)[serial % 3] : null
+  if (print) {
+    const Drawing = { observatory: Observatory, relay: Relay, finish: Finish }[print]
+    return (
+      <svg aria-hidden="true" className={styles.plate} data-schematic-plate={kind} data-print={print} focusable="false" viewBox="0 0 820 456" preserveAspectRatio="xMidYMid slice">
+        <PrintScreens id={id} />
+        <Drawing id={id} seed={serial} />
+      </svg>
+    )
+  }
   if (kind === 'bracket' || kind === 'scorecurve') {
     return (
       <svg aria-hidden="true" className={styles.plate} data-schematic-plate={kind} focusable="false" viewBox="0 0 400 320" preserveAspectRatio="xMidYMid slice">

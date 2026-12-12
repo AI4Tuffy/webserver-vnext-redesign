@@ -63,6 +63,28 @@ describe('editorial placeholders', () => {
     expect(coursePoster([], '选修课', 7)).toBe(variants[1])
   })
 
+  it('keeps race prints tied to the event across thumbnails with separate local pattern and crop IDs', () => {
+    const { container } = render(<>
+      <SchematicPlate kind="bracket" seed={1} />
+      <SchematicPlate kind="bracket" seed={2} />
+      <SchematicPlate kind="scorecurve" seed={2} />
+      <SchematicPlate kind="bracket" seed={1} />
+    </>)
+    const plates = Array.from(container.querySelectorAll('[data-print]'))
+    expect(plates.map(plate => plate.getAttribute('data-print'))).toEqual(['observatory', 'relay', 'finish', 'observatory'])
+    const ids = [...container.querySelectorAll('[id]')].map(item => item.id)
+    expect(ids.length).toBe(new Set(ids).size)
+    for (const plate of plates) {
+      expect(plate.querySelector('image, foreignObject')).toBeNull()
+      expect(plate.innerHTML).not.toMatch(/NaN|Infinity/)
+      for (const ref of plate.innerHTML.matchAll(/url\(#([^)]+)\)/g)) {
+        expect(plate.querySelector('[id="' + ref[1] + '"]')).toBeTruthy()
+      }
+    }
+    const paths = (index: number) => [...plates[index].querySelectorAll('path')].map(p => p.getAttribute('d'))
+    expect(paths(0)).toEqual(paths(3))
+  })
+
   it('retains uploaded art, falls back on error and retries a different URL', () => {
     const { container, rerender } = render(<PosterImage alt="课程封面" src="/one" tags={['取证']} />)
     fireEvent.error(screen.getByAltText('课程封面'))
