@@ -50,24 +50,13 @@ export function AdminTheoryResultsPage() {
   const request = useTheoryResults(gameId)
   const paperRequest = useTheoryPaper(gameId)
   const queryState = useAdminQueryState(PAGE_SIZE)
-  const [query, setQuery] = useState(queryState.params.get('q') ?? '')
+  const { query, setQuery } = queryState
   const [recalculateOpen, setRecalculateOpen] = useState(false)
   const [recalculating, setRecalculating] = useState(false)
   const [feedback, setFeedback] = useState<{ tone: 'danger' | 'success'; message: string } | null>(null)
   const status = queryState.params.get('status') as TheoryAnswerSheetStatus | null
 
   useVNextPageTitle(`${game.title} · 理论成绩`)
-
-  useEffect(() => setQuery(queryState.params.get('q') ?? ''), [queryState.params])
-  useEffect(() => {
-    const current = queryState.params.get('q') ?? ''
-    if (query.trim() === current) return undefined
-    const timer = window.setTimeout(
-      () => queryState.update({ q: query.trim() || null }, { replace: true }),
-      250
-    )
-    return () => window.clearTimeout(timer)
-  }, [query, queryState])
 
   const results = request.results
   const submissions = results?.submissions ?? []

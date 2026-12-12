@@ -17,15 +17,15 @@ export function useCatalogSearchParams() {
     if (!pending.current.length) setSearchText(params.get('q') ?? '')
   }, [key, navigation, params])
 
-  const updateParams = useCallback((edit: (draft: URLSearchParams) => void, options?: NavigateOptions) => {
+  const updateParams = useCallback((edit: (draft: URLSearchParams) => void | URLSearchParams, options?: NavigateOptions) => {
     const current = pending.current.at(-1) ?? params.toString()
     const draft = new URLSearchParams(current)
-    edit(draft)
-    const search = draft.toString()
+    const next = edit(draft) ?? draft
+    const search = next.toString()
     if (search === current) return
     pending.current.push(search)
-    setSearchText(draft.get('q') ?? '')
-    setParams(draft, options)
+    setSearchText(next.get('q') ?? '')
+    setParams(next, options)
   }, [params, setParams])
 
   return { params, updateParams, searchText }

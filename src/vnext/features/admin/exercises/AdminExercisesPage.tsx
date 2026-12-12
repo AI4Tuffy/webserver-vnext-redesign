@@ -1,6 +1,5 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
 import { CatalogPagination } from '../../../shared/CatalogPagination'
 import { useCatalogPagination } from '../../../shared/useCatalogPagination'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
@@ -21,29 +20,22 @@ import {
   StatusBadge,
   ToolbarGroup,
 } from '../shared/AdminWorkbench'
+import { useAdminQueryState } from '../shared/useAdminQueryState'
 import { ExerciseEditorDrawer } from './ExerciseEditorDrawer'
 import { exerciseAdminApi, useAdminExercises } from './exerciseAdminApi'
 import styles from './AdminExercisesPage.module.css'
 
 export function AdminExercisesPage() {
   useVNextPageTitle('练习题库管理')
-  const [params, setParams] = useSearchParams()
-  const query = params.get('q') ?? ''
+  const { params, query, setQuery } = useAdminQueryState()
   const pagination = useCatalogPagination()
-  const request = useAdminExercises(query, pagination.page, pagination.pageSize)
+  const request = useAdminExercises(params.get('q') ?? '', pagination.page, pagination.pageSize)
   useCatalogPagination(request.data?.page)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [deleting, setDeleting] = useState<{ id: number; title: string } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
 
-  const setQuery = (value: string) => {
-    const next = new URLSearchParams(params)
-    if (value) next.set('q', value)
-    else next.delete('q')
-    next.delete('page')
-    setParams(next, { replace: true })
-  }
   const rows = request.data?.items ?? []
 
   const columns: AdminDataColumn<(typeof rows)[number]>[] = [

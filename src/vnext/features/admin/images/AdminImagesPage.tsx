@@ -48,7 +48,7 @@ function searchableText(template: ImageTemplateSummary) {
 
 export function AdminImagesPage() {
   const queryState = useAdminQueryState(PAGE_SIZE)
-  const [query, setQuery] = useState(queryState.params.get('q') ?? '')
+  const { query, setQuery } = queryState
   const [actionMode, setActionMode] = useState<ImageActionMode | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ImageTemplateSummary | null>(null)
@@ -75,15 +75,6 @@ export function AdminImagesPage() {
     setSelectedId(templateId)
     if (queryState.params.get('remoteAccess') === '1' && template.canManage !== false) setRemoteAccessTarget(template)
   }, [images, templateId, queryState.params])
-
-  useEffect(() => setQuery(queryState.params.get('q') ?? ''), [queryState.params])
-
-  useEffect(() => {
-    const current = queryState.params.get('q') ?? ''
-    if (query.trim() === current) return undefined
-    const timer = window.setTimeout(() => queryState.update({ q: query.trim() || null }, { replace: true }), 250)
-    return () => window.clearTimeout(timer)
-  }, [query, queryState])
 
   const imageType = numericEnumValue(queryState.params.get('type'), [
     ImageType.Docker,

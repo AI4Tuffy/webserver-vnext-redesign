@@ -120,7 +120,7 @@ function TeamDetailDrawer({
 
 export function AdminTeamsPage() {
   const queryState = useAdminQueryState(PAGE_SIZE)
-  const [query, setQuery] = useState(queryState.params.get('q') ?? '')
+  const { query, setQuery } = queryState
   const [selected, setSelected] = useState<TeamInfoModel | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<TeamInfoModel | null>(null)
   const [feedback, setFeedback] = useState<{ tone: 'danger' | 'success'; message: string } | null>(null)
@@ -128,14 +128,6 @@ export function AdminTeamsPage() {
   const teamsRequest = useAdminTeams({ page: queryState.page, pageSize: PAGE_SIZE, keyword })
 
   useVNextPageTitle('战队管理')
-
-  useEffect(() => setQuery(queryState.params.get('q') ?? ''), [queryState.params])
-  useEffect(() => {
-    const current = queryState.params.get('q') ?? ''
-    if (query.trim() === current) return undefined
-    const timer = window.setTimeout(() => queryState.update({ q: query.trim() || null }, { replace: true }), 250)
-    return () => window.clearTimeout(timer)
-  }, [query, queryState])
 
   const source = teamsRequest.page?.items ?? []
   const metrics = useMemo(() => ({

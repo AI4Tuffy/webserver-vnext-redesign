@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { StudentGroupBriefModel } from '@Api'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
@@ -27,7 +27,7 @@ import { useAdminStudentGroups } from './useAdminStudentGroups'
 
 export function AdminStudentGroupsPage() {
   const queryState = useAdminQueryState()
-  const [query, setQuery] = useState(queryState.params.get('q') ?? '')
+  const { query, setQuery } = queryState
   const [selected, setSelected] = useState<StudentGroupBriefModel | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [archiveTarget, setArchiveTarget] = useState<StudentGroupBriefModel | null>(null)
@@ -37,14 +37,6 @@ export function AdminStudentGroupsPage() {
   const groupsRequest = useAdminStudentGroups(keyword, includeArchived)
 
   useVNextPageTitle('学员组管理')
-
-  useEffect(() => setQuery(queryState.params.get('q') ?? ''), [queryState.params])
-  useEffect(() => {
-    const current = queryState.params.get('q') ?? ''
-    if (query.trim() === current) return undefined
-    const timer = window.setTimeout(() => queryState.update({ q: query.trim() || null }, { replace: true }), 250)
-    return () => window.clearTimeout(timer)
-  }, [query, queryState])
 
   const source = groupsRequest.groups ?? []
   const metrics = useMemo(() => ({

@@ -34,7 +34,7 @@ export function AdminGameReviewPage() {
   const { game } = useOutletContext<GameAdminOutletContext>()
   const gameId = game.id as number
   const queryState = useAdminQueryState(PAGE_SIZE)
-  const [query, setQuery] = useState(queryState.params.get('q') ?? '')
+  const { query, setQuery } = queryState
   const [selected, setSelected] = useState<ParticipationInfoModel | null>(null)
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null)
   const participationsRequest = useAdminGameParticipations(gameId)
@@ -43,14 +43,6 @@ export function AdminGameReviewPage() {
   const divisionId = queryState.params.get('division')
 
   useVNextPageTitle(`${game.title} · 报名审核`)
-
-  useEffect(() => setQuery(queryState.params.get('q') ?? ''), [queryState.params])
-  useEffect(() => {
-    const current = queryState.params.get('q') ?? ''
-    if (query.trim() === current) return undefined
-    const timer = window.setTimeout(() => queryState.update({ q: query.trim() || null }, { replace: true }), 250)
-    return () => window.clearTimeout(timer)
-  }, [query, queryState])
 
   const filtered = useMemo(() => {
     const keyword = (queryState.params.get('q') ?? '').toLocaleLowerCase('zh-CN')

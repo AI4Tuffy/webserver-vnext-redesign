@@ -1,5 +1,5 @@
 import { FileUp, Pencil, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { TheoryQuestionBankItemModel, TheoryQuestionEditModel, TheoryQuestionType } from '@Api'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
@@ -45,7 +45,7 @@ function searchableText(question: TheoryQuestionBankItemModel) {
 export function AdminTheoryBankPage() {
   const request = useTheoryQuestions()
   const queryState = useAdminQueryState(PAGE_SIZE)
-  const [query, setQuery] = useState(queryState.params.get('q') ?? '')
+  const { query, setQuery } = queryState
   const [editorOpen, setEditorOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [activeQuestion, setActiveQuestion] = useState<TheoryQuestionBankItemModel | null>(null)
@@ -58,14 +58,6 @@ export function AdminTheoryBankPage() {
   const questions = request.questions ?? []
 
   useVNextPageTitle('理论题库')
-
-  useEffect(() => setQuery(queryState.params.get('q') ?? ''), [queryState.params])
-  useEffect(() => {
-    const current = queryState.params.get('q') ?? ''
-    if (query.trim() === current) return undefined
-    const timer = window.setTimeout(() => queryState.update({ q: query.trim() || null }, { replace: true }), 250)
-    return () => window.clearTimeout(timer)
-  }, [query, queryState])
 
   const banks = useMemo(
     () => [...new Set(questions.map((question) => question.bankName || DEFAULT_THEORY_BANK))].sort((left, right) => left.localeCompare(right, 'zh-CN')),

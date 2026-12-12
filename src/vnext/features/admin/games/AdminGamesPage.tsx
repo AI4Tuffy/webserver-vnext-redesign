@@ -1,5 +1,5 @@
 import { Plus, Upload } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { GameInfoModel, GameType } from '@Api'
 import { ActionButton } from '../../../shared/Interaction'
@@ -42,7 +42,7 @@ function searchableText(game: GameInfoModel) {
 export function AdminGamesPage() {
   const navigate = useNavigate()
   const queryState = useAdminQueryState(PAGE_SIZE)
-  const [query, setQuery] = useState(queryState.params.get('q') ?? '')
+  const { query, setQuery } = queryState
   const [createOpen, setCreateOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const gamesRequest = useAdminGames(queryState.page, PAGE_SIZE)
@@ -50,14 +50,6 @@ export function AdminGamesPage() {
   const status = queryState.params.get('status') as GameLifecycle | null
 
   useVNextPageTitle('赛事管理')
-
-  useEffect(() => setQuery(queryState.params.get('q') ?? ''), [queryState.params])
-  useEffect(() => {
-    const current = queryState.params.get('q') ?? ''
-    if (query.trim() === current) return undefined
-    const timer = window.setTimeout(() => queryState.update({ q: query.trim() || null }, { replace: true }), 250)
-    return () => window.clearTimeout(timer)
-  }, [query, queryState])
 
   const rows = useMemo(() => {
     const keyword = (queryState.params.get('q') ?? '').toLocaleLowerCase('zh-CN')

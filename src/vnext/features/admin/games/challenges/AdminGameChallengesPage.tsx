@@ -47,7 +47,7 @@ export function AdminGameChallengesPage() {
   const { game } = useOutletContext<GameAdminOutletContext>()
   const gameId = game.id as number
   const queryState = useAdminQueryState(PAGE_SIZE)
-  const [query, setQuery] = useState(queryState.params.get('q') ?? '')
+  const { query, setQuery } = queryState
   const [createOpen, setCreateOpen] = useState(false)
   const [flushOpen, setFlushOpen] = useState(false)
   const [pendingIds, setPendingIds] = useState<Set<number>>(() => new Set())
@@ -59,14 +59,6 @@ export function AdminGameChallengesPage() {
   const enabled = queryState.params.get('enabled')
 
   useVNextPageTitle(`${game.title} · CTF 题目`)
-
-  useEffect(() => setQuery(queryState.params.get('q') ?? ''), [queryState.params])
-  useEffect(() => {
-    const current = queryState.params.get('q') ?? ''
-    if (query.trim() === current) return undefined
-    const timer = window.setTimeout(() => queryState.update({ q: query.trim() || null }, { replace: true }), 250)
-    return () => window.clearTimeout(timer)
-  }, [query, queryState])
 
   const filtered = useMemo(() => {
     const keyword = (queryState.params.get('q') ?? '').toLocaleLowerCase('zh-CN')

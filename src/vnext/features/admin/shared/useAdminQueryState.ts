@@ -1,5 +1,6 @@
-import { useCallback } from 'react'
-import { useSearchParams } from 'react-router'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useLocation, useNavigationType } from 'react-router'
+import { useCatalogSearchParams } from '../../../shared/useCatalogSearchParams'
 import { scrollToAdminPageStart } from './adminScroll'
 
 export function positiveInteger(value: string | null, fallback: number) {
@@ -28,7 +29,10 @@ export function patchQuery(
 }
 
 export function useAdminQueryState(defaultPageSize = 20) {
-  const [params, setParams] = useSearchParams()
+  const { params, updateParams, searchText } = useCatalogSearchParams()
+  const [draft, setQuery] = useState<string>()
+  const { key } = useLocation()
+  const navigation = useNavigationType()
   const page = positiveInteger(params.get('page'), 1)
   const pageSize = positiveInteger(params.get('pageSize'), defaultPageSize)
 
@@ -37,10 +41,26 @@ export function useAdminQueryState(defaultPageSize = 20) {
       patch: Record<string, string | number | null | undefined>,
       options: { replace?: boolean; resetPage?: boolean } = {}
     ) => {
-      setParams(patchQuery(params, patch, options.resetPage ?? true), { replace: options.replace })
+      updateParams((current) => patchQuery(current, patch, options.resetPage ?? true), { replace: options.replace })
     },
-    [params, setParams]
+    [updateParams]
   )
+
+  // 输入与已提交的 q 分开存放，翻页或切换筛选的路由回写不能覆盖刚输入的字。
+  // 浏览器前进、后退以目标历史条目为准，放弃上一个页面尚未提交的搜索。
+  useLayoutEffect(() => {
+    if (navigation === 'POP') setQuery(undefined)
+  }, [key, navigation])
+
+  useEffect(() => {
+    if (draft === undefined) return
+    const timer = window.setTimeout(() => {
+      const next = draft.trim()
+      if (next !== searchText) update({ q: next || null }, { replace: true })
+      setQuery(undefined)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [draft, searchText, update])
 
   const setPage = useCallback(
     (nextPage: number) => {
@@ -50,5 +70,5 @@ export function useAdminQueryState(defaultPageSize = 20) {
     [update]
   )
 
-  return { params, page, pageSize, update, setPage }
+  return { params, page, pageSize, update, setPage, query: draft ?? searchText, setQuery }
 }
