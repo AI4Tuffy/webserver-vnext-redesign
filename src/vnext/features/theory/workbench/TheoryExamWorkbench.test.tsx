@@ -122,9 +122,12 @@ describe('理论作答与复盘交互', () => {
 
   it('题号索引可用方向键和首尾键定位，确认后聚焦题干', async () => {
     render(<TheoryExamWorkbench initialPaper={submittedPaper()} revealCorrectAnswers {...actions} />)
-    const first = screen.getByRole('button', { name: /第 1 题，单选题/ })
-    const second = screen.getByRole('button', { name: /第 2 题，单选题/ })
-    const last = screen.getByRole('button', { name: /第 3 题，单选题/ })
+    const first = screen.getByRole('button', { name: /^1\s*单选$/ })
+    const second = screen.getByRole('button', { name: /^2\s*单选$/ })
+    const last = screen.getByRole('button', { name: /^3\s*单选$/ })
+    expect(first).toHaveAccessibleDescription('回答正确')
+    expect(second).toHaveAccessibleDescription('回答错误')
+    expect(last).toHaveAccessibleDescription('未作答')
     first.focus()
     fireEvent.keyDown(first, { key: 'End' })
     expect(last).toHaveFocus()

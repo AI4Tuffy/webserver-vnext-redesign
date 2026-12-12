@@ -1,7 +1,7 @@
 import { Bookmark, Check, CircleCheck, CircleX } from 'lucide-react'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import styles from './QuestionIndex.module.css'
-import { questionTypeLabel, questionTypeShort, reviewStateLabel } from './theoryDisplay'
+import { questionTypeShort, reviewStateLabel } from './theoryDisplay'
 import type { ReviewableTheoryQuestion, TheoryReviewItem } from './theoryReview'
 
 export interface IndexedTheoryQuestion {
@@ -68,9 +68,10 @@ export function QuestionIndex({
           const result = reviewResults.get(questionId)
           const active = activeIndex === questionIndex
           const state = result?.state ?? (review ? 'review' : answered ? 'answered' : undefined)
+          const status = missingAnswers ? '无作答记录' : result ? reviewStateLabel(result.state) : answered ? '已作答' : '未作答'
           return (
             <button
-              aria-label={`第 ${questionIndex + 1} 题，${questionTypeLabel(question.type)}，${missingAnswers ? '无作答记录' : result ? reviewStateLabel(result.state) : answered ? '已作答' : '未作答'}${review ? '，待检查' : ''}`}
+              aria-description={review ? `${status}，待检查` : status}
               aria-current={active ? 'step' : undefined}
               className={styles.indexItem}
               data-state={state}
@@ -78,7 +79,7 @@ export function QuestionIndex({
               onClick={() => onSelect(questionIndex)}
               type="button"
             >
-              <strong className={styles.indexNumber}>{questionIndex + 1}</strong>
+              <strong className={styles.indexNumber}>{questionIndex + 1} </strong>
               <small className={styles.indexType}>{questionTypeShort(question.type)}</small>
               {result?.state === 'correct' ? (
                 <CircleCheck aria-hidden="true" className={styles.indexIcon} size={13} />

@@ -27,9 +27,11 @@ function EntryLink({ entry, filter, className, children }: {
 }) {
   const [label, count] = entry
   if (label === '未分类' || label === '未标注') return <div className={className}>{children}</div>
+  const ratio = `${count.solved} / ${count.total}`
   return (
     <Link
-      aria-label={`查看 ${label} 题目，已完成 ${count.solved} / ${count.total}`}
+      aria-label={filter === 'category' ? `${label} ${ratio}` : `${ratio} ${label}`}
+      aria-description={`查看 ${label} 题目，${segmentText(count)}`}
       className={className}
       title={label + ' · ' + segmentText(count)}
       to={`/practice?${new URLSearchParams({ [filter]: label })}`}
@@ -56,7 +58,7 @@ function Bar({ entry: [label, count], max, vertical }: { entry: Entry; max: numb
 }
 
 function Ratio({ item }: { item: ProgressCount }) {
-  return <span className={styles.ratio}><strong>{item.solved}</strong> / {item.total}</span>
+  return <span className={styles.ratio}> <strong>{item.solved}</strong> / {item.total} </span>
 }
 
 export function CategoryProgress({ stats }: { stats: PracticeStats }) {

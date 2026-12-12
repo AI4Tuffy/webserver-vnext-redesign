@@ -7,8 +7,6 @@ import { PosterImage } from '../../../shared'
 import { courseProgress, courseTeacherNames } from '../training'
 import styles from './TrainingCourseCard.module.css'
 
-const CourseLink = motion.create(Link)
-
 export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) {
   const titleId = useId()
   const footerId = useId()
@@ -17,13 +15,7 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
   const enrolled = course.enrollmentStatus === TrainingCourseEnrollmentStatus.Approved || course.canLearn
   const tags = [...new Set(course.tags?.map((tag) => tag?.trim().replace(/^#+\s*/, '')).filter(Boolean))].slice(0, 2)
   return (
-    <CourseLink
-      aria-labelledby={titleId}
-      aria-describedby={footerId}
-      className={styles.card}
-      layout="position"
-      to={`/training/courses/${course.id}`}
-    >
+    <motion.article aria-labelledby={titleId} className={styles.card} layout="position">
       <div className={styles.cover}>
         <PosterImage alt="" seed={course.id} src={course.coverUrl} tags={course.tags} title={course.title} />
       </div>
@@ -33,7 +25,11 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
             {tags.map((tag) => <span className={styles.tag} key={tag}>{tag}</span>)}
           </div>
         )}
-        <h2 className={styles.title} id={titleId}>{course.title || `课程 ${course.id}`}</h2>
+        <h2 className={styles.title} id={titleId}>
+          <Link aria-describedby={footerId} className={styles.entry} to={`/training/courses/${course.id}`}>
+            {course.title || `课程 ${course.id}`}
+          </Link>
+        </h2>
         {course.summary && <p className={styles.summary}>{course.summary}</p>}
         <div className={styles.footer} id={footerId}>
           <span>{[teacher, `${total} 章`].filter(Boolean).join(' · ')}</span>
@@ -49,6 +45,6 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
           )}
         </div>
       </div>
-    </CourseLink>
+    </motion.article>
   )
 }

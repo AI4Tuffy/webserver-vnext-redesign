@@ -23,8 +23,8 @@
 .colophon { gap: 0; }
 .fact { overflow-wrap: anywhere; }
 .fact + .fact::before { content: '·'; margin-inline: var(--yn-space-2); color: var(--yn-color-dim); }
-.textLink { color: var(--yn-color-focus); }
-.textLink:hover, .textLink:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.textLink { color: var(--yn-color-focus); text-decoration: underline; text-underline-offset: 3px; }
+.textLink:hover, .textLink:focus-visible { text-decoration-thickness: 2px; }
 
 .copy { grid-area: copy; min-width: 0; }
 .summary {

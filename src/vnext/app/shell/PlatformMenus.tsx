@@ -11,26 +11,27 @@ import menu from './PlatformMenus.module.css'
 function initials(name?: string | null) {
   const normalized = name?.trim()
   if (!normalized) return 'YY'
-  return normalized.slice(0, 2).toUpperCase()
+  return Array.from(normalized).slice(0, 2).join('').toUpperCase()
 }
 
 export function AccountMenu({ user }: { user: ReturnType<typeof useCurrentAccount>['user'] }) {
   const logout = useAccountLogout()
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
   const displayName = user?.userName || '当前用户'
+  const monogram = user && !user.avatar ? initials(displayName) : null
 
   return (
     <>
       <ToolbarDisclosure
-        label="个人菜单"
+        label={monogram ? `个人菜单 · ${monogram}` : '个人菜单'}
         heading={user ? displayName : undefined}
         detail={user ? roleLabel(user.role) : undefined}
         icon={
           <span aria-hidden="true" className={menu.avatar}>
             {user?.avatar ? (
               <img alt="" className={menu.avatarImage} src={user.avatar} />
-            ) : user ? (
-              initials(displayName)
+            ) : monogram ? (
+              monogram
             ) : (
               <UserRound size={16} />
             )}

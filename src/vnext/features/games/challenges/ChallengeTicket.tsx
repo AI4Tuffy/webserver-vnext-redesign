@@ -1,5 +1,4 @@
 import { Paperclip, TerminalSquare } from 'lucide-react'
-import { useId } from 'react'
 import type { ChallengeInfo } from '@Api'
 import { FieldMark } from '../../../shared/art/FieldMarks'
 import { LineStamp } from '../../../shared/art/LineStamp'
@@ -20,7 +19,6 @@ export function ChallengeTicket({
   features?: readonly string[]
   onSelect: (challenge: ChallengeInfo, button: HTMLButtonElement) => void
 }) {
-  const titleId = useId()
   const firstTeam = item.bloods?.[0]?.name
   const label = categoryLabel(category)
   const attachment = features?.includes('题目附件')
@@ -30,6 +28,7 @@ export function ChallengeTicket({
     `${item.score} 分`,
     solved && '本队已破译',
     firstTeam && `首解 ${firstTeam}`,
+    !firstTeam && item.solved === 0 && '待破译',
     `${item.solved} 队破译`,
     attachment && '题目附件',
     runtime && '动态环境',
@@ -38,41 +37,41 @@ export function ChallengeTicket({
     .join('，')
 
   return (
-    <button
-      aria-description={details}
-      aria-haspopup="dialog"
-      aria-labelledby={titleId}
+    <div
       className={`${trackTheme} ${styles.ticket}`}
-      data-challenge-id={item.id}
       data-solved={solved || undefined}
       data-track={trackTone(category)}
-      onClick={(event) => onSelect(item, event.currentTarget)}
-      type="button"
     >
-      <span className={styles.mast}>
+      <span aria-hidden className={styles.mast}>
         <LineStamp category={category} size="sm" />
         <span className={styles.subject}>{label}</span>
         {solved && <FieldMark kind="decoded" size={57} className={styles.impression} />}
         <span className={styles.score}>{item.score}</span>
       </span>
-      <span className={styles.identity}>
-        <span className={styles.title} id={titleId}>
-          {item.title}
-        </span>
+      <button
+        aria-description={details}
+        aria-haspopup="dialog"
+        className={styles.identity}
+        data-challenge-id={item.id}
+        onClick={(event) => onSelect(item, event.currentTarget)}
+        title={details}
+        type="button"
+      >
+        <span className={styles.title}>{item.title || `题目 ${item.id}`}</span>
         {attachment && (
-          <span className={styles.feature} title="题目附件">
+          <span aria-hidden className={styles.feature} title="题目附件">
             <Paperclip size={15} aria-hidden />
           </span>
         )}
         {runtime && (
-          <span className={styles.feature} title="动态环境">
+          <span aria-hidden className={styles.feature} title="动态环境">
             <TerminalSquare size={15} aria-hidden />
           </span>
         )}
-      </span>
-      <span className={styles.footer}>
+      </button>
+      <span aria-hidden className={styles.footer}>
         {firstTeam ? (
-          <span className={styles.first} title={`首解 · ${firstTeam}`}>
+          <span className={styles.first}>
             <FieldMark kind="first" size={14} />
             {firstTeam}
           </span>
@@ -84,11 +83,11 @@ export function ChallengeTicket({
             </span>
           )
         )}
-        <span className={styles.solves} title={`${item.solved} 队破译`}>
+        <span className={styles.solves}>
           <FieldMark kind="flag" size={16} />
           {item.solved}
         </span>
       </span>
-    </button>
+    </div>
   )
 }

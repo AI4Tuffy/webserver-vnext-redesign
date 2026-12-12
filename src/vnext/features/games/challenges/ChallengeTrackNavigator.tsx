@@ -80,7 +80,7 @@ export function ChallengeTrackNavigator({
         <div className={styles.rail} ref={rail}>
           {[all, ...entries].map(({ code, count, solved }) => (
             <button
-              aria-label={code ? categoryLabel(code) : '全部题目'}
+              aria-label={code ? categoryLabel(code) : `全部题目 ${solved}/${count}`}
               aria-description={`本队已破译 ${solved} / ${count}`}
               aria-pressed={code === category}
               className={`${trackTheme} ${styles.track}`}

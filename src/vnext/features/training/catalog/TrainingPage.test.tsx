@@ -103,7 +103,7 @@ describe('培训目录', () => {
     ] })
     catalog()
     const link = screen.getByRole('link', { name: '数字信号' })
-    const card = within(link)
+    const card = within(screen.getByRole('article', { name: '数字信号' }))
     const category = card.getByText('信号')
     const cover = card.getByAltText('')
     expect(cover.compareDocumentPosition(category) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

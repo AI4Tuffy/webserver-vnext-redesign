@@ -16,8 +16,12 @@ vi.mock('./api/practiceApi', () => ({
 
 it('按真实分类和原始难度回到题库，缺省标签不生成无效链接', () => {
   render(<MemoryRouter><PracticeStatsPage /></MemoryRouter>)
-  expect(screen.getByRole('link', { name: '查看 Web 题目，已完成 1 / 2' })).toHaveAttribute('href', '/practice?category=Web')
-  expect(screen.getByRole('link', { name: '查看 Easy 题目，已完成 1 / 1' })).toHaveAttribute('href', '/practice?difficulty=Easy')
+  const category = screen.getByRole('link', { name: 'Web 1 / 2' })
+  expect(category).toHaveAttribute('href', '/practice?category=Web')
+  expect(category).toHaveAccessibleDescription('查看 Web 题目，已完成 1，尝试中 1，未提交 0')
+  const difficulty = screen.getByRole('link', { name: '1 / 1 Easy' })
+  expect(difficulty).toHaveAttribute('href', '/practice?difficulty=Easy')
+  expect(difficulty).toHaveAccessibleDescription('查看 Easy 题目，已完成 1，尝试中 0，未提交 0')
   expect(screen.getByRole('progressbar', { name: '未分类' })).toBeVisible()
   expect(screen.queryByRole('link', { name: /未分类|未标注/ })).toBeNull()
 })

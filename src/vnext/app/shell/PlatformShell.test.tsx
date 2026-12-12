@@ -157,7 +157,8 @@ describe('PlatformShell navigation', () => {
   it('reveals account destinations and returns focus to the avatar on Escape', async () => {
     const user = userEvent.setup()
     renderNavigation('/', true)
-    const trigger = screen.getByRole('button', { name: '个人菜单' })
+    const trigger = screen.getByRole('button', { name: '个人菜单 · DE' })
+    expect(trigger).toHaveTextContent('DE')
     expect(trigger).not.toHaveTextContent(member.userName)
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('link', { name: '个人档案' })).not.toBeInTheDocument()
