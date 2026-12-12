@@ -20,10 +20,13 @@ describe('home page', () => {
       '/games', '/account/login?returnUrl=%2F', '/training', '/practice', '/teams',
     ])
     const drawing = screen.getByRole('img', { name: /信号采样与夺旗/ })
+    const relief = container.querySelector('[data-slot=home-hero] svg[aria-hidden=true]')
+    expect(relief).toBeTruthy()
     const wave = drawing.querySelector('[pathLength]')
     expect(wave).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /重播插画/ }))
     expect(drawing).toBeInTheDocument()
+    expect(relief).toBeInTheDocument()
     expect(wave).not.toBeInTheDocument()
     expect(container.querySelector('image, img')).toBeNull()
   })

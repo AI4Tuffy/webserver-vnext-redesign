@@ -23,3 +23,9 @@
   .shutter { animation: stop 460ms var(--yn-ease-emphasized) 920ms backwards; }
 }
 @keyframes stop { from { opacity: 0; transform: translateX(48px); } }
+
+/* 缩略图保留焦点和赛程笔画，去掉缩小到一个像素以下的排线与网点。 */
+@container yn-poster (max-width: 200px) {
+  .fine { display: none; }
+  .panels { stroke-width: 3px; }
+}

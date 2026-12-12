@@ -39,7 +39,7 @@ function Receiver({ id }: { id: string }) {
       <g clipPath={'url(#' + id + '-frame)'} fill="none">
         <path d="M-226 2Q-12 7 231 1V172H-226Z" fill={ink.black} />
         <path d={dish.ribs} stroke={ink.paper} strokeWidth="2.4" />
-        <path d={dish.crossbars} stroke={ink.water} strokeWidth="1.7" />
+        <path className={styles.fine} d={dish.crossbars} stroke={ink.water} strokeWidth="1.7" />
         <path d={dish.bands} stroke={ink.white} strokeWidth="1.4" />
       </g>
       <path d="M-222 10Q0 320 222 10" stroke={ink.paper} fill="none" strokeWidth="2.5" />
@@ -51,14 +51,14 @@ function Receiver({ id }: { id: string }) {
         <path d="M-229 3Q-189-80 18-77L223-62V69L113 85Q-121 87-205 8Z" fill={ink.paper} />
         <path d="M-233-44Q-26-117 176-58Q51-65-22 82H-230Z" fill={ink.ice} />
         <path d="M-224 8Q-201-83 64-82Q-89-61-141 61L-240 34Z" fill={plateInk(id, 'cut')} />
-        <path d={dish.mesh} fill="none" stroke={ink.navy} strokeWidth=".8" opacity=".58" />
-        <path d={dish.panels} fill="none" stroke={ink.black} strokeWidth="1.3" />
+        <path d={dish.mesh} className={styles.fine} fill="none" stroke={ink.navy} strokeWidth=".8" opacity=".58" />
+        <path className={styles.panels} d={dish.panels} fill="none" stroke={ink.black} strokeWidth="1.3" />
         <path d="M-83-68L-6-110 89-67M-157 44L0-113 160 45" fill="none" stroke={ink.navy} strokeWidth="3" />
         <path d="M17 80L0-118 121-65" fill="none" stroke={ink.black} strokeWidth="2" strokeDasharray="4 2" />
       </g>
       <path d={dish.frame} stroke={ink.black} strokeWidth="9" fill="none" />
       <path d={dish.frame} stroke={ink.white} strokeWidth="5" fill="none" />
-      <path d={dish.bolts} fill="none" stroke={ink.navy} strokeWidth="2.4" strokeLinecap="round" />
+      <path d={dish.bolts} className={styles.fine} fill="none" stroke={ink.navy} strokeWidth="2.4" strokeLinecap="round" />
       <g strokeLinejoin="round">
         <path d="M-157 51L0-124 160 51M-218-14L0-124 208-23" fill="none" stroke={ink.black} strokeWidth="6" />
         <path d="M-157 51L0-124 160 51M-218-14L0-124 208-23" fill="none" stroke={ink.white} strokeWidth="2" />
@@ -84,14 +84,14 @@ export function Observatory({ id, seed }: { id: string; seed: number }) {
     <>
       <rect width="820" height="456" fill={ink.navy} />
       <g stroke={ink.white} strokeLinecap="round" fill="none">
-        <path d={sky.dust} strokeWidth="1.2" opacity=".53" />
-        <path d={sky.stars} strokeWidth="2.1" opacity=".82" />
+        <path className={styles.fine} d={sky.dust} strokeWidth="1.2" opacity=".53" />
+        <path className={styles.fine} d={sky.stars} strokeWidth="2.1" opacity=".82" />
         {sky.glints.map(([x,y]) => <path key={x} d={'M' + x + ' ' + y + 'm-7 0h14m-7-7v14'} strokeWidth="2" />)}
         <ellipse cx="365" cy="161" rx="532" ry="212" transform="rotate(-18 365 161)" strokeWidth="1.3" opacity=".6" />
-        <ellipse cx="365" cy="161" rx="532" ry="203" transform="rotate(-18 365 161)" strokeDasharray="2 8" />
+        <ellipse className={styles.fine} cx="365" cy="161" rx="532" ry="203" transform="rotate(-18 365 161)" strokeDasharray="2 8" />
       </g>
       <circle cx="619" cy="226" r="159" fill={ink.red} />
-      <circle cx="622" cy="225" r="159" fill={plateInk(id, 'screen')} opacity=".78" />
+      <circle cx="622" cy="225" r="159" className={styles.fine} fill={plateInk(id, 'screen')} opacity=".78" />
       <path d="M514 345A159 159 0 0 0 693 85Q803 280 514 345Z" fill={ink.black} opacity=".24" />
       <g fill="none" strokeLinejoin="round">
         <path d={bracket + relay} stroke={ink.black} strokeWidth="5" opacity=".6" />
@@ -107,7 +107,7 @@ export function Observatory({ id, seed }: { id: string; seed: number }) {
       <Mount id={id} />
       <Receiver id={id} />
       <circle cx="367" cy="84" r="18" stroke={ink.gold} strokeWidth="2" fill="none" className={styles.echo} />
-      <rect width="820" height="456" fill={plateInk(id, 'fibres')} opacity=".27" />
+      <rect width="820" height="456" className={styles.fine} fill={plateInk(id, 'fibres')} opacity=".27" />
     </>
   )
 }

@@ -19,6 +19,7 @@
 }
 
 .poster {
+  container: yn-poster / inline-size;
   grid-area: poster;
   width: 100%;
   aspect-ratio: 5 / 3;

@@ -16,9 +16,9 @@ export function Relay({ id, seed }: { id: string; seed: number }) {
   return (
     <>
       <rect width="820" height="456" fill={ink.rose} />
-      <rect width="820" height="456" fill={plateInk(id, 'screen')} opacity=".36" />
+      <rect width="820" height="456" className={styles.fine} fill={plateInk(id, 'screen')} opacity=".36" />
       <circle cx="619" cy="229" r="178" fill={ink.paper} />
-      <circle cx="619" cy="229" r="157" fill={plateInk(id, 'ruled')} />
+      <circle cx="619" cy="229" r="157" className={styles.fine} fill={plateInk(id, 'ruled')} />
       <g fill="none" strokeLinejoin="bevel">
         <path d={strips} stroke={ink.black} strokeWidth="33" transform="translate(0 10)" />
         <path d={strips} stroke={ink.black} strokeWidth="37" />
@@ -33,7 +33,7 @@ export function Relay({ id, seed }: { id: string; seed: number }) {
       <path d="M643 108L669 154 712 166Z" fill={ink.black} />
       <circle cx="637" cy="228" r="23" fill={ink.black} />
       <circle cx="637" cy="228" r="10" fill={ink.gold} />
-      <rect width="820" height="456" fill={plateInk(id, 'fibres')} opacity=".53" />
+      <rect width="820" height="456" className={styles.fine} fill={plateInk(id, 'fibres')} opacity=".53" />
     </>
   )
 }
@@ -57,7 +57,7 @@ export function Finish({ id, seed }: { id: string; seed: number }) {
       <rect width="820" height="456" fill={ink.gold} />
       <rect x="610" width="210" height="456" fill={ink.white} />
       <rect x="621" width="210" height="456" fill={'url(#' + id + '-finish)'} />
-      <rect width="610" height="456" fill={plateInk(id, 'screen')} opacity=".56" />
+      <rect width="610" height="456" className={styles.fine} fill={plateInk(id, 'screen')} opacity=".56" />
       <path d="M-30 395H241V338H383V302H538V249H611V456H-30Z" fill={accent} />
       <path d="M-30 340H148V293H263V266H451V197H566V143H611V249H538V302H383V338H241V395H-30Z" fill={ink.red} />
       <path d="M-30 340H148V293H263V266H451V197H566V143H611V93H507V121H416V159H318V205H218V217H122V273H-30Z" fill={ink.paper} />
@@ -76,7 +76,7 @@ export function Finish({ id, seed }: { id: string; seed: number }) {
           </g>
         ))}
       </g>
-      <rect width="820" height="456" fill={plateInk(id, 'fibres')} opacity=".85" />
+      <rect width="820" height="456" className={styles.fine} fill={plateInk(id, 'fibres')} opacity=".85" />
     </>
   )
 }

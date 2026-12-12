@@ -27,6 +27,7 @@
 .row:first-child .project { padding-top: 3px; }
 
 .tile {
+  container: yn-poster / inline-size;
   aspect-ratio: 1.6;
   overflow: hidden;
   border-radius: var(--yn-radius-sm);
