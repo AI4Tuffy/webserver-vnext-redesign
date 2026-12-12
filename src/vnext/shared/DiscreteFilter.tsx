@@ -34,7 +34,7 @@ export function DiscreteFilter({
     const panel = panelRef.current
     if (!trigger || !panel) return
 
-    const placeAbove = () => {
+    const placePanel = () => {
       if (!panel.matches(':popover-open')) return
       const triggerBounds = trigger.getBoundingClientRect()
       const { offsetWidth, offsetHeight } = panel
@@ -43,25 +43,30 @@ export function DiscreteFilter({
         '--popover-left',
         `${Math.max(8, Math.min(triggerBounds.right - offsetWidth, viewportWidth - offsetWidth - 8))}px`
       )
-      panel.style.setProperty('--popover-top', `${Math.max(8, triggerBounds.top - offsetHeight - 8)}px`)
-      panel.dataset.positioned = 'true'
+      const below = document.documentElement.clientHeight - triggerBounds.bottom - 8
+      const above = triggerBounds.top - 8
+      const flip = below < offsetHeight + 8 && above > below
+      const top = flip ? triggerBounds.top - offsetHeight - 8 : triggerBounds.bottom + 8
+      panel.style.setProperty('--popover-top', `${Math.max(8, top)}px`)
+      panel.dataset.positioned = flip ? 'above' : 'below'
     }
 
     const clearPosition = () => {
       delete panel.dataset.positioned
     }
     panel.addEventListener('beforetoggle', clearPosition)
-    panel.addEventListener('toggle', placeAbove)
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(placeAbove) : undefined
+    panel.addEventListener('toggle', placePanel)
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(placePanel) : undefined
     observer?.observe(trigger)
-    window.addEventListener('resize', placeAbove)
-    window.addEventListener('scroll', placeAbove, true)
+    observer?.observe(panel)
+    window.addEventListener('resize', placePanel)
+    window.addEventListener('scroll', placePanel, true)
     return () => {
       panel.removeEventListener('beforetoggle', clearPosition)
-      panel.removeEventListener('toggle', placeAbove)
+      panel.removeEventListener('toggle', placePanel)
       observer?.disconnect()
-      window.removeEventListener('resize', placeAbove)
-      window.removeEventListener('scroll', placeAbove, true)
+      window.removeEventListener('resize', placePanel)
+      window.removeEventListener('scroll', placePanel, true)
     }
   }, [])
 

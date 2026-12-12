@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react'
-import { forwardRef, type ChangeEvent, type ReactNode } from 'react'
+import { forwardRef, useRef, type ChangeEvent, type ReactNode } from 'react'
 import styles from './Toolbar.module.css'
 
 /** 标准筛选工具条：把搜索框、分段切换与过滤控件贴近结果列表排布。 */
@@ -47,6 +47,7 @@ export function SearchInput({
   clearable?: boolean
   className?: string
 }) {
+  const inputRef = useRef<HTMLInputElement>(null)
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     onChange?.(event)
     onValueChange?.(event.currentTarget.value)
@@ -64,6 +65,7 @@ export function SearchInput({
         className={styles.searchField}
         onChange={handleChange}
         placeholder={placeholder ?? label}
+        ref={inputRef}
         type="search"
         value={value}
       />
@@ -71,7 +73,10 @@ export function SearchInput({
         <button
           aria-label={`清空${label}`}
           className={styles.clearButton}
-          onClick={() => onValueChange?.('')}
+          onClick={() => {
+            onValueChange('')
+            inputRef.current?.focus({ preventScroll: true })
+          }}
           type="button"
         >
           <X aria-hidden="true" size={14} />

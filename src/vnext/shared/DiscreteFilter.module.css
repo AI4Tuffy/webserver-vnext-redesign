@@ -27,12 +27,18 @@
 }
 
 .popover:popover-open[data-positioned] {
-  transform-origin: bottom right;
+  --entry: -8px;
+  transform-origin: top right;
   animation: popover-rise var(--yn-motion-normal) var(--yn-ease-emphasized);
 }
 
+.popover:popover-open[data-positioned='above'] {
+  --entry: 8px;
+  transform-origin: bottom right;
+}
+
 @keyframes popover-rise {
-  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  from { opacity: 0; transform: translateY(var(--entry)) scale(.97); }
 }
 
 .heading {

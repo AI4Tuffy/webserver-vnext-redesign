@@ -34,6 +34,7 @@ describe('unified shared UI kit', () => {
     expect(input).toHaveValue('heap')
     fireEvent.click(screen.getByRole('button', { name: '清空搜索题目' }))
     expect(onValueChange).toHaveBeenCalledWith('')
+    expect(input).toHaveFocus()
   })
 
   it('propagates discrete stops, announces the new value and resets to the first stop', () => {
