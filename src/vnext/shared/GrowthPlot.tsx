@@ -47,6 +47,11 @@ export function GrowthPlot({
   return (
     <div className={styles.trendLayout} data-timeline={timeline || undefined}>
       <div className={styles.plot}>
+        <div className={styles.scale} aria-hidden>
+          <span>{geometry.ceiling}</span>
+          <span>{geometry.ceiling / 2}</span>
+          <span>0</span>
+        </div>
         <svg
           aria-label={`${metric}趋势，当前 ${reading} 共 ${active.point.cumulativeSolved} 题`}
           aria-keyshortcuts="ArrowLeft ArrowRight Home End PageUp PageDown"
@@ -70,7 +75,7 @@ export function GrowthPlot({
             setCursor(Math.max(0, Math.min(last, target)))
           }}
         >
-          {[50, 100, 150, 196].map((y) => (
+          {[16, 61, 106, 151, 196].map((y) => (
             <line className={styles.trendGrid} key={y} x1="0" x2="720" y1={y} y2={y} />
           ))}
           <g className={styles.track}>
@@ -92,7 +97,7 @@ export function GrowthPlot({
         {timeline && (
           <div className={styles.axisDates} aria-hidden="true">
             <span>{shortDate.format(day(trend[0].date))}</span>
-            <span>{shortDate.format(day(trend[last].date))}</span>
+            {trend[0].date.slice(0, 7) !== trend[last].date.slice(0, 7) && <span>{shortDate.format(day(trend[last].date))}</span>}
           </div>
         )}
       </div>

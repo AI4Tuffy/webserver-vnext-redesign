@@ -71,7 +71,6 @@ export function TeamDetailHeader({
           <>
             <ActionButton
               icon={<UserPlus size={15} />}
-              shape="pill"
               size="sm"
               tone="primary"
               onClick={() => c.setTab('invite')}
@@ -80,7 +79,6 @@ export function TeamDetailHeader({
             </ActionButton>
             <ActionButton
               icon={<ClipboardCheck size={15} />}
-              shape="pill"
               size="sm"
               onClick={() => c.setTab('requests')}
             >
@@ -88,7 +86,6 @@ export function TeamDetailHeader({
             </ActionButton>
             <ActionButton
               icon={<Settings2 size={15} />}
-              shape="pill"
               size="sm"
               onClick={() => c.setTab('settings')}
             >

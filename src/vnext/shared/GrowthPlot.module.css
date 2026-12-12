@@ -7,6 +7,7 @@
 
 .trendChart {
   display: block;
+  cursor: crosshair;
   width: 100%;
   min-width: 0;
   overflow: visible;
@@ -80,7 +81,27 @@
 }
 
 .plot {
+  display: grid;
+  container-type: inline-size;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
   min-width: 0;
+}
+.scale {
+  display: grid;
+  grid-template-rows: 16fr 90fr 90fr 24fr;
+  align-items: start;
+  min-height: 0;
+  height: 100%;
+  color: var(--yn-color-muted);
+  font: 400 var(--yn-font-xs) / 1 var(--yn-font-mono);
+  text-align: end;
+}
+.scale::before { content: ''; }
+.scale > * { transform: translateY(-50%); }
+@container (max-width: 510px) {
+  .trendDot { r: 8px; }
+  .trendCursor { stroke-width: 2px; }
 }
 
 .trendLayout[data-timeline] {
@@ -102,6 +123,7 @@
 }
 
 .axisDates {
+  grid-column: 2;
   display: flex;
   justify-content: space-between;
   color: var(--yn-color-muted);
@@ -115,5 +137,3 @@
 }
 @keyframes plot { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes point { from { opacity: 0; } }
-
-.trendChart { cursor: crosshair; }

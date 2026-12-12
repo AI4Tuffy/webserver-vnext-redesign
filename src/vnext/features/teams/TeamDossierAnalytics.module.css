@@ -1,26 +1,33 @@
 .charts {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: var(--yn-space-5);
+  gap: clamp(28px, 4vw, 62px);
+  padding-top: var(--yn-space-2);
 }
 
 .card,
 .matches {
   display: flex;
   flex-direction: column;
-  gap: var(--yn-space-5);
+  gap: var(--yn-space-2);
   min-width: 0;
 }
 
+.matches {
+  padding-top: var(--yn-space-5);
+  border-top: 1px solid var(--yn-color-border-strong);
+}
 .radarFigure {
   display: grid;
   align-content: center;
   justify-items: center;
   flex: 1;
   gap: var(--yn-space-2);
-  margin: 0;
+  width: min(100%, 300px);
+  margin: 0 auto;
 }
 
+.radarCaption { justify-content: center; }
 .radarCaption,
 .issue {
   display: flex;
@@ -95,6 +102,8 @@
   .charts {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .card + .card { border-top: 1px solid var(--yn-color-border-strong); padding-top: var(--yn-space-5); }
 
   .mobileStats {
     display: block;

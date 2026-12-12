@@ -16,7 +16,7 @@
 .radarLabel {
   fill: var(--yn-color-muted);
   font-family: var(--yn-font-mono);
-  font-size: 9px;
+  font-size: 10px;
 }
 
 .axisGroup[data-active] .radarAxis {

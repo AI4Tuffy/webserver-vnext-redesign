@@ -86,10 +86,6 @@ export function TeamOperationsArt() {
           <feColorMatrix type="saturate" values="0" />
           <feComponentTransfer><feFuncA tableValues="0 .39" type="table" /></feComponentTransfer>
         </filter>
-        <filter id={`${id}-dry-pencil`}>
-          <feTurbulence baseFrequency=".35" numOctaves="3" seed="21" type="fractalNoise" />
-          <feDisplacementMap in="SourceGraphic" scale="2.1" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
         <pattern height="12" id={`${id}-survey-grid`} patternTransform="rotate(1)" patternUnits="userSpaceOnUse" width="12">
           <path d="M12 0H0V12" fill="none" stroke={ink} strokeOpacity=".32" strokeWidth=".55" />
         </pattern>
@@ -157,19 +153,19 @@ export function TeamOperationsArt() {
           ))}
         </g>
 
-        <g fill="none" filter={`url(#${id}-dry-pencil)`} strokeLinecap="round">
-          <path d="M55 76q9 2 15 20t45 34q22 3 44 9t67 5q17 3 32 10 31 14 60 12 35 1 78 15l45 26" stroke={ink} strokeWidth="3.3" />
-          <path d="M56 78q7 9 14 16 13 28 46 37l42 6 30 6 36-1 34 12q32 13 59 10l34 7 48 13 40 23" opacity=".69" stroke={ink} strokeWidth="1.4" />
-          <path d="M122 378c28-11 54-9 86-33 31-22 46-18 77-48 13-13 27-30 51-31 22-2 42-20 56-35q15-13 49-24" stroke={blue} strokeWidth="3.05" />
-          <path d="M121 381c27-12 54-9 86-34 29-20 52-21 78-48 16-15 26-30 51-33m44-26q17-25 59-31" opacity=".64" stroke={blue} strokeWidth="1.15" />
-          <path d="M441 207q20 0 37-8l22-3 14 2 15-2m-19-5 10 6-10 6m-247-63-10 18m15-16-11 18m68 96-4 15m8-15-4 15" stroke={ink} strokeWidth="2.6" />
+        <g fill="none" strokeLinecap="round">
+          <path className={styles.route} pathLength="1" d="M55 76q9 2 15 20t45 34q22 3 44 9t67 5q17 3 32 10 31 14 60 12 35 1 78 15l45 26" stroke={ink} strokeWidth="3.3" />
+          <path className={styles.route} pathLength="1" d="M56 78q7 9 14 16 13 28 46 37l42 6 30 6 36-1 34 12q32 13 59 10l34 7 48 13 40 23" opacity=".69" stroke={ink} strokeWidth="1.4" />
+          <path className={styles.route} pathLength="1" d="M122 378c28-11 54-9 86-33 31-22 46-18 77-48 13-13 27-30 51-31 22-2 42-20 56-35q15-13 49-24" stroke={blue} strokeWidth="3.05" />
+          <path className={styles.route} pathLength="1" d="M121 381c27-12 54-9 86-34 29-20 52-21 78-48 16-15 26-30 51-33m44-26q17-25 59-31" opacity=".64" stroke={blue} strokeWidth="1.15" />
+          <path className={styles.finish} pathLength="1" d="M441 207q20 0 37-8l22-3 14 2 15-2m-19-5 10 6-10 6m-247-63-10 18m15-16-11 18m68 96-4 15m8-15-4 15" stroke={ink} strokeWidth="2.6" />
         </g>
 
-        <path d="M426 203q2-12 14-12 14-2 17 12 2 12-10 17-13 6-20-4-4-5-1-13Zm5 10c-4-8 1-15 8-17 8-2 14 4 13 11-1 10-16 13-21 6Z" fill="none" stroke={ink} strokeWidth="1.5" />
-        <circle cx="441" cy="207" r="4.5" fill={ink} />
-        <path d="m436 188-2-5m12 5 2-5m8 8 5-4m-33 36-2 5m13-4-1 6m10-9 4 5" fill="none" opacity=".65" stroke={ink} strokeWidth="1.05" />
-        <path d="M528 196q1-24 0-42l7 2 7 3 9 5 10 4-10 4-10 5-12 3" fill={flag} stroke={flag} strokeLinejoin="round" strokeWidth="1.8" />
-        <path d="m531 159 6 3m1 8 10-1-8 4m-9-7 3 1" fill="none" opacity=".36" stroke={chart} strokeWidth=".72" />
+        <path className={styles.join} pathLength="1" d="M426 203q2-12 14-12 14-2 17 12 2 12-10 17-13 6-20-4-4-5-1-13Zm5 10c-4-8 1-15 8-17 8-2 14 4 13 11-1 10-16 13-21 6Z" fill="none" stroke={ink} strokeWidth="1.5" />
+        <circle className={styles.join} cx="441" cy="207" r="4.5" fill={ink} />
+        <path className={styles.join} pathLength="1" d="m436 188-2-5m12 5 2-5m8 8 5-4m-33 36-2 5m13-4-1 6m10-9 4 5" fill="none" opacity=".65" stroke={ink} strokeWidth="1.05" />
+        <path className={styles.flag} pathLength="1" d="M528 196q1-24 0-42l7 2 7 3 9 5 10 4-10 4-10 5-12 3" fill={flag} stroke={flag} strokeLinejoin="round" strokeWidth="1.8" />
+        <path className={styles.flag} pathLength="1" d="m531 159 6 3m1 8 10-1-8 4m-9-7 3 1" fill="none" opacity=".36" stroke={chart} strokeWidth=".72" />
       </g>
       <rect className={styles.paperTexture} filter={`url(#${id}-paper-cloud)`} height={HEIGHT} pointerEvents="none" width={WIDTH} />
       <Grain height={HEIGHT} id={id} width={WIDTH} />

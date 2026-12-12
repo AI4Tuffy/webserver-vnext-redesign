@@ -15,3 +15,20 @@
 .paperTexture {
   mix-blend-mode: overlay;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .route, .finish {
+    stroke-dasharray: 1;
+    animation: trace 920ms var(--yn-ease-standard) 140ms backwards;
+  }
+  .finish { animation-delay: 1s; animation-duration: 460ms; }
+  .join { transform-origin: 441px 207px; animation: mark 400ms ease 880ms backwards; }
+  .flag { transform-origin: 528px 196px; animation: mark 420ms var(--yn-ease-standard) 1.32s backwards; }
+  .plate:hover .flag { transform: rotate(-5deg); transition: transform 320ms var(--yn-ease-standard); }
+}
+@keyframes trace { from { stroke-dashoffset: 1; } }
+@keyframes mark {
+  from { opacity: 0; transform: scale(.45); }
+  65% { transform: scale(1.12); }
+  to { transform: scale(1); }
+}

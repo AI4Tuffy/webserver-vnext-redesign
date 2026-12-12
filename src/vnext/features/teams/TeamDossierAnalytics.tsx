@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { DataTable, SectionHeader, SurfaceCard } from '../../shared'
+import { DataTable, SectionHeader } from '../../shared'
 import { GrowthPlot } from '../../shared/GrowthPlot'
 import { SkillRadar } from '../../shared/SkillRadar'
 import styles from './TeamDossierAnalytics.module.css'
@@ -98,18 +98,18 @@ export function TeamDossierAnalytics({ analytics }: { analytics: Analytics }) {
   return (
     <>
       <div className={styles.charts}>
-        <SurfaceCard className={styles.card}>
-          <SectionHeader title="团队能力雷达" description="近一年 · 各方向取成员最高能力值" />
+        <section className={styles.card}>
+          <SectionHeader title="团队能力雷达" description="近一年，每个方向取成员中的最高值" />
           {canChart && roster ? <TeamRadar axes={roster.dimensions} /> : <p className={styles.empty}>{noMembers}</p>}
-        </SurfaceCard>
-        <SurfaceCard className={styles.card}>
-          <SectionHeader title="团队解题成长趋势" description="近一年 · 按日累计成员解题增量" />
+        </section>
+        <section className={styles.card}>
+          <SectionHeader title="解题趋势" description="近一年，按成员汇总，同一题可计入多人" />
           {canChart && roster?.trend.length ? (
             <GrowthPlot metric="成员累计解题" timeline trend={roster.trend} />
           ) : (
             <p className={styles.empty}>{canChart ? '本年度暂无解题趋势。' : noMembers}</p>
           )}
-        </SurfaceCard>
+        </section>
       </div>
       {roster?.unavailable || analytics.roster?.failed ? (
         <div className={styles.issue} role="status">
@@ -119,10 +119,10 @@ export function TeamDossierAnalytics({ analytics }: { analytics: Analytics }) {
           </button>
         </div>
       ) : null}
-      <SurfaceCard className={styles.matches}>
+      <section className={styles.matches}>
         <SectionHeader
-          title="参赛征战记录"
-          description={history && history.matches.length > 0 ? '已开赛的公开积分榜 · 按开赛时间倒序' : undefined}
+          title="参赛记录"
+          description={history && history.matches.length > 0 ? '按开赛时间倒序，点击赛事查看公开积分榜' : undefined}
         />
         {history?.matches.length ? (
           <MatchHistory matches={history.matches} />
@@ -141,7 +141,7 @@ export function TeamDossierAnalytics({ analytics }: { analytics: Analytics }) {
             </button>
           </div>
         ) : null}
-      </SurfaceCard>
+      </section>
     </>
   )
 }

@@ -2,7 +2,7 @@ import { Crown, UserMinus } from 'lucide-react'
 import type { Ref } from 'react'
 import { Link } from 'react-router'
 import type { TeamInfoModel } from '@Api'
-import { ActionMenu, DataState, SectionHeader, SurfaceCard } from '../../shared'
+import { ActionMenu, DataState, SectionHeader } from '../../shared'
 import { MemberAvatar } from './TeamAvatar'
 import type { TeamConfirmation } from './TeamConfirmationDialog'
 import styles from './TeamMembersPanel.module.css'
@@ -30,28 +30,8 @@ export function TeamMembersPanel({
             const id = member.id
             const insight = id ? insights[id] : undefined
             return (
-              <SurfaceCard as="article" aria-label={name} key={id ?? name} className={styles.card}>
-                <div className={styles.identity}>
-                  <MemberAvatar name={name} src={member.avatar} />
-                  {isCaptain && id && !member.captain && (
-                    <ActionMenu
-                      label={`${name}的成员操作`}
-                      items={[
-                        {
-                          label: '移交队长',
-                          icon: <Crown size={15} />,
-                          onSelect: () => onConfirm({ kind: 'transfer', userId: id, memberName: name }),
-                        },
-                        {
-                          label: '移出战队',
-                          icon: <UserMinus size={15} />,
-                          danger: true,
-                          onSelect: () => onConfirm({ kind: 'kick', userId: id, memberName: name }),
-                        },
-                      ]}
-                    />
-                  )}
-                </div>
+              <article aria-label={name} key={id ?? name} className={styles.card}>
+                <MemberAvatar name={name} src={member.avatar} />
                 <h3 className={styles.name}>
                   {id ? (
                     <Link className={styles.link} to={`/users/${id}`}>
@@ -74,7 +54,27 @@ export function TeamMembersPanel({
                     {insight.solvedCount != null && <span>近一年解出 {insight.solvedCount} 题</span>}
                   </div>
                 )}
-              </SurfaceCard>
+                <div className={styles.menu}>
+                  {isCaptain && id && !member.captain && (
+                    <ActionMenu
+                      label={`${name}的成员操作`}
+                      items={[
+                        {
+                          label: '移交队长',
+                          icon: <Crown size={15} />,
+                          onSelect: () => onConfirm({ kind: 'transfer', userId: id, memberName: name }),
+                        },
+                        {
+                          label: '移出战队',
+                          icon: <UserMinus size={15} />,
+                          danger: true,
+                          onSelect: () => onConfirm({ kind: 'kick', userId: id, memberName: name }),
+                        },
+                      ]}
+                    />
+                  )}
+                </div>
+              </article>
             )
           })}
         </div>

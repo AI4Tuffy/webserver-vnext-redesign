@@ -22,7 +22,7 @@ export function TeamsPage() {
         <TeamDetail controller={c} team={selectedTeam} />
       ) : (
         <>
-          <h1 className={accessibility.srOnly}>战队协作</h1>
+          {!welcome && <h1 className={accessibility.srOnly}>战队协作</h1>}
           {welcome ? (
             <TeamEntry onAction={account.isAuthenticated ? c.setEntryAction : undefined} />
           ) : (

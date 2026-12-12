@@ -31,18 +31,23 @@ export interface TrendGeometry {
   area: string
   points: Array<{ x: number; y: number; point: TrendSample }>
   maximum: number
+  ceiling: number
 }
 
 export function buildTrendGeometry(trend: TrendSample[], width = 720, height = 220): TrendGeometry {
   const plotTop = 16
   const plotBottom = height - 24
   const maximum = Math.max(1, ...trend.map((item) => item.cumulativeSolved))
+  // 四段等距整数刻度，尽量靠近最大值，同时避免将半道题印在纵轴上。
+  const power = 10 ** Math.floor(Math.log10(maximum / 4))
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10].find((factor) => factor * power * 4 >= maximum) ?? 10
+  const ceiling = 4 * Math.ceil(step * power)
   const points = trend.map((point, index) => ({
     x: trend.length <= 1 ? 0 : (index / (trend.length - 1)) * width,
-    y: plotBottom - (point.cumulativeSolved / maximum) * (plotBottom - plotTop),
+    y: plotBottom - (point.cumulativeSolved / ceiling) * (plotBottom - plotTop),
     point,
   }))
   const line = points.map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ')
   const area = points.length ? `0,${plotBottom} ${line} ${width},${plotBottom}` : ''
-  return { line, area, points, maximum }
+  return { line, area, points, maximum, ceiling }
 }

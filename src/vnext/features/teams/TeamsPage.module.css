@@ -1,15 +1,16 @@
-.entryTitle {
-  margin: 0;
-  font: 400 clamp(22px, 2vw, 28px) / 1.25 var(--yn-font-serif);
+.entry {
+  --yn-page-title-font: var(--yn-font-serif);
+  --yn-page-title-size: clamp(33px, 3.9vw, 58px);
+  --yn-page-title-weight: 400;
+  --yn-page-description-size: 16px;
+  --yn-page-description-width: 27em;
+  --yn-page-illustration-width: 53%;
+  margin-block: clamp(6px, 3vw, 48px);
 }
-
-.entryDescription {
-  margin: 0;
-  max-width: 54ch;
-  color: var(--yn-color-text-secondary);
-  line-height: 1.65;
-}
-
+.choices { width: 100%; margin-top: 12px; }
+.choice { display: flex; gap: 14px; align-items: center; }
+.mark { display: grid; place-items: center; width: 28px; height: 28px; }
+.plane { width: 32px; height: 32px; }
 .state {
   display: grid;
   justify-items: center;
