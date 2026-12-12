@@ -57,10 +57,10 @@
 }
 
 .pageDescription {
-  max-width: 68ch;
+  max-width: var(--yn-page-description-width, 68ch);
   margin: var(--yn-space-3) 0 0;
   color: var(--yn-color-text-secondary);
-  font-size: var(--yn-font-md);
+  font-size: var(--yn-page-description-size, var(--yn-font-md));
   line-height: 1.7;
 }
 
@@ -81,7 +81,6 @@
   grid-template-areas: 'title illustration';
   align-items: center;
   gap: var(--yn-space-4) clamp(16px, 4vw, 56px);
-  padding-bottom: var(--yn-space-5);
 }
 
 .pageHeading[data-illustrated='true']:has(> .pageActions) {

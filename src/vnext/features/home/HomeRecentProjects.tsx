@@ -1,7 +1,8 @@
+import { ArrowUpRight } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { TrainingCourseEnrollmentStatus, TrainingCourseModel, TrainingCourseProgressStatus } from '@Api'
-import { DataState, SectionHeader, SurfaceCard } from '../../shared'
+import { DataState, SectionHeader } from '../../shared'
 import { PosterImage } from '../../shared/Primitives'
 import { GamePoster } from '../games/GamePosterArt'
 import { formatGameRange, GameCatalogItem, participationLabel, useGameCatalog } from '../games/gameCatalog'
@@ -106,39 +107,25 @@ function ChapterProgress({ done, total }: { done: number; total: number }) {
   const completed = Math.max(0, Math.min(total, done))
   return (
     <>
-      <span
-        className={styles.progress}
-        role="progressbar"
-        aria-label="已完成章节"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={completed}
-      >
-        <span
-          className={styles.progressFill}
-          ref={(fill) => {
-            if (fill) fill.style.width = (completed / total) * 100 + '%'
-          }}
-        />
-      </span>
-      已完成 {done} / {total} 章
+      <progress aria-label="已完成章节" className={styles.progress} max={total} value={completed} />
+      {completed} / {total} 章
     </>
   )
 }
 
-/** 最近参加的项目最多展示三张横卡；左侧封面与对应赛事或课程目录一致。 */
+/** 最近参加的项目最多展示三项；左侧封面与对应赛事或课程目录一致。 */
 export function HomeRecentProjects({ userId }: { userId?: string }) {
   const projects = useRecentProjects(userId)
   const ready = !projects.loading || Boolean(projects.error)
   const items = ready ? projects.items : []
 
   return (
-    <SurfaceCard className={styles.panel}>
-      <SectionHeader title="最近参加的项目" />
+    <section className={styles.panel}>
+      <SectionHeader title="最近参与" />
       {items.length ? (
         <ul aria-label="最近参加的项目" className={styles.projects}>
           {items.map((item) => (
-            <li key={item.id}>
+            <li className={styles.row} key={item.id}>
               <Link className={styles.project} to={item.route}>
                 <span aria-hidden="true" className={styles.tile}>
                   {item.art.status ? (
@@ -155,6 +142,7 @@ export function HomeRecentProjects({ userId }: { userId?: string }) {
                     {item.progress ? <ChapterProgress {...item.progress} /> : item.subtitle}
                   </span>
                 </span>
+                <ArrowUpRight aria-hidden className={styles.arrow} size={17} />
               </Link>
             </li>
           ))}
@@ -172,6 +160,6 @@ export function HomeRecentProjects({ userId }: { userId?: string }) {
       ) : (
         <p className={styles.empty}>没有最近参加的项目</p>
       )}
-    </SurfaceCard>
+    </section>
   )
 }

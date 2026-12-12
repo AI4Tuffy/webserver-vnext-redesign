@@ -1,0 +1,35 @@
+.landscape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wave {
+    stroke-dasharray: 1;
+    animation: trace 720ms ease-out both;
+  }
+  .samples { animation: sweep 720ms ease-out 110ms backwards; }
+  .track { animation: sweep 950ms var(--yn-ease-standard) 440ms backwards; }
+  .flag {
+    transform-origin: 530px 70px;
+    animation: hoist 640ms var(--yn-ease-emphasized) 1160ms backwards;
+  }
+
+  .breeze { transform-origin: 530px 70px; }
+  .landscape:hover .breeze { animation: gust 860ms ease-in-out; }
+}
+
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sweep { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes hoist {
+  0% { transform: scaleX(.03) skewY(36deg); }
+  66% { transform: scaleX(1.06) skewY(-6deg); }
+  100% { transform: none; }
+}
+@keyframes gust {
+  28% { transform: scaleX(.91) skewY(7deg); }
+  58% { transform: scaleX(1.04) skewY(-5deg); }
+  80% { transform: skewY(2deg); }
+}

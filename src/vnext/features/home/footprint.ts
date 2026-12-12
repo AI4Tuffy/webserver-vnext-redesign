@@ -17,6 +17,7 @@ export interface FootprintCell {
   key: string
   level: HeatmapCell['level']
   future: boolean
+  total: number
 }
 
 /** 按可用宽度计算能放下的周数。 */
@@ -52,7 +53,8 @@ export function buildFootprint(points: UserActivityPoint[], weeks: number, today
     date.setDate(start.getDate() + index)
     const key = localDateKey(date)
     const future = date > end
-    return { key, future, level: future ? 0 : activityLevel(totals.get(key) ?? 0) }
+    const total = future ? 0 : totals.get(key) ?? 0
+    return { key, future, total, level: activityLevel(total) }
   })
 
   const weekMonths = Array.from({ length: weeks }, (_, week) => {

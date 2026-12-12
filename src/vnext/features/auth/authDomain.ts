@@ -1,15 +1,6 @@
 export type PendingReason = 'approval' | 'email-verification' | 'unknown'
 
-export function safeReturnUrl(value: string | null | undefined, fallback = '/') {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return fallback
-
-  try {
-    const parsed = new URL(value, window.location.origin)
-    return parsed.origin === window.location.origin ? `${parsed.pathname}${parsed.search}${parsed.hash}` : fallback
-  } catch {
-    return fallback
-  }
-}
+export { safeReturnUrl } from '../../shared/urls'
 
 export function normalizeEncodedParameter(value: string | null) {
   return value?.replaceAll(' ', '+') ?? null

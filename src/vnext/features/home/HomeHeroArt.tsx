@@ -1,123 +1,79 @@
-import styles from '../../shared/art/Art.module.css'
+import { memo } from 'react'
 import { useArtId } from '../../shared/art/artIds'
-import { CaptionBand, EraSplit, Grain, PRINT, PrintDefs, round, url } from '../../shared/art/print'
+import { ink, plateInk, PrintScreens } from '../../shared/art/printmaking'
+import { mainRange, nearRange, tones } from './relief'
+import styles from './HomeHeroArt.module.css'
 
-/*
- * 首页主视觉：一幅年代拼贴，讲「夺旗」这个名字从哪来。
- * 左半是户外夺旗游戏的场地示意图（安全竞赛借用了这个游戏的名字），一面布旗插在接缝旁；
- * 同一面旗跨过接缝，到右半变成终端里的十六进制字节——旗从一块布变成了一串字符。
- */
+const paperEdge = 'M0 0H135l8 7 12 1 4 10 13 6 1 9 18 8 9 17 13 9 11 16 10 2 7 13 21 13 4 10 19 13 7 13 24 11 8 18 13 4 19 26 11 2 17 26L420 292H0Z'
+const wave = 'M-4 164C53 164 51 98 107 98S169 186 225 186S294 115 340 115S397 171 447 171'
+const samples = [[55, 130], [107, 98], [166, 142], [225, 186], [283, 153], [340, 115], [393, 142]]
+const climb = 'M-6 411L94 352L177 366L260 306L331 310L363 256L424 239L393 212L476 193L488 166L529 123'
 
-const W = 480
-const H = 300
-const AREA = 278
-const SPLIT = 240
-
-const CLOTH =
-  'M178 52C220 34 262 70 304 52C330 41 356 46 380 56C376 88 378 118 384 150C356 138 330 136 304 148C262 166 220 132 178 148Z'
-
-const FLAG_BYTES = '79 69 6e 79 75 7b 68 65 6c 6c 6f 5f 63 74 66 7d '
-
-/** 场地示意图：两块领地、中线、各自的旗与「监狱」，圆点与叉号代表两队队员。 */
-function FieldDiagram({ id }: { id: string }) {
-  const players: Array<[number, number, 'o' | 'x']> = [
-    [52, 204, 'o'], [78, 236, 'o'], [96, 212, 'o'], [140, 206, 'x'], [158, 240, 'x'], [190, 216, 'x'], [112, 248, 'o'],
-  ]
+function Mountains({ range }: { range: typeof mainRange }) {
   return (
     <g>
-      <text className={styles.serif} fill={PRINT.ink} fontSize="9" fontStyle="italic" x="24" y="176">
-        The field game
-      </text>
-      <rect fill="none" height="80" stroke={PRINT.ink} strokeWidth="1" width="190" x="24" y="184" />
-      <rect fill={url(id, 'hatch')} height="80" opacity="0.35" width="95" x="119" y="184" />
-      <path d="M119 184V264" stroke={PRINT.ink} strokeDasharray="4 3" strokeWidth="0.9" />
-      <rect fill="none" height="16" stroke={PRINT.ink} strokeWidth="0.7" width="16" x="28" y="188" />
-      <rect fill="none" height="16" stroke={PRINT.ink} strokeWidth="0.7" width="16" x="194" y="244" />
-      <path d="M36 248V232L46 236L36 240" fill={PRINT.riso} stroke={PRINT.ink} strokeWidth="0.7" />
-      {players.map(([x, y, team]) =>
-        team === 'o' ? (
-          <circle cx={x} cy={y} fill="none" key={`${x}-${y}`} r="3" stroke={PRINT.ink} strokeWidth="0.9" />
-        ) : (
-          <path d={`M${x - 3} ${y - 3}l6 6M${x + 3} ${y - 3}l-6 6`} key={`${x}-${y}`} stroke={PRINT.ink} strokeWidth="0.9" />
-        )
-      )}
-      <path d="M96 212C108 206 124 206 140 206" fill="none" stroke={PRINT.pencil} strokeDasharray="1.5 2" strokeWidth="0.8" />
+      <path d={range.edge + 'V488H-50Z'} fill={ink.blue} />
+      {range.floors.map((d, index) => <path d={d} fill={tones[index]} key={index} />)}
+      <path d={range.dark} fill={ink.blue} />
+      <path d={range.light} fill={ink.ice} opacity=".85" />
+      <path d={range.edge} fill="none" stroke={ink.navy} strokeWidth="1.35" />
     </g>
   )
 }
 
-export function HomeHeroArt() {
-  const id = useArtId('hero')
-
-  const pole = (color: string) => (
-    <g>
-      <path d="M178 252V44" stroke={color} strokeLinecap="round" strokeWidth="2.6" />
-      <circle cx="178" cy="40" fill={PRINT.paper} r="4.5" stroke={color} strokeWidth="1.3" />
-    </g>
-  )
-
-  const before = (
-    <>
-      <rect fill={PRINT.paper} height={AREA} width={W} />
-      <FieldDiagram id={id} />
-      <path d={CLOTH} fill={PRINT.riso} />
-      <clipPath id={`${id}-cloth`}>
-        <path d={CLOTH} />
-      </clipPath>
-      <g clipPath={`url(#${id}-cloth)`}>
-        <rect className={styles.multiply} fill={url(id, 'hatch')} height="70" opacity="0.6" width="220" x="170" y="104" />
-        <path
-          d="M188 66C214 56 238 76 262 66M188 92C214 84 238 102 262 92M188 120C214 112 238 128 262 120"
-          fill="none"
-          stroke={PRINT.ink}
-          strokeOpacity="0.35"
-          strokeWidth="0.6"
-        />
-      </g>
-      <path d={CLOTH} fill="none" stroke={PRINT.ink} strokeWidth="1.3" />
-      {pole(PRINT.ink)}
-      <path d="M164 254H194M168 258H190" stroke={PRINT.ink} strokeWidth="0.8" />
-    </>
-  )
-
-  const rows = Array.from({ length: 12 }, (_, row) => FLAG_BYTES.repeat(4).slice((row * 9) % 48))
-  const after = (
-    <>
-      <rect fill={PRINT.night} height={AREA} width={W} />
-      <path d={CLOTH} fill={PRINT.riso} fillOpacity="0.22" />
-      <g clipPath={`url(#${id}-cloth)`}>
-        {rows.map((row, index) => (
-          <text className={styles.pre} fill={index % 3 === 1 ? '#f0c03e' : '#f28b7c'} fontSize="7.4" key={index} x="168" y={round(46 + index * 9.2)}>
-            {row}
-          </text>
-        ))}
-      </g>
-      <path d={CLOTH} fill="none" stroke="#f28b7c" strokeDasharray="3 2" strokeWidth="1" />
-      {pole('#8b877d')}
-      {[
-        ['$ nc chall.yinyu 31337', '#9fd6a9'],
-        ['> AAAA… ret 0x401196', '#dcd8cc'],
-        ['$ cat flag.txt', '#9fd6a9'],
-        ['yinyu{hello_ctf}', '#f0c03e'],
-      ].map(([line, color], index) => (
-        <text className={styles.mono} fill={color} fontSize="8" key={line} x="256" y={196 + index * 16}>
-          {line}
-        </text>
-      ))}
-    </>
-  )
-
+/** 方格纸上取出的采样点在山脊上重新连成一条通往旗帜的路线。 */
+export const HomeHeroArt = memo(function HomeHeroArt({ edition = 0 }: { edition?: number }) {
+  const id = useArtId('signal')
   return (
     <svg
-      aria-label="年代拼贴插图：左半是户外夺旗游戏的场地示意图，两块领地、中线和两队队员，一面红色布旗插在接缝旁；同一面旗跨过接缝，到右半变成终端里的十六进制字节，下方终端读出 flag。"
-      className={styles.svg}
+      aria-label="信号采样与夺旗。方格纸上的波形被标出采样点，点与点在山脊上连成一条路，终点是一面红旗。"
+      className={styles.landscape}
+      focusable="false"
       role="img"
-      viewBox={`0 0 ${W} ${H}`}
+      viewBox="0 0 820 456"
+      preserveAspectRatio="xMidYMid slice"
     >
-      <PrintDefs grain={0.26} id={id} />
-      <EraSplit after={after} afterTag="2026" afterTagColor={PRINT.paper} before={before} beforeTag="c. 1900" height={AREA} id={id} split={SPLIT} width={W} />
-      <CaptionBand height={H} note="Capture the flag: a field game becomes a string" plate="PL. 0" width={W} y={AREA} />
-      <Grain height={H} id={id} width={W} />
+      <PrintScreens id={id} />
+      <rect width="820" height="456" fill={ink.paper} />
+      <circle cx="361" cy="173" r="138" fill={ink.gold} />
+      <circle cx="363" cy="171" r="138" fill={plateInk(id, 'screen')} opacity=".26" />
+      <path d={paperEdge} fill={ink.white} transform="translate(4)" />
+      <path d={paperEdge} fill={ink.ice} />
+      <path d={paperEdge} fill={plateInk(id, 'ruled')} />
+      <g stroke={ink.black} fill="none">
+        <path key={edition} d={wave} className={styles.wave} pathLength="1" strokeWidth="3.5" />
+        <g className={styles.samples} key={'samples' + edition}>
+          {samples.map(([x,y]) => (
+            <g key={x}>
+              <path d={'M' + x + ' ' + y + 'V280'} opacity=".6" strokeWidth="1.4" strokeDasharray="3 6" />
+              <circle cx={x} cy={y} r="5.5" fill={ink.black} />
+            </g>
+          ))}
+        </g>
+      </g>
+      <path d="M350 291L537 205 586 156 606 163 643 138 655 150 673 146 699 165 726 159 773 181 797 168 830 177V300Z" fill={ink.ice} />
+      <path d="M570 188L641 143 616 174 658 154 711 217M670 178L718 159 743 175 723 181 706 174" fill={ink.white} />
+      <Mountains range={mainRange} />
+      <Mountains range={nearRange} />
+      <path d="M-30 456L87 414 142 422 193 398 218 409 286 394 326 416 360 398 445 378 481 397 513 381 552 397 604 396 638 372 669 382 697 368 737 375 755 353 792 334 821 326V468H-30Z" fill={ink.navy} />
+      <g className={styles.track} key={'track' + edition}>
+        <path d={climb} fill="none" stroke={ink.navy} strokeWidth="7" strokeLinejoin="round" />
+        <path d={climb} fill="none" stroke={ink.white} strokeWidth="3" strokeLinejoin="round" />
+        {[[94,352],[177,366],[260,306],[331,310],[363,256],[424,239],[393,212],[476,193],[488,166]].map(([x,y]) => (
+          <circle key={x} cx={x} cy={y} r="5.8" stroke={ink.navy} strokeWidth="2" fill={ink.white} />
+        ))}
+      </g>
+      <path d="M529 124V47" stroke={ink.black} strokeWidth="3.5" strokeLinecap="round" />
+      <g className={styles.flag} key={'flag' + edition}>
+        <g className={styles.breeze}>
+          <path d="M531 48C569 39 595 76 643 67 596 97 573 66 531 92Z" fill={ink.red} />
+          <path d="M531 53C558 45 592 80 634 68 604 84 562 56 531 63Z" fill={ink.black} opacity=".14" />
+          <path d="M531 72Q548 63 564 69L545 83 531 92Z" fill={plateInk(id, 'screen')} opacity=".45" />
+        </g>
+      </g>
+      <circle cx="529" cy="46" r="4.5" fill={ink.black} />
+      <circle cx="529" cy="123" r="6.8" fill={ink.red} stroke={ink.white} strokeWidth="2.7" />
+      <rect width="820" height="456" fill={plateInk(id, 'fibres')} opacity=".53" />
     </svg>
   )
-}
+})

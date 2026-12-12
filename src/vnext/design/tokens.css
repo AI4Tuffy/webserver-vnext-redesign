@@ -248,3 +248,26 @@
     --yn-page-gutter: clamp(16px, 4.8vw, 36px);
   }
 }
+
+/* 原创版画的套印色，独立于控件和业务状态。 */
+:root {
+  --yn-print-sheet: #f4eddc;
+  --yn-print-snow: #fff9e9;
+  --yn-print-ice: #accfd2;
+  --yn-print-water: #5296b6;
+  --yn-print-cobalt: #216097;
+  --yn-print-abyss: #102d4a;
+  --yn-print-black: #171c1e;
+  --yn-print-orange: #e15530;
+  --yn-print-sun: #efb244;
+  --yn-print-pistachio: #c4d4ac;
+  --yn-print-iris: #424a99;
+  --yn-print-rose: #e0acb6;
+}
+
+:root[data-yinyu-theme='dark'] {
+  --yn-print-sheet: #ded6c4;
+  --yn-print-snow: #efeadc;
+  --yn-print-ice: #92b3bd;
+  --yn-print-sun: #dda34a;
+}

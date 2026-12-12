@@ -1,0 +1,54 @@
+.grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(7, auto);
+  gap: var(--day-gap, clamp(1px, 0.18vw, 3px));
+}
+.day {
+  composes: inkCell from './HeatmapInk.module.css';
+  display: block;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.day:focus-visible,
+.day[data-active] {
+  outline: 2px solid var(--yn-color-focus);
+  outline-offset: 1px;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: var(--yn-font-sm);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--yn-color-muted);
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  font-size: var(--yn-font-xs);
+}
+.legend .day { width: 10px; cursor: default; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .grid { animation: ink 620ms var(--yn-ease-standard) 130ms backwards; }
+  .grid:focus-within { clip-path: none !important; }
+  .day { transition: transform var(--yn-motion-fast) var(--yn-ease-standard); }
+  .day[data-active] { transform: translateY(-1px); }
+}
+@keyframes ink {
+  from { opacity: .45; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
