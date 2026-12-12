@@ -14,7 +14,20 @@
 
 要求 Node.js 24（至少 24.14）和 pnpm 11.25.0。
 
-本机前端开发与预览目录为 `D:\Work\webserver-vnext-redesign`。在仓库根目录安装依赖后运行 **`pnpm dev:demo`** 即可预览。每次启动时，演示站都会从仓库种子加载两场赛事、赛题、积分榜、练习、课程、战队和公告。需要联调本机 API 时，可显式设置 `YINYU_DEMO_BACKEND_URL`。[打开本地演示站](http://127.0.0.1:5189/)
+**在本机查看页面与演示数据**
+
+在仓库根目录运行以下命令，打开[本地演示站](http://127.0.0.1:5189/)。演示账户为 `demo-admin`，密码见 [demoAccount](scripts/demo-api.mjs#L19)。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev:demo
+```
+
+- 选手端可浏览两场公开赛事、积分榜、[练习统计](http://127.0.0.1:5189/practice/stats)、六门课程、战队和公告。课程 1 和 2 还提供[授课管理](http://127.0.0.1:5189/training/courses/1?tab=students)。
+- [后台管理](http://127.0.0.1:5189/admin/dashboard)可查看历史曲线、节点、模板、实例、队列和日志，也可在赛事、题库、用户、战队及学员组中筛选并打开详情。隐藏赛事与未发布题目只在管理端出现。
+- 内建管理样例只读，保存、删除和运维操作不会执行。课程阅读、签到与部分练习记录保存在内存中，重启后重新登录。真实判题、实时推送与组网底座需要单独接入。
+
+`pnpm dev:demo` 默认只监听本机。显式指定 `YINYU_DEMO_BACKEND_URL` 会将上游换成指定服务，部分请求将由该服务实际处理。需要直接联调业务 API 时使用下方的 `pnpm dev` 或 `pnpm start`。
 
 **连接业务后端运行 Web 服务**
 
