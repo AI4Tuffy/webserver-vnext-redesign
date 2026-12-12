@@ -1,0 +1,22 @@
+.figure { display: block; flex: none; width: var(--yn-figure-size, 108px); aspect-ratio: 1; }
+.percent {
+  font-family: var(--yn-font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  fill: var(--yn-progress-ink, var(--yn-color-text));
+  font-variant-numeric: tabular-nums;
+}
+.bar { display: block; width: 100%; height: 100%; border-radius: 2px; }
+.stack { transform-origin: left bottom; }
+@media (prefers-reduced-motion: no-preference) {
+  .needle { animation: read 1000ms var(--yn-ease-emphasized) 120ms backwards; }
+  .arc { animation: fill 920ms var(--yn-ease-standard) 110ms backwards; }
+  .shelf { animation: reveal 820ms var(--yn-ease-standard) 190ms backwards; }
+  .stack { animation: across 640ms var(--yn-ease-standard) 120ms backwards; }
+  .bar[data-axis='y'] .stack { animation-name: rise; }
+}
+@keyframes read { from { transform: rotate(-112deg); } }
+@keyframes fill { from { stroke-dasharray: 0 100; } }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes across { from { transform: scaleX(0); } }
+@keyframes rise { from { transform: scaleY(0); } }

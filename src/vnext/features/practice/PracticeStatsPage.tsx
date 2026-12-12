@@ -1,107 +1,114 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
-import { DataState, PageHeader, PageShell, ResourceMeter, SectionHeader, SpecItem, SpecStrip } from '../../shared'
+import { ActionLink, DataState, LineStamp, PageHeader, PageShell, SectionHeader } from '../../shared'
+import { AccuracyGauge, CompletionWheel, CoverageShelf } from '../../shared/ProgressFigures'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
-import { useExercises, type ExerciseInfoDto } from './api/practiceApi'
-import { practiceDifficultyLevels } from './usePracticeCatalog'
+import { useExercises, isUnauthorized } from './api/practiceApi'
+import { CategoryProgress, DifficultyDistribution } from './PracticeDistributions'
+import { calculatePracticeStats, type PracticeStats } from './practiceStats'
 import styles from './PracticeStatsPage.module.css'
 
-type Tally = { total: number; solved: number }
+export { calculatePracticeStats }
 
-function countExercise(group: Map<string, Tally>, key: string, solved: boolean) {
-  const tally = group.get(key) ?? { total: 0, solved: 0 }
-  tally.total++
-  if (solved) tally.solved++
-  group.set(key, tally)
-}
-
-export function calculatePracticeStats(exercises: ExerciseInfoDto[]) {
-  const byCategory = new Map<string, Tally>()
-  const byDifficulty = new Map<string, Tally>()
-  let solved = 0
-  let submissions = 0
-  let accepted = 0
-  for (const exercise of exercises) {
-    if (exercise.solved) solved++
-    submissions += exercise.userSubmissionCount
-    accepted += exercise.userAcceptedCount
-    countExercise(byCategory, exercise.category?.trim() || '未分类', exercise.solved)
-    countExercise(byDifficulty, exercise.difficulty?.trim() || '未标注', exercise.solved)
-  }
-  const accuracy = submissions ? Math.round(accepted / submissions * 100) : null
-  return { total: exercises.length, solved, submissions, accepted, accuracy, byCategory, byDifficulty }
-}
-
-const difficulties = practiceDifficultyLevels.flatMap((level) => level.values)
-function difficultyOrder(label: string) {
-  const index = difficulties.indexOf(label)
-  return index < 0 ? difficulties.length : index
-}
-
-function CompletionBreakdown({ title, entries, filter }: {
-  title: string
-  entries: [string, Tally][]
-  filter: 'category' | 'difficulty'
-}) {
+function ProgressSummary({ stats }: { stats: PracticeStats }) {
+  const { total, solved, byCategory, seen, accuracy, submissions, accepted } = stats
   return (
-    <section aria-label={title} className={styles.breakdown}>
-      <SectionHeader title={title} description="已完成 / 总题数" />
-      {entries.length ? (
-        <ul className={styles.meters}>
-          {entries.map(([label, { total, solved }]) => {
-            const meter = <ResourceMeter label={label} max={total} tone="ink" value={solved} />
-            const canFilter = label && label !== '未分类' && label !== '未标注'
-            return (
-              <li key={label} className={styles.meter}>
-                {canFilter ? (
-                  <Link
-                    aria-label={`查看 ${label} 题目，已完成 ${solved} / ${total}`}
-                    className={styles.meterLink}
-                    to={`/practice?${new URLSearchParams({ [filter]: label })}`}
-                  >
-                    {meter}
-                    <ArrowUpRight aria-hidden className={styles.arrow} size={16} />
-                  </Link>
-                ) : meter}
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <DataState title="暂无分布数据" description="题库开放练习后可查看完成情况。" />
-      )}
+    <section className={styles.summary} aria-label="练习概况">
+      <div className={styles.metric}>
+        <CompletionWheel total={total} solved={solved} />
+        <div className={styles.metricCopy}>
+          已完成
+          <span className={styles.value}>{solved}<span className={styles.maximum}> / {total} 题</span></span>
+          <span className={styles.detail}>{total === solved ? '题库已全部完成' : `还剩 ${total - solved} 道题`}</span>
+        </div>
+      </div>
+      <div className={styles.metric}>
+        <AccuracyGauge percent={accuracy} />
+        <div className={styles.metricCopy}>
+          提交正确率
+          <span className={styles.value}>{accuracy === null ? '—' : accuracy + '%'}</span>
+          <span className={styles.detail}>{submissions ? `${accepted} 次正确 / ${submissions} 次提交` : '尚无提交'}</span>
+        </div>
+      </div>
+      <div className={styles.metric}>
+        <CoverageShelf categories={[...byCategory.values()]} />
+        <div className={styles.metricCopy}>
+          已尝试分类
+          <span className={styles.value}>{seen}<span className={styles.maximum}> / {byCategory.size}</span></span>
+          <span className={styles.detail}>
+            {byCategory.size === seen ? '已尝试全部分类' : `还有 ${byCategory.size - seen} 类未尝试`}
+          </span>
+        </div>
+      </div>
     </section>
+  )
+}
+
+function PracticeNext({ stats }: { stats: PracticeStats }) {
+  const unfinished = stats.pending.length > 0
+  const exercises = (unfinished ? stats.pending : stats.untouched).slice(0, 3)
+  if (!exercises.length) return null
+  return (
+    <section>
+      <SectionHeader
+        title={unfinished ? '继续练习' : '尚未尝试'}
+        route="/practice?status=unsolved"
+        routeLabel={`全部未完成 (${stats.total - stats.solved})`}
+      />
+      {exercises.map((item) => (
+        <Link className={styles.exercise} key={item.id} to={'/practice/challenge/' + item.id}>
+          <LineStamp category={item.category} />
+          <span className={styles.copy}>
+            <span className={styles.title}>{item.title}</span>
+            <span className={styles.detail}>
+              {[item.category, item.difficulty, unfinished && '已提交 ' + item.userSubmissionCount + ' 次'].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+          <ArrowRight aria-hidden className={styles.arrow} size={19} />
+        </Link>
+      ))}
+    </section>
+  )
+}
+
+function Legend({ stats }: { stats: PracticeStats }) {
+  return (
+    <div className={styles.key}>
+      <span className={styles.legend} data-state="solved">已完成 {stats.solved}</span>
+      <span className={styles.legend} data-state="pending">尝试中 {stats.pending.length}</span>
+      <span className={styles.legend}>未提交 {stats.untouched.length}</span>
+    </div>
   )
 }
 
 export function PracticeStatsPage() {
   useVNextPageTitle('练习统计')
   const { data: exercises, error } = useExercises()
-  const stats = useMemo(() => exercises && calculatePracticeStats(exercises), [exercises])
+  const unauthorized = error && isUnauthorized(error)
+  const stats = useMemo(() => !unauthorized && exercises ? calculatePracticeStats(exercises) : undefined, [exercises, unauthorized])
   return (
-    <PageShell>
-      <PageHeader title="练习统计" border={false} />
-      {stats ? (
+    <PageShell className={styles.page}>
+      <PageHeader title="练习统计" border={false} actions={stats?.total ? <Legend stats={stats} /> : null} />
+      {unauthorized ? (
+        <DataState
+          title="登录后查看练习统计"
+          spot="unlock-key"
+          action={<ActionLink tone="primary" to="/account/login?returnUrl=%2Fpractice%2Fstats">登录</ActionLink>}
+        />
+      ) : stats?.total ? (
         <>
-          <SpecStrip className={styles.summary}>
-            <SpecItem label="总题数" value={stats.total} />
-            <SpecItem label="已完成" value={stats.solved} />
-            <SpecItem
-              label="正确率"
-              value={stats.accuracy === null ? '—' : `${stats.accuracy}%`}
-              detail={stats.submissions ? `${stats.accepted} 次正确 / ${stats.submissions} 次提交` : '尚无提交'}
-            />
-          </SpecStrip>
+          <ProgressSummary stats={stats} />
           <div className={styles.charts}>
-            <CompletionBreakdown filter="category" title="分类完成情况" entries={[...stats.byCategory.entries()]} />
-            <CompletionBreakdown
-              filter="difficulty"
-              title="难度分布"
-              entries={[...stats.byDifficulty.entries()].sort(([a], [b]) => difficultyOrder(a) - difficultyOrder(b))}
-            />
+            <CategoryProgress stats={stats} />
+            <div className={styles.side}>
+              <DifficultyDistribution stats={stats} />
+              <PracticeNext stats={stats} />
+            </div>
           </div>
         </>
+      ) : stats ? (
+        <DataState title="暂无练习题目" description="题库开放练习后可查看完成情况。" />
       ) : (
         <DataState
           loading={!error}

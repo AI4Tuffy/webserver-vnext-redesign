@@ -61,7 +61,23 @@ describe('practice workflow', () => {
 
     expect(stats.solved).toBe(1)
     expect(stats.accuracy).toBe(33)
-    expect(stats.byCategory.get('Web')).toEqual({ total: 2, solved: 1 })
+    expect(stats.byCategory.get('Web')).toEqual({ total: 2, solved: 1, pending: 1 })
+  })
+
+  it('counts distinct attempted categories and has no accuracy before a submission', () => {
+    const fresh = calculatePracticeStats([exercise({}), exercise({ id: 2, category: 'IR' })])
+    expect(fresh.accuracy).toBeNull()
+    expect(fresh.seen).toBe(0)
+    expect(fresh.untouched).toHaveLength(2)
+    const stats = calculatePracticeStats([
+      exercise({ solved: true, userAcceptedCount: 1, userSubmissionCount: 3 }),
+      exercise({ id: 2, userSubmissionCount: 3 }),
+      exercise({ id: 3, category: 'IR', userSubmissionCount: 1 }),
+      exercise({ id: 4, category: 'Crypto', submissionCount: 152, acceptedCount: 121 }),
+    ])
+    expect(stats.seen).toBe(2)
+    expect(stats.pending.map(item => item.id)).toEqual([2, 3])
+    expect(stats.untouched.map(item => item.id)).toEqual([4])
   })
 
   it('maps queue operations to visible runtime phases', () => {
