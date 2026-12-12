@@ -347,6 +347,7 @@ export function AdminLogsPage() {
           {isCursorPage ? (
             <CursorPaginationBar
               hasNext={Boolean(logsRequest.logs?.nextCursor)}
+              label={text('pagination')}
               onNext={() => logsRequest.logs?.nextCursor && cursorState.next(logsRequest.logs.nextCursor)}
               onPrevious={cursorState.previous}
               page={cursorState.page}

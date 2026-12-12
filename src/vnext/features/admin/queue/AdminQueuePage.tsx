@@ -242,14 +242,17 @@ export function AdminQueuePage() {
               onPageChange={queryState.setPage}
               page={numberPage}
               pageCount={numberPageCount}
+              pageMatches={query.trim() ? visible.length : undefined}
               total={queueRequest.queue.total ?? 0}
             />
           ) : queueRequest.queue ? (
             <CursorPaginationBar
               hasNext={Boolean(queueRequest.queue.nextCursor)}
+              label="部署队列分页"
               onNext={() => queueRequest.queue?.nextCursor && cursorState.next(queueRequest.queue.nextCursor)}
               onPrevious={cursorState.previous}
               page={cursorState.page}
+              pageMatches={query.trim() ? visible.length : undefined}
             />
           ) : null}
         </>

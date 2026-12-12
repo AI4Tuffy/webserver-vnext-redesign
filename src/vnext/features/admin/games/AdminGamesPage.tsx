@@ -41,7 +41,7 @@ function searchableText(game: GameInfoModel) {
 
 export function AdminGamesPage() {
   const navigate = useNavigate()
-  const queryState = useAdminQueryState(PAGE_SIZE)
+  const queryState = useAdminQueryState(PAGE_SIZE, 'currentPage')
   const { query, setQuery } = queryState
   const [createOpen, setCreateOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
@@ -166,7 +166,13 @@ export function AdminGamesPage() {
       ) : !gamesRequest.page ? null : (
         <>
           <AdminListTable caption="赛事管理列表" columns={columns} emptyDescription="当前加载页没有符合筛选条件的比赛。" emptyTitle="没有匹配比赛" onRowClick={(game) => navigate(`/admin/games/${game.id}/info`)} rowKey={(game) => game.id ?? game.title} rows={rows} />
-          <PaginationBar onPageChange={queryState.setPage} page={queryState.page} pageCount={pageCount} total={gamesRequest.page?.total} />
+          <PaginationBar
+            onPageChange={queryState.setPage}
+            page={queryState.page}
+            pageCount={pageCount}
+            pageMatches={type || status || queryState.params.get('q') ? rows.length : undefined}
+            total={gamesRequest.page.total}
+          />
         </>
       )}
       <GameCreateDialog onClose={() => setCreateOpen(false)} onCreated={openCreated} open={createOpen} />

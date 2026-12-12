@@ -28,7 +28,8 @@ export function patchQuery(
   return next
 }
 
-export function useAdminQueryState(defaultPageSize = 20) {
+/** 仅在当前页内筛选时保留页码，否则搜索后回到首个结果。 */
+export function useAdminQueryState(defaultPageSize = 20, filterScope: 'all' | 'currentPage' = 'all') {
   const { params, updateParams, searchText } = useCatalogSearchParams()
   const [draft, setQuery] = useState<string>()
   const { key } = useLocation()
@@ -41,9 +42,10 @@ export function useAdminQueryState(defaultPageSize = 20) {
       patch: Record<string, string | number | null | undefined>,
       options: { replace?: boolean; resetPage?: boolean } = {}
     ) => {
-      updateParams((current) => patchQuery(current, patch, options.resetPage ?? true), { replace: options.replace })
+      const resetPage = options.resetPage ?? filterScope === 'all'
+      updateParams((current) => patchQuery(current, patch, resetPage), { replace: options.replace })
     },
-    [updateParams]
+    [filterScope, updateParams]
   )
 
   // 输入与已提交的 q 分开存放，翻页或切换筛选的路由回写不能覆盖刚输入的字。

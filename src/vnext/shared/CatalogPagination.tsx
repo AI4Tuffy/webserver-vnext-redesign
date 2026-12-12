@@ -75,6 +75,7 @@ export function PaginationBar({
   page,
   pageCount,
   total,
+  pageMatches,
   label = '分页',
   quiet = false,
   disabled = false,
@@ -83,17 +84,21 @@ export function PaginationBar({
   page: number
   pageCount: number
   total?: number
+  /** 仅在服务器返回的这一页内筛选时，另列本页命中数。 */
+  pageMatches?: number
   label?: string
   quiet?: boolean
   disabled?: boolean
   onPageChange: (page: number) => void
 }) {
-  if (pageCount <= 1) {
-    return total === undefined ? null : <div className={styles.singlePageCount}>{total} 条记录</div>
-  }
+  const summary = [
+    pageMatches === undefined ? '' : `本页匹配 ${pageMatches} 条`,
+    total === undefined ? '' : pageCount <= 1 && pageMatches === undefined ? `${total} 条记录` : `共 ${total} 条`,
+  ].filter(Boolean).join(' · ')
+  if (pageCount <= 1) return summary ? <div aria-live="polite" className={styles.singlePageCount}>{summary}</div> : null
   return (
     <nav aria-label={label} className={styles.pagination} data-quiet={quiet || undefined}>
-      <span className={styles.summary}>{total === undefined ? '' : `共 ${total} 条`}</span>
+      <span aria-live="polite" className={styles.summary}>{summary}</span>
       <div className={styles.actions}>
         <IconButton
           disabled={disabled || page <= 1}
@@ -124,21 +129,24 @@ export function PaginationBar({
 /** 游标分页条：用于日志流与大数据集增量翻页。 */
 export function CursorPaginationBar({
   page,
+  pageMatches,
   hasNext,
   onPrevious,
   onNext,
-  label = '游标分页',
+  label = '分页',
 }: {
   page: number
+  pageMatches?: number
   hasNext: boolean
   onPrevious: () => void
   onNext: () => void
   label?: string
 }) {
-  if (page <= 1 && !hasNext) return null
+  const matches = pageMatches === undefined ? '' : `本页匹配 ${pageMatches} 条`
+  if (page <= 1 && !hasNext) return matches ? <div aria-live="polite" className={styles.singlePageCount}>{matches}</div> : null
   return (
     <nav aria-label={label} className={styles.pagination}>
-      <span className={styles.summary}>{label}</span>
+      <span aria-live="polite" className={styles.summary}>{matches || label}</span>
       <div className={styles.actions}>
         <IconButton disabled={page <= 1} label="上一页" onClick={onPrevious} size="sm">
           <ChevronLeft size={17} />
