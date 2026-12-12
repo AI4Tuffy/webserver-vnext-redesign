@@ -133,6 +133,7 @@ export function TrainingTheoryPage() {
         onSubmitted={onSubmitted}
         revealCorrectAnswers={paper.showCorrectAnswerAfterSubmit === true}
         saveDraft={saveDraft}
+        scoreInParent
         submit={submit}
       />
     </PageShell>
