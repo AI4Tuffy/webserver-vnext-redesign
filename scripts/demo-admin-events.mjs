@@ -1,4 +1,5 @@
 // 仅供本地演示的后台只读快照。入口在确认登录且请求为 GET 后调用。
+import { createDemoArchive } from './demo-admin-archive.mjs'
 import { questions } from './demo-seed-content.mjs'
 import { exhibition, gameNotices } from './demo-seed-dossier.mjs'
 
@@ -63,8 +64,9 @@ function theoryExam({ id, start, end }, applicants, now) {
     order: index + 1, score: index === 1 ? 40 : 30,
   }))
   const maxScore = items.reduce((sum, item) => sum + item.score, 0)
+  const paperName = { 2: '公开课随堂测验', 5: '结业展理论卷' }[id] ?? '结课考核'
   const paper = {
-    id, gameId: id, title: '会话与身份 · ' + (id === 2 ? '公开课随堂测验' : '结课考核'),
+    id, gameId: id, title: '会话与身份 · ' + paperName,
     description: '结合课堂记录，辨认会话属性的作用与身份判断的依据。多选题须选出全部正确选项。',
     questions: items, totalScore: maxScore, isPublished: true, publishedAt: start - hour, updatedAt: start - hour,
   }
@@ -128,12 +130,15 @@ export function createDemoEvents({ now, game, directory, practice }) {
   const byId = new Map(directory.teams.map((row) => [row.id, team(row)]))
   const main = byId.get(game.ownTeam.id)
   const rival = byId.get(875012)
-  const archive = exhibition(main, rival, 879510, now)
+  const autumn = exhibition(main, rival, 879510, now)
   const teams = game.scoreboard.items.map(({ id }) => byId.get(id))
   const study = byId.get(875013)
   const visiting = byId.get(875014)
   const start = Math.floor(now / hour) * hour
-  // 额外的三场仅供后台查看，保持隐藏，不在选手目录中增加无法报名的入口。
+  const theoryTeams = [[main, 1], [rival, 2], [study, 3]]
+  const autumnTasks = eventChallenges(autumn)
+  const showcase = createDemoArchive({ now, teams: theoryTeams.map(([team]) => team), tasks: autumnTasks })
+  // 额外的比赛仅供后台查看，保持隐藏，不在选手目录中增加无法报名的入口。
   const games = [
     game.info,
     {
@@ -148,9 +153,9 @@ export function createDemoEvents({ now, game, directory, practice }) {
       id: 4, title: '会话与身份 · 理论结课考核', gameType: 'Theory', start: start - 3 * day, end: start - 3 * day + 2 * hour,
       hidden: true, summary: '结课考核已归档，保留个人答卷与队伍成绩。',
     },
-    archive.info,
+    autumn.info,
+    showcase.info,
   ].map(gameInfo)
-  const theoryTeams = [[main, 1], [rival, 2], [study, 3]]
   const entries = new Map([
     [game.info.id, [
       ...teams.map((team) => [team, null]), [study, null, 'Rejected'],
@@ -159,22 +164,26 @@ export function createDemoEvents({ now, game, directory, practice }) {
     [2, [...theoryTeams, [visiting, 2, 'Suspended']]],
     [3, [[main, 1], [rival, 2, 'Pending'], [study, 3, 'Pending'], [visiting, null, 'Rejected']]],
     [4, theoryTeams],
-    [archive.info.id, [[main, 1], [rival, 2]]],
+    [showcase.info.id, theoryTeams],
+    [autumn.info.id, [[main, 1], [rival, 2]]],
   ])
   const challenges = new Map([
     [game.info.id, eventChallenges(game)],
-    [archive.info.id, eventChallenges(archive)],
+    [autumn.info.id, autumnTasks],
+    [showcase.info.id, showcase.challenges],
     [3, practice.slice(0, 4).map(({ id, title, category }, index) => ({
       id: 300 + id, title, category, score: 100 + 50 * index, isEnabled: index < 2,
       content: '## ' + title + '\n\n根据练习课上的原始记录，整理可供同组复核的观测结果。',
     }))],
   ])
-  const divisions = archive.info.divisions.map(({ id, name, defaultPermissions }) => ({
+  const divisions = autumn.info.divisions.map(({ id, name, defaultPermissions }) => ({
     id, name, defaultPermissions, challengeConfigs: [],
   }))
 
   return (url) => {
     const path = url.pathname.replace(/\/$/, '')
+    const archived = showcase.read(path, url.searchParams)
+    if (archived) return archived
     if (path === '/api/edit/games') return gamePage(games, url.searchParams, now)
     const match = /^\/api\/edit\/games\/(\d+)(?:\/(divisions|notices|challenges)(?:\/(\d+))?)?$/.exec(path)
       ?? /^\/api\/game\/(\d+)\/(participations)$/.exec(path)
@@ -184,15 +193,15 @@ export function createDemoEvents({ now, game, directory, practice }) {
     const id = Number(match?.[1] ?? phase[1])
     const info = games.find((row) => row.id === id)
     if (!info) return fail(404, '比赛不存在。')
-    if (phase) return Response.json(phases(info))
+    if (phase) return Response.json(id === showcase.info.id ? showcase.phases : phases(info))
     const [, , section, challengeId] = match
     if (!section) return Response.json(info)
-    if (section === 'notices') return Response.json(gameNotices(info, now))
+    if (section === 'notices') return Response.json(id === showcase.info.id ? showcase.notices : gameNotices(info, now))
     if (section === 'divisions') return Response.json(divisions)
     if (section === 'challenges') return challengeResponse(challenges.get(id) ?? [], challengeId)
     const applicants = registrations(id, entries.get(id))
     if (section === 'participations') return Response.json(applicants)
-    if (info.gameType !== 'Theory') return fail(404, '本场比赛没有理论试卷。')
+    if (info.gameType !== 'Theory' && info.gameType !== 'Mixed') return fail(404, '本场比赛没有理论试卷。')
     return Response.json(theoryExam(info, applicants, now)[section])
   }
 }
