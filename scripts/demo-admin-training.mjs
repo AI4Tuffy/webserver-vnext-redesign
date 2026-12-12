@@ -162,8 +162,11 @@ function candidates(users, staff, keyword, course, records) {
 const missing = (label) => Response.json({ title: '未找到' + label + '。' }, { status: 404 })
 
 // 入口先验证登录和 GET，再把公开课程视图传入。不会读取原始练习、附件内容或用户会话。
+export function notebookOwner(directory, courseId) {
+  return directory.users.filter((user) => user.role === 'Teacher')[notebooks[courseId].teacher]
+}
+
 export function createDemoTeaching({ now, directory, courses, theory, images }) {
-  const teachers = directory.users.filter((user) => user.role === 'Teacher')
   const banks = new Map([1, 2].map((id) => [id, questionBank(id, theory, now)]))
   const templates = images.filter((image) => image.status === 0 && [1, 2, 4].includes(image.id))
     .map(({ id, name, imageType, osType, status, fileSize, uploadedAt, description }) => ({
@@ -171,7 +174,7 @@ export function createDemoTeaching({ now, directory, courses, theory, images }) 
     }))
 
   function notebook(source) {
-    const owner = teachers[notebooks[source.id].teacher]
+    const owner = notebookOwner(directory, source.id)
     const group = directory.groups.find((item) => !item.isArchived && item.managers.some(
       (manager) => manager.teacherId === owner.id && manager.roleInGroup === 'Owner'
     ))

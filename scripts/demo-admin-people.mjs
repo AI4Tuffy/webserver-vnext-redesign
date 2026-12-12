@@ -1,6 +1,6 @@
 // 本地演示的只读治理目录。用户、战队与学员组引用同一批身份，所有地址均为保留示例地址。
 import { tracks } from './demo-seed-content.mjs'
-import { clockworkCaptain, dossierMembers, visitingStudents } from './demo-seed-dossier.mjs'
+import { clockworkCaptain, dossierMembers, memberOverview, visitingStudents } from './demo-seed-dossier.mjs'
 
 const day = 86400000
 const memberNames = [
@@ -36,7 +36,7 @@ function makeDirectory(now, profile, practice) {
       avatar: null,
       bio: person.bio,
       emailConfirmed: confirmed,
-      registerTimeUtc: now - (person.id ? 395 : 305 - ordinal * 3) * day,
+      registerTimeUtc: now - (person.id || role === 'Teacher' ? 395 : 305 - ordinal * 3) * day,
       lastVisitedUtc: confirmed ? now - ordinal * ordinal * 60000 : null,
       ip: confirmed ? '192.0.2.' + ordinal : '',
       studentGroups: [],
@@ -201,5 +201,51 @@ export function createDemoPeople({ users, groups, teams }) {
       return user ? Response.json({ userId: user.id, ...profileFields(user) }) : Response.json({ title: '未找到用户。' }, { status: 404 })
     }
     return null
+  }
+}
+
+// 课程署名和组队申请链接到公开档案。显式挑选公开字段，管理目录里的联系方式与学号不出现在这里。
+export function createDemoProfiles({ now, directory, courses }) {
+  const linked = directory.users.filter((user) => user.role === 'Teacher' || visitingStudents.some((member) => member.id === user.id))
+  const profiles = new Map(linked.map((user, i) => {
+    const facts = memberOverview(Array.from({ length: 8 }, (_, j) =>
+      i % 8 === j ? 21 + i : 1 + (13 * i + j * 3) % 12
+    ), i, now)
+    facts.metrics.gameCount = 0
+    return [user.id, { user, facts }]
+  }))
+  return ({ pathname, searchParams }) => {
+    const match = /^\/api\/users\/([^/]+)(?:\/(activity|overview|history))?$/.exec(pathname)
+    const record = match && profiles.get(match[1])
+    if (!record) return null
+    const { user, facts } = record
+    if (match[2] === 'activity') {
+      const from = searchParams.get('from') || ''
+      const to = searchParams.get('to') || '9999'
+      return Response.json(facts.trend.filter(({ date }) => date >= from && date <= to)
+        .map(({ date, delta }) => ({ date, total: delta, ctf: delta, training: 0, theory: 0, awdp: 0, penetration: 0 })))
+    }
+    if (match[2] === 'overview') {
+      if ((searchParams.get('window') ?? '365d') !== '365d') return Response.json({ title: '此演示档案仅提供年度统计。' }, { status: 400 })
+      return Response.json(facts)
+    }
+    const taught = user.role === 'Teacher'
+      ? courses().filter((course) => course.teachers.some((teacher) => teacher.userName === user.userName))
+      : []
+    if (match[2] === 'history') {
+      const type = searchParams.get('type') ?? 'all'
+      const items = ['all', 'teaching'].includes(type)
+        ? taught.map((course) => ({
+            id: 'teaching-' + course.id, type: 'teaching', title: course.title, summary: '更新授课材料',
+            occurredAt: course.updatedAt, route: '/training/courses/' + course.id,
+          })).sort((a, b) => b.occurredAt - a.occurredAt)
+        : []
+      return Response.json({ items, nextCursor: null })
+    }
+    return Response.json({
+      id: user.id, userName: user.userName, bio: user.bio, avatar: user.avatar, role: user.role,
+      registeredAt: user.registerTimeUtc, publicTeam: null,
+      taughtCourses: taught.map(({ id, title }) => ({ id, title })),
+    })
   }
 }

@@ -25,7 +25,7 @@ function cursorPage(rows, params, sizeKey) {
 }
 
 const registry = { enabled: false, address: '', namespace: 'demo', maxUploadSizeGb: 8 }
-function templates(now) {
+export function templates(now) {
   // 镜像类型、系统与状态分别沿用 ImageType、OSType、ImageStatus 的数值。
   return [
     ['练习通用环境', 0, 0, 0, 168, '基础课程与独立练习使用的轻量模板。', 'practice'],

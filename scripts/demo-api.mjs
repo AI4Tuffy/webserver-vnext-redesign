@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createDemoEvents } from './demo-admin-events.mjs'
-import { createDemoDirectory, createDemoPeople, demoBrand } from './demo-admin-people.mjs'
-import { createDemoResources } from './demo-admin-resources.mjs'
+import { createDemoDirectory, createDemoPeople, createDemoProfiles, demoBrand } from './demo-admin-people.mjs'
+import { createDemoResources, templates } from './demo-admin-resources.mjs'
+import { createDemoTeaching, demoPaperSummary, notebookOwner } from './demo-admin-training.mjs'
 import { questions, studyDaySample } from './demo-seed-content.mjs'
 import { gameNotices, mainTeamId, memberOverview } from './demo-seed-dossier.mjs'
 import { createTrainingJournal } from './demo-seed-training.mjs'
@@ -211,7 +212,7 @@ function theoryBank(now) {
   }))
 }
 
-function createDemoBanks({ practice, now }) {
+function createDemoBanks({ practice, theory }) {
   const rows = [
     ...practice,
     ...exerciseDrafts.map((draft) => ({
@@ -219,7 +220,6 @@ function createDemoBanks({ practice, now }) {
       userAcceptedCount: 0, userSubmissionCount: 0, solved: false, poolSource: 'Exercise',
     })),
   ]
-  const theory = theoryBank(now)
   const isContainer = (row) => row.type.endsWith('Container')
   return ({ pathname, searchParams }) => {
     const number = (name, fallback, min, max) => {
@@ -315,18 +315,21 @@ export function createDemoApi({ trainingJournal = createTrainingJournal() } = {}
     ).sort((left, right) => right.occurredAt - left.occurredAt)
   }
 
-  function courseView(course, signedIn) {
+  function courseView(course, signedIn, manage = false) {
+    const teacher = notebookOwner(directory, course.id)
     const canLearn = signedIn && progress.enrolled.has(course.id)
+    // 退出选课只改变学习权限。授课管理仍需读取教材，访客不能读取正文与资源。
+    const canRead = canLearn || (signedIn && manage)
     const chapters = course.chapters.map((ch) => {
       const done = canLearn && progress.completed.has(ch.id)
       const labs = course.labs.filter((lab) => lab.chapterId === ch.id)
       return {
         ...ch,
         courseId: course.id,
-        content: canLearn ? ch.content : '',
+        content: canRead ? ch.content : '',
         videoProvider: 'None',
         isPublished: true,
-        challenges: canLearn
+        challenges: canRead
           ? labs.map((lab) => ({
               exerciseChallengeId: lab.exerciseChallengeId,
               chapterId: ch.id,
@@ -350,7 +353,7 @@ export function createDemoApi({ trainingJournal = createTrainingJournal() } = {}
         progressStatus: done ? 'Completed' : canLearn && progress.opened.has(ch.id) ? 'Learning' : 'NotStarted',
         readPercent: done ? 100 : 0,
         completedAt: done ? progress.completed.get(ch.id) : null,
-        theoryPaper: null,
+        theoryPaper: signedIn ? demoPaperSummary(course.id, ch.id) : null,
       }
     })
     const completedCount = chapters.filter((ch) => ch.progressStatus === 'Completed').length
@@ -369,9 +372,9 @@ export function createDemoApi({ trainingJournal = createTrainingJournal() } = {}
       enrollmentPolicy: 'AutoApprove',
       enrollmentStatus: signedIn && progress.enrolled.has(course.id) ? 'Approved' : null,
       canLearn,
-      canEdit: false,
-      canManageTeachers: false,
-      canManageEnrollments: false,
+      canEdit: signedIn,
+      canManageTeachers: signedIn,
+      canManageEnrollments: signedIn,
       canDelete: false,
       chapterCount: chapters.length,
       resourceCount: course.resources.length,
@@ -382,24 +385,35 @@ export function createDemoApi({ trainingJournal = createTrainingJournal() } = {}
       createdAt: course.createdAt,
       updatedAt: course.createdAt + 7 * day,
       lastStudiedAt,
-      teachers: [{ realName: '研习编辑部', userName: '研习编辑部', role: 'Owner' }],
+      teachers: [{
+        teacherId: teacher.id, realName: teacher.realName, userName: teacher.userName,
+        role: 'Owner', assignedAt: course.createdAt,
+      }],
       chapters,
-      resources: canLearn ? course.resources.map(({ bytes, ...r }) => r) : [],
+      resources: canRead ? course.resources.map(({ bytes, ...r }) => r) : [],
       challenges: chapters.flatMap((ch) => ch.challenges),
     }
   }
 
+  function notebookViews() {
+    return courses.map((course) => courseView(course, true, true))
+  }
+
+  function trainingCatalog() {
+    const notebooks = notebookViews()
+    const { courses: more, state } = trainingJournal(profile, notebooks)
+    return { all: [...notebooks, ...more], state }
+  }
+
   function studySummary() {
-    const notebooks = courses.map((course) => courseView(course, true))
-    const extra = trainingJournal(profile, notebooks)
-    const all = [...notebooks, ...extra.courses]
+    const { all, state } = trainingCatalog()
     const joined = all.filter((course) => course.enrollmentStatus === 'Approved')
     return {
       approvedCourses: joined.length,
       learningCourses: joined.filter((course) => course.progressStatus === 'Learning').length,
       completedCourses: joined.filter((course) => course.progressStatus === 'Completed').length,
       pendingEnrollments: all.filter((course) => course.enrollmentStatus === 'Pending').length,
-      submittedTheoryAssignments: Number(extra.state.sheet.status === 'Submitted'),
+      submittedTheoryAssignments: Number(state.sheet.status === 'Submitted'),
     }
   }
 
@@ -423,12 +437,15 @@ export function createDemoApi({ trainingJournal = createTrainingJournal() } = {}
 
   const adminContext = { now, game, profile, practice: practice.map(exerciseInfo) }
   const directory = createDemoDirectory(adminContext)
+  const readProfile = createDemoProfiles({ now, directory, courses: () => trainingCatalog().all })
+  const theory = theoryBank(now)
   const banks = createDemoBanks({
-    now,
+    theory,
     practice: practice.map((e) => ({ ...exerciseInfo(e), content: e.content, attachment: e.attachment })),
   })
   const adminReaders = [
     banks, createDemoEvents({ ...adminContext, directory }), createDemoPeople(directory), createDemoResources(adminContext),
+    createDemoTeaching({ now, directory, courses: notebookViews, theory, images: templates(now) }),
   ]
   function readAdmin(url) {
     if (url.pathname === '/api/teamlab/connection') return Response.json({ configured: false, projectName: '', endpoint: '' })
@@ -532,6 +549,10 @@ export function createDemoApi({ trainingJournal = createTrainingJournal() } = {}
           requestsPerMinute: 15, revokedAt: null,
         },
       ])
+    }
+    if (method === 'GET' && path.startsWith('/api/users/')) {
+      const linked = readProfile(url)
+      if (linked) return linked
     }
     const publicUser = '/api/users/' + profile.userId
     if (method === 'GET' && path === publicUser)

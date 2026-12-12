@@ -290,3 +290,71 @@ test('演示 Token 只有列表展示信息，禁止访客读取、签发及撤�
   assert.equal((await member(path, 'POST')).status, 405)
   assert.deepEqual(await get(path), rows)
 })
+
+test('内建授课名册和教师档案与课程一致，组卷草稿和教材有各自的访问边界', async (t) => {
+  const { get, guest, member } = await preview(t)
+  const admin = '/api/admin/training/courses'
+  assert.equal((await guest(admin)).status, 401)
+  const catalog = await get(admin)
+  assert.deepEqual(catalog.map((course) => course.id).sort(), [1, 2])
+  const available = await get('/api/training/courses')
+  for (const { id, title, teachers } of catalog) {
+    const root = admin + '/' + id
+    const course = '/api/training/courses/' + id
+    const learning = await get(course)
+    const editing = await get(root)
+    const preview = await (await guest(course)).json()
+    assert.equal(preview.canEdit, false)
+    assert.ok(preview.chapters.every((ch) => !ch.content && !ch.theoryPaper))
+    assert.deepEqual(preview.resources, [])
+    assert.ok(learning.canEdit && learning.canManageEnrollments && learning.canManageTeachers && !learning.canDelete)
+    assert.equal(learning.title, title)
+    assert.deepEqual(learning.teachers, teachers)
+    assert.ok(teachers[0].assignedAt > 0)
+    assert.ok(editing.chapters.every((ch) => ch.content && ch.theoryPaper.isPublished === false))
+    assert.equal((await get(root + '/enrollments')).length, id === 1 ? 14 : 13)
+    assert.equal((await get(root + '/theory-questions')).length, id === 1 ? 7 : 4)
+    assert.deepEqual((await get(root + '/image-templates')).map((item) => item.id), [1, 2, 4])
+    assert.equal((await guest(root + '/enrollments')).status, 401)
+    for (const method of ['PUT', 'DELETE', 'POST']) assert.equal((await member(root, method)).status, 405)
+
+    const { teacherId, userName } = teachers[0]
+    const path = '/api/users/' + teacherId
+    const teacher = await (await guest(path)).json()
+    assert.equal(teacher.id, teacherId)
+    assert.equal(teacher.userName, userName)
+    assert.equal(teacher.role, 'Teacher')
+    assert.equal(teacher.taughtCourses.length, 2)
+    assert.ok(teacher.taughtCourses.some((item) => item.id === id))
+    assert.ok(teacher.taughtCourses.every((taught) => available.some((item) => item.id === taught.id && item.title === taught.title)))
+    assert.equal((await get(path + '/history?type=teaching')).items.length, 2)
+    assert.ok(!('email' in teacher) && !('stdNumber' in teacher) && !('ip' in teacher))
+
+    assert.equal((await member(course + '/enroll', 'DELETE')).status, 200)
+    assert.equal((await get(course)).canLearn, false)
+    assert.equal((await member(course + '/chapters/' + editing.chapters[0].id)).status, 403)
+    assert.deepEqual((await get(root)).resources, editing.resources)
+    assert.equal((await get(root)).chapters[0].content, editing.chapters[0].content)
+  }
+})
+
+test('入队申请可以跳转至同一人的公开档案和活动，不泄露管理目录字段', async (t) => {
+  const { get, guest } = await preview(t)
+  const team = (await get('/api/team')).find((team) => team.name === '墨线工作台')
+  const requests = await get('/api/team/' + team.id + '/requests')
+  assert.equal(requests.length, 2)
+  for (const { user } of requests) {
+    const path = '/api/users/' + user.id
+    const profile = await (await guest(path)).json()
+    assert.equal(profile.id, user.id)
+    assert.equal(profile.userName, user.userName)
+    assert.equal(profile.role, 'Student')
+    assert.deepEqual(profile.taughtCourses, [])
+    for (const key of ['email', 'stdNumber', 'realName', 'studentGroups', 'ip', 'phone']) assert.equal(key in profile, false)
+    const activity = await get(path + '/activity')
+    const overview = await get(path + '/overview?window=365d')
+    assert.equal(activity.length, 365)
+    assert.equal(activity.reduce((sum, day) => sum + day.total, 0), overview.metrics.solved)
+    assert.deepEqual((await get(path + '/history')).items, [])
+  }
+})
