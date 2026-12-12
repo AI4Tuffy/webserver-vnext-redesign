@@ -63,6 +63,32 @@ describe('editorial placeholders', () => {
     expect(coursePoster([], '选修课', 7)).toBe(variants[1])
   })
 
+  it('按课程题材选图，同一封面在目录、详情与缩略图中独立引用本地纹理', () => {
+    const titles = ['图表的阅读方法', '二进制与文件头', '取证档案时间线', '推演模运算']
+    const { container } = render(<>
+      {[...titles, ...titles].map((title, index) => (
+        <PosterImage key={index} title={title} alt="" seed={index} />
+      ))}
+    </>)
+    const plates = [...container.querySelectorAll('[data-jacket]')]
+    const covers = ['measure', 'pixel', 'archive', 'clock']
+    expect(plates.map(item => item.getAttribute('data-jacket'))).toEqual([...covers, ...covers])
+    const ids = [...container.querySelectorAll('[id]')].map(item => item.id)
+    expect(ids.length).toBe(new Set(ids).size)
+    for (const plate of plates) {
+      expect(plate.querySelector('image, foreignObject')).toBeNull()
+      expect(plate.innerHTML).not.toMatch(/NaN|Infinity/)
+      expect(plate.querySelector('[data-book-spine]')).toBeTruthy()
+      for (const ref of plate.innerHTML.matchAll(/url\(#([^)]+)\)/g)) {
+        expect(plate.querySelector('[id="' + ref[1] + '"]')).toBeTruthy()
+      }
+    }
+    expect(plates[1]).toHaveTextContent('RE1G55B30')
+    expect(plates[2]).toHaveTextContent('14:18 +08')
+    expect(plates[2]).toHaveTextContent('06:18 UTC')
+    expect(plates[3]).toHaveTextContent('6 + 4 ≡ 3')
+  })
+
   it('keeps race prints tied to the event across thumbnails with separate local pattern and crop IDs', () => {
     const { container } = render(<>
       <SchematicPlate kind="bracket" seed={1} />

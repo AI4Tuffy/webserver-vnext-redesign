@@ -1,0 +1,64 @@
+.hand { transform: rotate(154.286deg); }
+.arc {
+  transform: scale(calc(1 + var(--yn-jacket-inspect, 0) * .042));
+  transform-origin: 0 0;
+}
+.answer, .trace { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arc { transition: transform 320ms var(--yn-ease-standard); }
+  .hand { animation: turn 1.32s var(--yn-ease-standard) 120ms backwards; }
+  .trace { animation: draw 1.32s var(--yn-ease-standard) 120ms backwards; }
+  .answer { animation: draw 470ms ease-out 1.38s backwards; }
+}
+@keyframes turn { from { transform: rotate(-51.429deg); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lens {
+    transform-origin: 304px 102px;
+    transform: scale(calc(1 + var(--yn-jacket-inspect, 0) * .065));
+    transition: transform .32s var(--yn-ease-standard);
+    animation: zoom 760ms var(--yn-ease-emphasized) 100ms backwards;
+  }
+  .channel { animation: drop 480ms var(--yn-ease-standard) 680ms backwards; }
+}
+@keyframes zoom { from { opacity: 0; transform: translate(-166px, -15px) scale(.23); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-12px); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .earlier, .later {
+    transition: rotate .38s var(--yn-ease-standard);
+    animation: align .8s var(--yn-ease-standard) backwards;
+  }
+  .earlier {
+    --distance: -22px;
+    transform-origin: 142px 92px;
+    rotate: calc(5deg * var(--yn-jacket-inspect, 0));
+  }
+  .later {
+    --distance: 22px;
+    transform-origin: 22px 97px;
+    rotate: calc(-5deg * var(--yn-jacket-inspect, 0));
+  }
+  .thread { animation: drop 370ms ease-out 550ms backwards; }
+}
+@keyframes align { from { opacity: .2; transform: translateX(var(--distance)); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transform-origin: 0 209px;
+    animation: build 740ms var(--yn-ease-standard) backwards;
+  }
+  .rule {
+    clip-path: inset(-3px -4px -3px calc(var(--yn-jacket-inspect, 0) * 79px)) fill-box;
+    transition: clip-path 420ms var(--yn-ease-standard);
+  }
+  .gauge {
+    transform: translateY(calc(22px * var(--yn-jacket-inspect, 0)));
+    transition: transform 420ms var(--yn-ease-standard);
+    animation: read 720ms var(--yn-ease-standard) 540ms backwards;
+  }
+}
+@keyframes build { from { transform: scaleY(.08); } }
+@keyframes read { from { opacity: 0; transform: translateY(92px); } }

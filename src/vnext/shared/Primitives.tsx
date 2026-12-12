@@ -204,5 +204,5 @@ export function PosterImage({
   const subject = title ?? alt
   const id = seed ?? posterSeed(subject)
   const kind = plate ?? (theme === 'game' ? 'bracket' : coursePoster(tags, subject, id))
-  return <SchematicPlate kind={kind} seed={id} />
+  return <SchematicPlate kind={kind} seed={id} subject={[subject, ...(tags ?? [])].join(' ')} />
 }

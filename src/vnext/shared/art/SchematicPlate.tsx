@@ -1,3 +1,7 @@
+import { MeasureJacket } from './MeasureJacket'
+import { ArchiveJacket } from './ArchiveJacket'
+import { PixelJacket } from './PixelJacket'
+import { ClockJacket } from './ClockJacket'
 import { Relay, Finish } from './RacePrint'
 import { Observatory } from './Observatory'
 import { PrintScreens } from './printmaking'
@@ -21,7 +25,22 @@ const jackets = {
 
 export type SchematicKind = keyof typeof jackets | 'bracket' | 'scorecurve'
 
-export function SchematicPlate({ kind, seed = 0 }: { kind: SchematicKind; seed?: number }) {
+const editions = {
+  measure: { Diagram: MeasureJacket, spine: press.prussian },
+  archive: { Diagram: ArchiveJacket, spine: press.slate },
+  pixel: { Diagram: PixelJacket, spine: press.clay },
+  clock: { Diagram: ClockJacket, spine: press.prussian },
+}
+
+function courseEdition(kind: keyof typeof jackets, subject: string, serial: number) {
+  if (kind === 'circuit' && /chart|data visuali[sz]ation|图表|读图|数据素养|数据可视化/i.test(subject)) return 'measure'
+  if (kind === 'timeline' && (/档案|时区|时间线|timestamp|timeline/i.test(subject) || serial % 3 === 2)) return 'archive'
+  if (kind === 'bytes' && (/pixel|bitmap|color|色卡|像素|图像|文件头/i.test(subject) || serial % 3 === 1)) return 'pixel'
+  if (kind === 'residues' && (/modular|模运算|同余|余数/i.test(subject) || serial % 3 === 2)) return 'clock'
+  return null
+}
+
+export function SchematicPlate({ kind, seed = 0, subject = '' }: { kind: SchematicKind; seed?: number; subject?: string }) {
   const id = useArtId('schematic')
   const serial = Math.abs(Math.trunc(seed))
   const print = kind === 'scorecurve' && serial % 4 !== 0 ? 'finish'
@@ -43,9 +62,10 @@ export function SchematicPlate({ kind, seed = 0 }: { kind: SchematicKind; seed?:
       </svg>
     )
   }
-  const { Diagram, spine } = jackets[kind]
+  const edition = courseEdition(kind, subject, serial)
+  const { Diagram, spine } = edition ? editions[edition] : jackets[kind]
   return (
-    <svg aria-hidden="true" className={styles.plate} data-schematic-plate={kind} focusable="false">
+    <svg aria-hidden="true" className={styles.plate} data-schematic-plate={kind} data-jacket={edition ?? undefined} focusable="false">
       <PlateTextures id={id} />
       <svg width="100%" height="100%" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice">
         <Diagram id={id} />

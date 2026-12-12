@@ -132,3 +132,7 @@
 @keyframes draw {
   from { transform: scaleX(0); }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card:is(:hover, :focus-visible) { --yn-jacket-inspect: 1; }
+}
