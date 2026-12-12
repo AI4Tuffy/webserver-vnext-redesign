@@ -47,7 +47,7 @@
 }
 
 .input {
-  min-height: 44px;
+  min-height: var(--yn-field-height, 44px);
   padding: 0 12px;
 }
 
