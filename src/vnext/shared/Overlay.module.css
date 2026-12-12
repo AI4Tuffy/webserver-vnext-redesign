@@ -109,9 +109,9 @@
 
 .dialogTitle {
   margin: 0;
-  font-family: var(--yn-font-serif);
+  font-family: var(--yn-font-sans);
   font-size: var(--yn-font-xl);
-  font-weight: 400;
+  font-weight: 650;
 }
 
 .dialogDescription {

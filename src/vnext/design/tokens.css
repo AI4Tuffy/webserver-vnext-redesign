@@ -1,7 +1,7 @@
 /*
- * YINYU Anthropic 学术 · 博物 · 工程风格语义 Token。
- * 90% 画面由暖白羊皮纸与深炭墨色构成；赤陶橙负责信号点睛，橄榄绿（官方 #788c5d 一系）收口为语义成功态，
- * 信息与焦点使用官方 #6a9bcc 一系；文字用色在官方值基础上加深或提亮，保证 4.5:1 对比度。
+ * YINYU 阅读、目录与工作台的共享语义 Token。
+ * 暖白画布与深炭正文建立阅读层次；赤陶橙负责信号点睛，橄榄绿收口为语义成功态，
+ * 信息与焦点共用蓝色，文字在不同底色上须重新核对对比度。
  * [data-yn-band] 是反相色带：日间主题下为深炭，夜间主题下为暖白。
  */
 :root,
@@ -193,7 +193,7 @@
   --yn-art-plate-prussian: #213e51;
   --yn-art-plate-clay: #bf765a;
   --yn-art-plate-apricot: #efd6b3;
-  /* Anthropic 矿物辅色板 */
+  /* 插画的矿物辅色 */
   --yn-mineral-oat: #e3dacc;
   --yn-mineral-clay: #d97757;
   --yn-mineral-olive: #788c5d;
@@ -202,7 +202,8 @@
   --yn-mineral-heather: #cbcadb;
   --yn-mineral-fig: #c46686;
   /* 三层排版字体栈：Plus Jakarta Sans / Newsreader + Noto Serif SC / JetBrains Mono */
-  --yn-font-sans: 'Plus Jakarta Sans Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', system-ui, sans-serif;
+  --yn-font-sans: 'Plus Jakarta Sans Variable', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI',
+    'Noto Sans CJK SC', system-ui, sans-serif;
   --yn-font-serif: 'Newsreader Variable', 'Noto Serif SC', Georgia, 'Source Han Serif SC', 'Noto Serif CJK SC',
     'Songti SC', 'STSong', 'Microsoft YaHei UI', serif;
   --yn-font-display: var(--yn-font-sans);
@@ -225,8 +226,8 @@
   --yn-space-8: 40px;
   --yn-space-9: 56px;
   --yn-radius-sm: 6px;
-  --yn-radius-md: 10px;
-  --yn-radius-lg: 14px;
+  --yn-radius-md: 8px;
+  --yn-radius-lg: 12px;
   --yn-radius-pill: 999px;
   --yn-motion-fast: 160ms;
   --yn-motion-normal: 240ms;
@@ -235,14 +236,15 @@
   --yn-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --yn-ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
   --yn-rail-width: 0px;
-  --yn-context-height: 72px;
-  --yn-page-max-width: 1440px;
-  --yn-page-gutter: clamp(16px, 4vw, 64px);
+  --yn-context-height: 64px;
+  --yn-page-max-width: 1552px;
+  --yn-page-gutter: clamp(18px, 5.4vw, 80px);
   letter-spacing: 0;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 920px) {
   :root {
-    --yn-context-height: 112px;
+    --yn-context-height: 60px;
+    --yn-page-gutter: clamp(16px, 4.8vw, 36px);
   }
 }

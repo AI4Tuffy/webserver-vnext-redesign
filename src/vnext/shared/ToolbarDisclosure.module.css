@@ -8,9 +8,6 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--yn-color-border-strong);
-  border-radius: var(--yn-radius-pill);
 }
 
 .indicator {
@@ -34,7 +31,7 @@
   overflow: auto;
   padding: var(--yn-space-2);
   border: 1px solid var(--yn-color-border-strong);
-  border-radius: 16px;
+  border-radius: var(--yn-radius-lg);
   background: var(--yn-color-surface);
   box-shadow: var(--yn-shadow-overlay);
   transform-origin: calc(100% - 22px) calc(-1 * var(--yn-space-2));
@@ -84,4 +81,17 @@
   .panel {
     transition: none;
   }
+}
+
+@media (max-width: 920px) {
+  .panel, .panel[data-wide] {
+    position: fixed;
+    inset: var(--yn-context-height) var(--yn-page-gutter) auto auto;
+    width: min(340px, calc(100% - 2 * var(--yn-page-gutter)));
+  }
+}
+
+@media (max-width: 410px) {
+  .group { gap: 0; }
+  .group .trigger { width: 40px; }
 }

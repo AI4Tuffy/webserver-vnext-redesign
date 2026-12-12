@@ -1,0 +1,49 @@
+.wordmark {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-self: start;
+  gap: 7px;
+}
+
+.mark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.fold { fill: var(--yn-color-signal); }
+
+.name,
+.caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.name:has(+ .caption) { flex: none; }
+
+.caption {
+  margin-left: var(--yn-space-1);
+  color: var(--yn-color-muted);
+  font-size: var(--yn-font-sm);
+}
+
+@media (max-width: 1120px) {
+  .caption { display: none; }
+}
+
+@media (max-width: 480px) {
+  .wordmark { gap: 4px; }
+  .mark { width: 24px; height: 24px; }
+  .name { font-size: 18px; }
+}

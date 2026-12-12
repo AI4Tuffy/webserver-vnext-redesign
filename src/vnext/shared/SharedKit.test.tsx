@@ -137,6 +137,28 @@ describe('unified shared UI kit', () => {
     expect(screen.getByRole('link', { name: /比赛开启公告/ })).toHaveAttribute('href', '/posts/1')
   })
 
+  it('keeps Enter and Space on a row action independent of row activation', async () => {
+    const user = userEvent.setup()
+    const edit = vi.fn()
+    const copy = vi.fn()
+    render(
+      <DataTable
+        caption="题目"
+        columns={[{ id: 'actions', header: '操作', render: () => <button onClick={copy}>复制</button> }]}
+        onRowClick={edit}
+        rowKey={(id) => id}
+        rows={[1]}
+      />
+    )
+    await user.tab()
+    await user.keyboard('{Enter} ')
+    expect(edit).toHaveBeenCalledTimes(2)
+    await user.tab()
+    await user.keyboard('{Enter} ')
+    expect(copy).toHaveBeenCalledTimes(2)
+    expect(edit).toHaveBeenCalledTimes(2)
+  })
+
   it('renders DataTable and EditorialPlate slot with static override', () => {
     render(
       <>

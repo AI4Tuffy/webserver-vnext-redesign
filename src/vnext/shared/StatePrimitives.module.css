@@ -1,12 +1,12 @@
 .statusPill {
   display: inline-flex;
-  min-height: 24px;
+  min-height: 22px;
   align-items: center;
   gap: 5px;
-  padding: 2px 9px;
-  border-radius: var(--yn-radius-pill);
+  padding: 2px 7px;
+  border-radius: var(--yn-radius-sm);
   font-size: var(--yn-font-xs);
-  font-weight: 550;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -29,17 +29,17 @@
   place-items: center;
   align-content: center;
   padding: var(--yn-space-7);
-  border: var(--yn-state-border, 1px solid var(--yn-color-border));
+  border: var(--yn-state-border, 0);
   border-radius: var(--yn-radius-lg);
-  background: var(--yn-state-background, var(--yn-color-surface));
+  background: var(--yn-state-background, transparent);
   text-align: center;
 }
 
 .dataStateTitle {
   margin-top: var(--yn-space-4);
-  font-family: var(--yn-font-serif);
+  font-family: var(--yn-font-sans);
   font-size: var(--yn-font-lg);
-  font-weight: 400;
+  font-weight: 600;
 }
 
 .dataStateDescription {

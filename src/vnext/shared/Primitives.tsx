@@ -152,7 +152,7 @@ export function DataState<T>({
 }) {
   if (data) return <>{children}</>
   const stateTitle = title ?? (error ? '加载失败' : loading ? '正在加载' : '暂无数据')
-  const stateDescription = description ?? (error ? '数据暂时无法读取，请稍后重试。' : '当前没有可显示的内容。')
+  const stateDescription = description ?? (error ? '数据暂时无法读取，请稍后重试。' : undefined)
   return (
     <div
       aria-label={loading ? undefined : stateTitle}
@@ -169,7 +169,7 @@ export function DataState<T>({
         <CraftedSpot className={stateStyles.stateArt} kind={spot ?? 'node-cursor'} />
       )}
       <strong className={stateStyles.dataStateTitle}>{stateTitle}</strong>
-      <p className={stateStyles.dataStateDescription}>{stateDescription}</p>
+      {stateDescription && <p className={stateStyles.dataStateDescription}>{stateDescription}</p>}
       {action ? <div className={stateStyles.dataStateAction}>{action}</div> : null}
     </div>
   )

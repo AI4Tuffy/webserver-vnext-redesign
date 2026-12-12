@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -175,6 +175,37 @@ describe('PlatformShell navigation', () => {
     await user.keyboard('{Escape}')
     expect(trigger).toHaveFocus()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('switches to one compact menu, retains permissions and closes it on navigation', async () => {
+    const user = userEvent.setup()
+    const change = new EventTarget()
+    let compact = false
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      media: query,
+      get matches() { return compact && query === '(max-width: 920px)' },
+      addEventListener: change.addEventListener.bind(change),
+      removeEventListener: change.removeEventListener.bind(change),
+    } as MediaQueryList))
+    renderNavigation('/games', false)
+    compact = true
+    act(() => { change.dispatchEvent(new Event('change')) })
+    const trigger = screen.getByRole('button', { name: '模块导航' })
+    expect(screen.queryByRole('navigation', { name: '主要模块' })).toBeNull()
+    await user.click(trigger)
+    const menu = within(screen.getByRole('navigation', { name: '主要模块' }))
+    expect(menu.getByRole('link', { name: '赛事中心' })).toHaveAttribute('aria-current', 'page')
+    expect(menu.queryByRole('link', { name: '平台管理' })).toBeNull()
+    await user.tab()
+    await user.keyboard('{Escape}')
+    expect(trigger).toHaveFocus()
+    await user.click(trigger)
+    await user.click(menu.getByRole('link', { name: '战队协作' }))
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    compact = false
+    act(() => { change.dispatchEvent(new Event('change')) })
+    expect(screen.getByRole('link', { name: '战队' })).toHaveAttribute('aria-current', 'page')
+    media.mockRestore()
   })
 
   it('shows unread announcements on the bell and marks them read when opened', async () => {

@@ -72,7 +72,6 @@ export function DiscreteFilter({
           aria-label={`${label} ${valueText}`}
           icon={<Signal aria-hidden="true" size={17} />}
           popoverTarget={panelId}
-          shape="pill"
           type="button"
         >
           <span className={styles.triggerText}>

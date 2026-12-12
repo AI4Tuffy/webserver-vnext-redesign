@@ -140,7 +140,7 @@ export function DataTable<T>({
   }
 
   const activateWithKeyboard = (row: T, event: KeyboardEvent<HTMLTableRowElement>) => {
-    if (!onRowClick || (event.key !== 'Enter' && event.key !== ' ')) return
+    if (!onRowClick || event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
     onRowClick(row)
   }

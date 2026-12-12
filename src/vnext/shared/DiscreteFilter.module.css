@@ -44,7 +44,7 @@
 }
 
 .value {
-  font-family: var(--yn-font-serif);
+  font-family: var(--yn-font-sans);
   font-size: 22px;
   color: var(--yn-color-text);
 }

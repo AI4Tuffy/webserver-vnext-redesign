@@ -59,10 +59,11 @@
 
 .hairlineTitle {
   color: var(--yn-color-text);
-  font-family: var(--yn-font-serif);
+  font-family: var(--yn-font-sans);
   font-size: clamp(18px, 1.6vw, 22px);
-  font-weight: 400;
-  line-height: 1.28;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  line-height: 1.38;
 }
 
 .hairlineSummary {
@@ -122,11 +123,10 @@
 
 .tableHeadCell {
   padding: 11px var(--yn-space-3);
-  border-bottom: 1px solid var(--yn-color-border-strong);
-  color: var(--yn-color-muted);
-  font-family: var(--yn-font-mono);
-  font-size: var(--yn-font-xs);
-  font-weight: 500;
+  border-bottom: 1px solid var(--yn-color-border);
+  color: var(--yn-color-text-secondary);
+  font-size: var(--yn-font-sm);
+  font-weight: 600;
   text-align: left;
   white-space: nowrap;
 }
@@ -174,11 +174,11 @@
 
 @media (hover: hover) {
   .hairlineList[data-dim-siblings='true']:has(.hairlineRow[data-interactive='true']:hover) .hairlineRow:not(:hover) {
-    opacity: var(--yn-hairline-sibling-opacity, 0.56);
+    opacity: var(--yn-hairline-sibling-opacity, 0.8);
   }
 
   .dataTable[data-dim-siblings='true']:has(.tableRow[data-clickable='true']:hover) .tableRow:not(:hover) {
-    opacity: 0.62;
+    opacity: 0.82;
   }
 }
 

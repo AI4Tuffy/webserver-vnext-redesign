@@ -9,8 +9,11 @@
   border: 1px solid transparent;
   border-radius: var(--yn-radius-md);
   cursor: pointer;
-  font-size: var(--yn-font-sm);
-  font-weight: 600;
+  font-size: var(--yn-font-md);
+  font-weight: 550;
+  line-height: 1.45;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   transition:
     background-color var(--yn-motion-fast) ease-in-out,
     border-color var(--yn-motion-fast) ease-in-out,
@@ -25,6 +28,7 @@
 
 .actionButton[data-size='sm'] {
   min-height: 34px;
+  font-size: var(--yn-font-sm);
   padding-inline: 12px;
 }
 
@@ -86,15 +90,15 @@
 }
 
 .actionButton_secondary {
-  border-color: var(--yn-color-border);
-  background: var(--yn-color-surface);
+  border-color: color-mix(in srgb, var(--yn-color-text) 5%, transparent);
+  background: var(--yn-color-canvas-raised);
   color: var(--yn-color-text);
 }
 
 .actionButton_secondary:hover:not(:disabled),
 .actionButton_ghost:hover:not(:disabled) {
-  border-color: var(--yn-color-border-strong);
-  background: var(--yn-color-surface-muted);
+  border-color: var(--yn-color-border);
+  background: var(--yn-color-surface-stone);
 }
 
 .actionButton_danger {

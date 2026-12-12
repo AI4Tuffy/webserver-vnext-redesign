@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type FocusEvent, type ReactNode } from 'react'
 import styles from './SegmentedControl.module.css'
 
 /**
- * 标准胶囊切换：描边长条 + 等宽选项 + 滑动选中块，设计与动效取自顶栏主导航。
+ * 等宽分段切换，主导航与内容筛选复用同一滑动选中块。
  * 选项是任意直接子元素（Link、NavLink 或 button），套用 segmentedItemClassName；
  * 选中项以 aria-current="page"、aria-pressed="true" 或 aria-selected="true" 标记，滑块随之移动。
  */

@@ -1,7 +1,7 @@
 .specStrip {
   display: grid;
   min-width: 0;
-  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
   gap: var(--yn-space-4) var(--yn-space-6);
 }
 
@@ -62,9 +62,9 @@
 }
 
 .specStrip[data-density='comfortable'] .specValue {
-  font-family: var(--yn-font-serif);
+  font-family: var(--yn-font-sans);
   font-size: clamp(26px, 2.4vw, 34px);
-  font-weight: 400;
+  font-weight: 600;
 }
 
 .meter {

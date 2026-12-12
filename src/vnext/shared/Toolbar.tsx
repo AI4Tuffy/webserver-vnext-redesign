@@ -2,7 +2,7 @@ import { Search, X } from 'lucide-react'
 import { forwardRef, type ChangeEvent, type ReactNode } from 'react'
 import styles from './Toolbar.module.css'
 
-/** 标准筛选工具条：把搜索框、切换胶囊与过滤控件贴近结果列表排布。 */
+/** 标准筛选工具条：把搜索框、分段切换与过滤控件贴近结果列表排布。 */
 export function FilterBar({ children, className }: { children: ReactNode; className?: string }) {
   return <section className={className ? `${styles.toolbar} ${className}` : styles.toolbar}>{children}</section>
 }
@@ -25,14 +25,14 @@ export function ToolbarGroup({
   )
 }
 
-/** 统一搜索框：支持胶囊（前台目录）与微圆角（后台工程表）两档形态，附带无障碍清空按钮。 */
+/** 统一搜索框：默认微圆角，也可显式选用胶囊，附带无障碍清空按钮。 */
 export function SearchInput({
   value,
   onValueChange,
   onChange,
   label,
   placeholder,
-  shape = 'pill',
+  shape = 'rounded',
   size = 'md',
   clearable = true,
   className,
@@ -67,7 +67,7 @@ export function SearchInput({
         type="search"
         value={value}
       />
-      {clearable && value ? (
+      {clearable && value && onValueChange ? (
         <button
           aria-label={`清空${label}`}
           className={styles.clearButton}

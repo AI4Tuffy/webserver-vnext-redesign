@@ -24,7 +24,7 @@
   align-items: center;
   gap: var(--yn-space-1);
   padding: 7px 12px;
-  border-radius: var(--yn-radius-pill);
+  border-radius: var(--yn-radius-md);
   font: 500 var(--yn-font-sm) / 1.4 var(--yn-font-sans);
 }
 
@@ -78,7 +78,10 @@
 .menuItem:hover:not(:disabled),
 .menuItem:focus-visible {
   background: var(--yn-color-surface-muted);
-  outline: 0;
+}
+
+.menuItem:focus-visible {
+  outline-offset: -2px;
 }
 
 .menuItem:disabled {

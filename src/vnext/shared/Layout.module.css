@@ -131,9 +131,9 @@
 .editorTitle {
   margin: 0;
   color: var(--yn-color-text);
-  font-family: var(--yn-font-serif);
-  font-size: var(--yn-font-xl);
-  font-weight: 400;
+  font-family: var(--yn-font-sans);
+  font-size: 20px;
+  font-weight: 650;
   line-height: 1.25;
 }
 
@@ -147,7 +147,8 @@
 
 .editorActions {
   display: flex;
-  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
   gap: var(--yn-space-2);
 }
@@ -185,7 +186,8 @@
 
 .editorButtons {
   display: flex;
-  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--yn-space-2);

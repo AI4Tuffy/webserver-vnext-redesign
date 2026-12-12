@@ -23,54 +23,41 @@
   position: fixed;
   z-index: 40;
   inset: 0 0 auto;
-  display: grid;
   height: var(--yn-context-height);
-  grid-template-areas: 'brand modules tools';
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: var(--yn-space-3);
-  padding-inline: var(--yn-page-gutter);
-  border-bottom: 1px solid var(--yn-color-border);
+  border-bottom: 1px solid color-mix(in srgb, var(--yn-color-border) 65%, transparent);
   background: var(--yn-color-header);
   backdrop-filter: blur(14px);
 }
 
-.wordmark {
-  display: inline-flex;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  grid-area: brand;
+.barInner {
+  display: grid;
+  max-width: var(--yn-page-max-width);
+  height: 100%;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-self: start;
-  gap: var(--yn-space-2);
+  gap: var(--yn-space-3);
+  padding-inline: var(--yn-page-gutter);
 }
 
-.brandName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.primaryNav[data-orientation='horizontal'] {
+  --segment-height: 34px;
+  --segment-gap: 5px;
+  --segment-padding: clamp(13px, 1.15vw, 18px);
+  --segment-selection-fill: var(--yn-color-surface-stone);
+  --segment-selection-border: transparent;
+  --segment-radius: var(--yn-radius-pill);
+  --segment-item-bg: color-mix(in srgb, var(--yn-color-canvas-raised) 55%, transparent);
+  background: transparent;
 }
 
-.brandName {
-  font-size: var(--yn-font-xl);
+.mobileNav[data-orientation='vertical'] {
+  --segment-height: 43px;
+  --segment-selection-fill: var(--yn-color-canvas-raised);
+  --segment-selection-border: transparent;
 }
 
-.brandSuffix {
-  color: var(--yn-color-muted);
-  font-family: var(--yn-font-mono);
-  font-size: var(--yn-font-xs);
-}
-
-.primaryNav {
-  grid-area: modules;
-  justify-self: center;
-}
-
-.accountTools {
-  grid-area: tools;
-  justify-self: end;
-}
+.accountTools { justify-self: end; }
 
 .main {
   min-width: 0;
@@ -99,16 +86,9 @@
   padding: clamp(16px, 2vw, 28px) var(--yn-page-gutter) 0;
 }
 
-@media (max-width: 1000px) {
-  .topBar {
-    grid-template-areas: 'brand tools' 'modules modules';
+@media (max-width: 920px) {
+  .barInner {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 54px minmax(0, 1fr);
-    reading-flow: grid-rows;
-  }
-
-  .primaryNav[data-orientation='horizontal'] {
-    --segment-padding: clamp(3px, 1.2vw, 12px);
-    width: 100%;
+    gap: 4px;
   }
 }

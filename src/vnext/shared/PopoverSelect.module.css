@@ -3,18 +3,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--yn-space-3);
+  gap: 6px;
   min-height: 40px;
   max-width: 100%;
-  padding: 6px 14px;
-  border: 1px solid var(--yn-color-border-strong);
-  border-radius: var(--yn-radius-pill);
-  background: var(--yn-color-surface);
+  padding: 6px 10px;
+  border: 1px solid var(--yn-color-border);
+  border-radius: var(--yn-radius-md);
+  background: var(--yn-color-surface-muted);
   color: var(--yn-color-text);
   font: inherit;
   font-weight: 400;
   cursor: pointer;
 }
+.trigger:hover:not(:disabled) { border-color: var(--yn-color-border-strong); }
 .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arrow { flex: none; transition: transform var(--yn-motion-fast) ease; }
 .trigger[aria-expanded="true"] .arrow { transform: rotate(180deg); }
@@ -32,7 +33,7 @@
   margin: 0;
   padding: 4px;
   border: 1px solid var(--yn-color-border-strong);
-  border-radius: 14px;
+  border-radius: var(--yn-radius-lg);
   background: var(--yn-color-surface);
   color: var(--yn-color-text);
   box-shadow: var(--yn-shadow-overlay);
@@ -47,7 +48,7 @@
   gap: var(--yn-space-3);
   min-height: 36px;
   padding: 6px 10px;
-  border-radius: 9px;
+  border-radius: var(--yn-radius-sm);
   font-size: var(--yn-font-sm);
   font-weight: 400;
   cursor: pointer;

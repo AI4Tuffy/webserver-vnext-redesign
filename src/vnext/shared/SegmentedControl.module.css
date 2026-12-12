@@ -1,12 +1,9 @@
-/*
- * 标准胶囊切换（取自顶栏主导航）：描边长条里放等宽选项，选中块在选项间滑动；
- * 悬停时底色加深、外扩 1px 描边；选项间留 --segment-gap，焦点环内收，互不重叠。最多 15 个选项。
- */
+/* 等宽选项共用滑动底衬。控件、主导航与侧索引分别控制自己的轮廓。 */
 .frame {
-  --segment-selection-fill: color-mix(in srgb, var(--yn-color-text) 11%, var(--yn-color-surface-muted));
-  --segment-selection-border: color-mix(in srgb, var(--yn-color-border-strong) 75%, var(--yn-color-text));
-  --segment-height: 44px;
-  --segment-padding: clamp(12px, 1.5vw, 24px);
+  --segment-selection-fill: var(--yn-color-surface);
+  --segment-selection-border: var(--yn-color-border);
+  --segment-height: 34px;
+  --segment-padding: clamp(11px, 1.2vw, 20px);
   --segment-font: var(--yn-font-md);
   --segment-gap: 2px;
   display: flex;
@@ -18,16 +15,16 @@
   overflow-x: auto;
   overflow-y: hidden;
   padding: 3px;
-  border: 1px solid var(--yn-color-border-strong);
-  border-radius: var(--yn-radius-pill);
+  background: var(--yn-color-canvas-raised);
+  border-radius: var(--yn-radius-md);
   scrollbar-width: none;
 }
 
 .frame::-webkit-scrollbar { display: none; }
 
 .frame[data-size='sm'] {
-  --segment-height: 34px;
-  --segment-padding: 14px;
+  --segment-height: 32px;
+  --segment-padding: 12px;
   --segment-font: var(--yn-font-sm);
 }
 
@@ -36,7 +33,7 @@
   position: relative;
   display: grid;
   flex: 1 0 auto;
-  grid-auto-columns: minmax(44px, 1fr);
+  grid-auto-columns: minmax(40px, 1fr);
   grid-auto-flow: column;
   gap: var(--segment-gap);
   isolation: isolate;
@@ -49,7 +46,7 @@
   box-sizing: border-box;
   grid-area: 1 / 1 / 2 / 2;
   border: 1px solid var(--segment-selection-border);
-  border-radius: var(--yn-radius-pill);
+  border-radius: var(--segment-radius, var(--yn-radius-sm));
   background: var(--segment-selection-fill);
   content: '';
   opacity: 0;
@@ -107,7 +104,7 @@
 .item {
   display: inline-flex;
   box-sizing: border-box;
-  min-width: 44px;
+  min-width: 40px;
   min-height: var(--segment-height);
   align-items: center;
   justify-content: center;
@@ -115,8 +112,8 @@
   margin: 0;
   padding: 0 var(--segment-padding);
   border: 0;
-  border-radius: var(--yn-radius-pill);
-  background: transparent;
+  border-radius: var(--segment-radius, var(--yn-radius-sm));
+  background: var(--segment-item-bg, transparent);
   color: var(--yn-color-text-secondary);
   cursor: pointer;
   font: inherit;
@@ -130,8 +127,7 @@
 }
 
 .item:hover:not(:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true'])) {
-  background: var(--yn-color-border);
-  box-shadow: 0 0 0 1px var(--yn-color-border);
+  background: var(--yn-color-surface-stone);
   color: var(--yn-color-text);
 }
 
@@ -140,7 +136,9 @@
 }
 
 .item:is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
+  background: transparent;
   color: var(--yn-color-text);
+  font-weight: 600;
 }
 
 .item svg {
@@ -149,6 +147,7 @@
 
 .frame[data-orientation='vertical'][data-keep-vertical] {
   --segment-gap: 4px;
+  background: transparent;
   width: auto;
   overflow: visible;
   border-radius: var(--segment-vertical-radius, var(--yn-radius-lg));
@@ -176,6 +175,7 @@
 @media (min-width: 901px) {
   .frame[data-orientation='vertical'] {
     --segment-gap: 4px;
+    background: transparent;
     width: auto;
     overflow: visible;
     border-radius: var(--segment-vertical-radius, var(--yn-radius-lg));
