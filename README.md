@@ -1,5 +1,7 @@
 # YINYU Webserver
 
+> **实验性开发** · 本分支用于评估新版前端的视觉设计、交互和后台管理流程。可通过 `pnpm dev:demo` 体验内置数据。真实后端联调与生产环境验证尚未完成。
+
 独立的 YINYU 前端 Git 仓库：React 页面、生成 API 客户端、构建工具，以及 Node.js Web 服务均在本仓库内。运行和构建不需要读取原主站仓库。提取来源见 [EXTRACTION.json](EXTRACTION.json)。
 
 ```text
