@@ -8,8 +8,12 @@ import { ActionButton, ActionLink, InlineFeedback, VNextDialog } from '../../../
 import { PageShell, SurfaceCard } from '../../../shared/Layout'
 import { DataState, PageHeader } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
+import { useBookPageReady } from '../useBookPageReady'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
+import { useCurrentAccount } from '../../account/useCurrentAccount'
 import { trainingLearnerApi, useTrainingCourseDetail } from '../api/trainingLearnerApi'
+import { readPosition } from '../readingPosition'
+import { chapterReadingChoice } from '../training'
 import { CourseFrontispiece } from './CourseFrontispiece'
 import { CourseManagement } from './CourseManagement'
 import { courseManagementTabs, type ManagementTab } from './CourseNavigation'
@@ -30,6 +34,7 @@ export function TrainingCoursePage() {
 function CourseWorkspace({ id }: { id: number }) {
   const valid = Number.isInteger(id) && id > 0
   const [params, setParams] = useSearchParams()
+  const { user } = useCurrentAccount()
   const request = useTrainingCourseDetail(id, valid)
   const detail = request.data
   const course = detail && detail.id == null ? { ...detail, id } : detail
@@ -42,6 +47,7 @@ function CourseWorkspace({ id }: { id: number }) {
   const tabs = course ? courseManagementTabs(course) : []
   const active = tabs.find((tab) => tab === rawTab)
   const isReady = Boolean(course)
+  useBookPageReady(isReady)
   useEffect(() => {
     if (!isReady || !rawTab || active) return
     const anchor = Object.hasOwn(legacySections, rawTab) && legacySections[rawTab]
@@ -103,11 +109,13 @@ function CourseWorkspace({ id }: { id: number }) {
   }
   if (!course) return <DataState description="课程不存在，或当前账户没有查看权限。" title="无法打开课程" />
   const canRead = Boolean(course.canLearn || course.canEdit)
+  const reading = chapterReadingChoice(course, readPosition(user?.userId, course.id)?.chapterId)
 
   return (
     <PageShell>
       <CourseFrontispiece
         course={course}
+        reading={reading}
         canRead={canRead}
         managing={Boolean(active)}
         onMode={tabs.length ? (manage) => selectTab(manage ? tabs[0] : undefined) : undefined}
@@ -128,7 +136,7 @@ function CourseWorkspace({ id }: { id: number }) {
           refresh={() => request.mutate()}
         />
       ) : (
-        <CourseSyllabus course={course} canRead={canRead} />
+        <CourseSyllabus course={course} reading={reading} canRead={canRead} />
       )}
       <VNextDialog
         open={enrollOpen}

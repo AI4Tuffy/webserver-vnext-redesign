@@ -1,17 +1,19 @@
 import { ChevronRight, Clock3, Users } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { PaginationBar } from '../../shared/CatalogPagination'
 import { PageShell } from '../../shared/Layout'
 import { DataState, StatusBadge } from '../../shared/Primitives'
 import { SegmentedControl, segmentedItemClassName } from '../../shared/SegmentedControl'
 import { FilterBar, SearchInput } from '../../shared/Toolbar'
+import { isPlainClick } from '../../shared/navigationTransition'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { GamePoster } from './GamePosterArt'
 import styles from './GamesPage.module.css'
 import {
   formatGameRange,
   GameListStatus,
+  gameSerial,
   gameStatusLabel,
   gameStatusTone,
   participationLabel,
@@ -33,8 +35,21 @@ function parsePage(value: string | null) {
   return Number.isInteger(page) && page > 0 ? page : 1
 }
 
+// 仅保留最近一次从目录打开的卡片。返回时等列表数据就绪再恢复阅读位置。
+let lastSelection: { id: number; search: string; top: number } | undefined
+
 export function GamesPage() {
   const catalog = useGameCatalog()
+  const { search } = useLocation()
+  const selected = useRef<HTMLAnchorElement>(null)
+  useEffect(() => {
+    if (catalog.isLoading) return
+    if (lastSelection?.search === search && selected.current) {
+      window.scrollTo({ top: lastSelection.top, behavior: 'instant' })
+      selected.current.focus({ preventScroll: true })
+    }
+    lastSelection = undefined
+  }, [catalog.isLoading, search])
   const [searchParams, setSearchParams] = useSearchParams()
   const statusValue = searchParams.get('status')
   const status = validStatuses.has(statusValue as GameListStatus) ? (statusValue as GameListStatus) : null
@@ -148,7 +163,15 @@ export function GamesPage() {
         <ul aria-label="赛事列表" className={styles.games}>
           {visibleGames.map((game) => (
             <li key={game.id}>
-              <Link className={styles.game} to={`/games/${game.id}`}>
+              <Link
+                className={styles.game}
+                to={`/games/${game.id}`}
+                ref={lastSelection?.id === game.id ? selected : undefined}
+                onClick={(event) => {
+                  if (isPlainClick(event)) lastSelection = { id: game.id, search, top: window.scrollY }
+                }}
+                state={{ gameSearch: search }}
+              >
                 <span className={styles.poster}>
                   <GamePoster seed={game.id} src={game.poster} status={game.status} title={game.title} />
                 </span>
@@ -169,7 +192,10 @@ export function GamesPage() {
                     </span>
                   </span>
                 </div>
-                <ChevronRight aria-hidden="true" className={styles.arrow} size={18} />
+                <span aria-hidden className={styles.tab}>
+                  <span className={styles.number}>{gameSerial(game.id)}</span>
+                  <ChevronRight size={18} />
+                </span>
               </Link>
             </li>
           ))}

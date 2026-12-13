@@ -15,7 +15,7 @@ export function TrainingCourseCard({ course }: { course: TrainingCourseModel }) 
   const tags = [...new Set(course.tags?.map((tag) => tag?.trim().replace(/^#+\s*/, '')).filter(Boolean))].slice(0, 2)
   return (
     <Link aria-labelledby={titleId} aria-describedby={footerId} className={styles.card} to={`/training/courses/${course.id}`}>
-      <div className={styles.cover}>
+      <div className={styles.cover} data-course-cover={course.id}>
         <PosterImage alt="" seed={course.id} src={course.coverUrl} tags={course.tags} title={course.title} />
       </div>
       <div className={styles.copy}>

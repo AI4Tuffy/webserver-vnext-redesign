@@ -54,6 +54,8 @@ export function chapterReadingChoice(course: TrainingCourseModel, lastChapterId?
   return { chapters, next, knowsChapterHistory }
 }
 
+export type ChapterReadingChoice = ReturnType<typeof chapterReadingChoice>
+
 export function courseProgress(course: TrainingCourseModel) {
   const total = course.totalChapterCount ?? course.chapterCount ?? 0
   const completed = Math.min(course.completedChapterCount ?? 0, total)

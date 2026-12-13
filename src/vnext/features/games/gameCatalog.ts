@@ -11,9 +11,9 @@ export interface GameCatalogItem extends BasicGameInfoModel {
 
 const PAGE_SIZE = 50
 
-export function gameListStatus(game: Pick<BasicGameInfoModel, 'start' | 'end'>, now = Date.now()): GameListStatus {
-  if (now < game.start) return 'upcoming'
-  if (now >= game.end) return 'ended'
+export function gameListStatus(game: { start?: number; end?: number }, now = Date.now()): GameListStatus {
+  if (game.start != null && now < game.start) return 'upcoming'
+  if (game.end != null && now >= game.end) return 'ended'
   return 'ongoing'
 }
 
@@ -77,6 +77,10 @@ export function participationLabel(limit?: number) {
   if (limit === 1) return '个人参赛'
   if (!limit) return '团队参赛'
   return `每队最多 ${limit} 人`
+}
+
+export function gameSerial(id: number) {
+  return `#${String(id).padStart(6, '0')}`
 }
 
 export function formatGameTime(value: number) {

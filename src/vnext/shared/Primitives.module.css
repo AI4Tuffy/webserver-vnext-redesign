@@ -118,7 +118,7 @@
 }
 
 .sectionCopy {
-  flex: 1 1 min(13rem, 100%);
+  flex: 1 1 min(var(--yn-section-copy-basis, 13rem), 100%);
 }
 
 .sectionTitle {

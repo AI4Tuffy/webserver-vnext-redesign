@@ -1,4 +1,4 @@
-import { Check, Download, ExternalLink } from 'lucide-react'
+import { Check, ChevronRight, Download, ExternalLink } from 'lucide-react'
 import {
   TrainingCourseProgressStatus,
   TrainingCourseResourceType,
@@ -9,10 +9,25 @@ import { HairlineItem, HairlineList } from '../../../shared/DataView'
 import { MarkdownContent } from '../../../shared/MarkdownContent'
 import { DataState, SectionHeader } from '../../../shared/Primitives'
 import { safeResourceHref } from '../../../shared/urls'
-import { chapterLearningStatus, orderedCourseChapters } from '../training'
+import { chapterLearningStatus, type ChapterReadingChoice } from '../training'
+import ribbon from '../ReadingRibbon.module.css'
 import styles from './CourseSyllabus.module.css'
 
-function ChapterMark({ index, status }: { index: number; status?: TrainingCourseProgressStatus | null }) {
+interface SyllabusProps {
+  course: TrainingCourseModel
+  canRead: boolean
+  reading: ChapterReadingChoice
+}
+
+function ChapterMark({
+  index,
+  status,
+  bookmarked,
+}: {
+  index: number
+  status: TrainingCourseProgressStatus
+  bookmarked: boolean
+}) {
   if (status === TrainingCourseProgressStatus.Completed) {
     return (
       <span role="img" aria-label="已完成" className={styles.check}>
@@ -22,38 +37,48 @@ function ChapterMark({ index, status }: { index: number; status?: TrainingCourse
   }
   return (
     <span className={styles.number}>
-      {status === TrainingCourseProgressStatus.Learning && (
-        <span role="img" aria-label="当前章节" className={styles.dot} />
+      {bookmarked && (
+        <span
+          role="img"
+          aria-label={status === TrainingCourseProgressStatus.Learning ? '当前章节' : '阅读位置'}
+          className={ribbon.bookmark} data-reading-ribbon=""
+        />
       )}
       {String(index + 1).padStart(2, '0')}
     </span>
   )
 }
 
-function ChapterOutline({ course, canRead }: { course: TrainingCourseModel; canRead: boolean }) {
-  const chapters = orderedCourseChapters(course)
+function ChapterOutline({ course, canRead, reading }: SyllabusProps) {
+  const { chapters, next } = reading
   return (
-    <section id="course-syllabus" className={styles.outline} aria-label="章节大纲">
+    <section id="course-syllabus" className={styles.outline} data-book-index="" aria-label="章节大纲">
       <SectionHeader title="章节大纲" />
       {!canRead ? (
         <p className={styles.note}>报名通过后可进入章节并使用配套资料。</p>
       ) : chapters.length ? (
-        <HairlineList aria-label="课程章节">
+        <HairlineList aria-label="课程章节" dimSiblings={false} className={styles.chapters}>
           {chapters.map((chapter, index) => {
+            const bookmarked = chapter === next
             const labs = chapter.challenges?.length ?? 0
-            const items = [
+            const summary = [
+              chapter.summary?.trim(),
               labs ? `含 ${labs} 项实操实验` : '',
               chapter.theoryPaper?.isPublished ? '课后测验' : '',
-            ].filter(Boolean)
+            ]
+              .filter(Boolean)
+              .join(' · ')
             return (
-              <HairlineItem
-                key={chapter.id}
-                to={`/training/courses/${course.id}/chapters/${chapter.id}`}
-                leading={<ChapterMark index={index} status={chapterLearningStatus(chapter)} />}
-                title={<span className={styles.chapterTitle}>{chapter.title || `第 ${index + 1} 章`}</span>}
-                summary={chapter.summary?.trim()}
-                meta={items.join(' · ')}
-              />
+              <HairlineItem key={chapter.id} to={`/training/courses/${course.id}/chapters/${chapter.id}`}>
+                <span className={styles.chapter} data-chapter-mark={chapter.id} data-bookmarked={bookmarked || undefined}>
+                  <ChapterMark index={index} status={chapterLearningStatus(chapter)} bookmarked={bookmarked} />
+                  <span className={styles.copy}>
+                    <span className={styles.chapterTitle}>{chapter.title || `第 ${index + 1} 章`}</span>
+                    {summary && <span className={styles.summary}>{summary}</span>}
+                  </span>
+                  <ChevronRight className={styles.arrow} size={18} aria-hidden />
+                </span>
+              </HairlineItem>
             )
           })}
         </HairlineList>
@@ -107,7 +132,7 @@ function CourseGuide({ guide }: { guide: string }) {
   )
 }
 
-export function CourseSyllabus({ course, canRead }: { course: TrainingCourseModel; canRead: boolean }) {
+export function CourseSyllabus({ course, canRead, reading }: SyllabusProps) {
   const resources = (course.resources ?? [])
     .filter((r) => r.isVisible !== false)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -118,11 +143,11 @@ export function CourseSyllabus({ course, canRead }: { course: TrainingCourseMode
   return (
     <div className={styles.body} data-split={side || undefined}>
       <div className={styles.main}>
-        <ChapterOutline course={course} canRead={canRead} />
+        <ChapterOutline course={course} canRead={canRead} reading={reading} />
         {longGuide && <CourseGuide guide={guide} />}
       </div>
       {side && (
-        <aside className={styles.margin}>
+        <aside className={styles.margin} data-book-guide="">
           {hasGuide && !longGuide && <CourseGuide guide={guide} />}
           {resources.length > 0 && <CourseResources resources={resources} canRead={canRead} />}
         </aside>

@@ -27,7 +27,7 @@ vi.mock('../api/trainingLearnerApi', () => ({
               { id: 3, title: '记录表', type: 'File', downloadUrl: '/api/files/sample.csv' },
               { id: 4, title: '失效地址', type: 'Link', externalUrl: 'javascript:void(0)' },
             ],
-      completedChapterCount: id === 5 ? 2 : 1,
+      completedChapterCount: id === 5 ? 2 : id === 8 ? 0 : 1,
       chapterCount: 2,
       chapters: [
         {
@@ -40,7 +40,13 @@ vi.mock('../api/trainingLearnerApi', () => ({
           challenges: [{ id: 73 }],
           theoryPaper: { isPublished: true },
         },
-        { id: 11, title: '导读', order: 1, isPublished: true, progressStatus: id === 7 ? null : 'Completed' },
+        {
+          id: 11,
+          title: '导读',
+          order: 1,
+          isPublished: true,
+          progressStatus: id === 7 ? null : id === 8 ? 'Learning' : 'Completed',
+        },
         { id: 13, title: '备课草稿', order: 3, isPublished: false },
       ],
     },
@@ -93,7 +99,7 @@ describe('课程教材与教师工作台', () => {
     ])
     expect(within(links[0]).getByRole('img', { name: '已完成' })).toBeInTheDocument()
     expect(within(links[1]).getByRole('img', { name: '当前章节' })).toBeInTheDocument()
-    expect(within(links[1]).getByText('含 1 项实操实验 · 课后测验')).toBeInTheDocument()
+    expect(within(links[1]).getByText('记录波形 · 含 1 项实操实验 · 课后测验')).toBeInTheDocument()
     expect(screen.queryByText('备课草稿')).toBeNull()
     expect(screen.getByRole('link', { name: '下载记录表' })).toHaveAttribute('href', '/api/files/sample.csv')
     expect(screen.getByRole('link', { name: '打开阅读材料' })).toHaveAttribute(
@@ -105,6 +111,14 @@ describe('课程教材与教师工作台', () => {
     expect(screen.queryByText('已发布')).toBeNull()
     expect(screen.queryByText('课程构成')).toBeNull()
     expect(screen.queryByRole('button', { name: '课程介绍' })).toBeNull()
+  })
+  it('多章学习中时，书签只标记刊头续读的那一章', () => {
+    rememberPosition('reader-a', 8, 12)
+    course('/training/courses/8')
+    const resume = screen.getByRole('link', { name: '继续第 2 章：观察' })
+    const bookmark = screen.getByRole('img', { name: '当前章节' })
+    expect(bookmark.closest('a')).toHaveAttribute('href', resume.getAttribute('href'))
+    expect(screen.queryByRole('img', { name: '阅读位置' })).toBeNull()
   })
   it('仅有课程汇总时不推测任何章节的状态，仍可从第一章开始', () => {
     course('/training/courses/7')
@@ -126,6 +140,10 @@ describe('课程教材与教师工作台', () => {
     )
     expect(screen.getByText('已完成 1 / 2 章')).toBeVisible()
     expect(screen.queryByRole('img', { name: '当前章节' })).toBeNull()
+    expect(screen.getByRole('img', { name: '阅读位置' }).closest('a')).toHaveAttribute(
+      'href',
+      '/training/courses/7/chapters/12'
+    )
   })
   it.each([11, 13, 404])('已完成或不可见的位置 %i 遵从可读的服务端章节', (id) => {
     rememberPosition('reader-a', 3, id)
@@ -137,6 +155,8 @@ describe('课程教材与教师工作台', () => {
   })
   it('已完成课程可复习首章，与简介不同的导读保留，空资料区折叠', () => {
     course('/training/courses/5')
+    expect(within(screen.getByRole('list', { name: '课程章节' })).getAllByRole('img')).toHaveLength(2)
+    expect(screen.getAllByRole('img', { name: '已完成' })).toHaveLength(2)
     expect(screen.getByRole('link', { name: '从头复习' })).toHaveAttribute('href', '/training/courses/5/chapters/11')
     expect(screen.getByRole('heading', { name: '课程导读' })).toBeVisible()
     expect(screen.queryByRole('heading', { name: '配套资料' })).toBeNull()

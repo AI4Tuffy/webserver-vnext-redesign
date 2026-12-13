@@ -143,7 +143,17 @@ function courseFixtures(rows, exercises) {
         bytes,
       }
     })
-    const labs = course.challenges.map((lab) => {
+    // 在「用校验位复核抄录」中复用题库的两项选做实验，供本地切换实验单。
+    const extra = course.id === 1
+      ? exercises.filter((e) => [6, 8].includes(e.id)).map((e, i) => ({
+          exerciseChallengeId: e.id,
+          title: e.title,
+          category: e.category,
+          order: course.challenges.length + i + 1,
+          isRequired: false,
+        }))
+      : []
+    const labs = [...course.challenges, ...extra].map((lab) => {
       const exercise =
         exercises.find((e) => e.id === lab.exerciseChallengeId) ?? exercises.find((e) => e.title === lab.title)
       return { ...lab, exercise, chapterId: course.chapters.at(-1).id }
@@ -222,8 +232,8 @@ export function createDemoApi() {
               type: lab.exercise?.type ?? 'StaticAttachment',
               environment: 'None',
               isRequired: lab.isRequired,
-              hasAttachment: false,
-              attachmentFileName: null,
+              hasAttachment: Boolean(lab.exercise?.attachment),
+              attachmentFileName: lab.exercise?.attachment ?? null,
               solved: false,
             }))
           : [],
@@ -589,7 +599,13 @@ export function createDemoApi() {
             attempts: 0,
             limit: 0,
             solved: false,
-            context: flagContext,
+            context: found.exercise?.attachment
+              ? {
+                  ...flagContext,
+                  url: '/api/exercise/' + found.exercise.id + '/attachments/' + encodeURIComponent(found.exercise.attachment),
+                  fileSize: found.exercise.attachmentBytes.length,
+                }
+              : flagContext,
           })
       }
       return fail(404, '演示课程没有此资源。')

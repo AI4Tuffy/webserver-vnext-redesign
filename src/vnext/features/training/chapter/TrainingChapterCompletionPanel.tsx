@@ -45,20 +45,9 @@ export function TrainingChapterCompletionPanel({
         </p>
       ) : (
         <div className={styles.actions}>
-          <ActionButton
-            shape="pill"
-            tone="primary"
-            disabled={!progress.blockingConditions}
-            aria-describedby={!progress.blockingConditions ? 'chapter-prerequisites' : undefined}
-            loading={completing}
-            loadingLabel="正在确认"
-            onClick={onComplete}
-          >
-            {progress.contentSatisfied ? '完成本章' : '确认阅读并完成本章'}
-          </ActionButton>
           {!progress.blockingConditions && (
             <p className={styles.detail} id="chapter-prerequisites">
-              完成本章还需
+              还需
               {!progress.challengesSatisfied && (
                 <a className={styles.taskLink} href="#chapter-labs">
                   完成 {progress.requiredChallengeCount - progress.solvedChallengeCount} 项实验
@@ -70,9 +59,20 @@ export function TrainingChapterCompletionPanel({
                   提交测验{progress.theoryRate > 0 && `并达到 ${progress.theoryRate}%`}
                 </a>
               )}
-              。
             </p>
           )}
+          <ActionButton
+            className={styles.complete}
+            shape="pill"
+            tone="primary"
+            disabled={!progress.blockingConditions}
+            aria-describedby={!progress.blockingConditions ? 'chapter-prerequisites' : undefined}
+            loading={completing}
+            loadingLabel="正在确认"
+            onClick={onComplete}
+          >
+            {progress.contentSatisfied ? '完成本章' : '确认阅读并完成本章'}
+          </ActionButton>
         </div>
       )}
       {feedback && <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback>}

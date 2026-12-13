@@ -9,6 +9,7 @@ import {
   InlineFeedback,
   PageShell,
 } from '../../../shared'
+import { useBookPageReady } from '../useBookPageReady'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { useCurrentAccount } from '../../account/useCurrentAccount'
 import { trainingLearnerApi, useTrainingCourses, useTrainingOverview } from '../api/trainingLearnerApi'
@@ -26,6 +27,7 @@ export function TrainingPage() {
   useVNextPageTitle('培训')
   const { user, isTeacher, isAuthenticated } = useCurrentAccount()
   const { data, error } = useTrainingCourses()
+  useBookPageReady(Boolean(data))
   const overview = useTrainingOverview(isAuthenticated)
   const [checkInFailed, setCheckInFailed] = useState(false)
   const [params, setParams] = useSearchParams()

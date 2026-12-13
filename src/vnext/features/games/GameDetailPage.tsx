@@ -12,15 +12,8 @@ import styles from './GameDetailPage.module.css'
 import { GameFacts, GameTimeline } from './GameFacts'
 import { GameNoticeCards } from './GameNoticeCards'
 import { GameReadme } from './GameReadme'
-import { gameStatusLabel, gameStatusTone } from './gameCatalog'
+import { gameListStatus, gameStatusLabel, gameStatusTone } from './gameCatalog'
 import { gamePlayerApi, useGameJoinCheck, useGameNotices, usePlayerGame, usePlayerTeams } from './gamePlayerApi'
-
-function gameStatus(start?: number, end?: number) {
-  const now = Date.now()
-  if (start && now < start) return 'upcoming' as const
-  if (end && now >= end) return 'ended' as const
-  return 'ongoing' as const
-}
 
 export function GameDetailPage() {
   const { gameId = '' } = useParams()
@@ -40,7 +33,7 @@ export function GameDetailPage() {
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null)
   const [now, setNow] = useState(Date.now())
 
-  const status = gameStatus(game?.start, game?.end)
+  const status = gameListStatus(game ?? {})
   const joinedTeamIds = useMemo(
     () => new Set(checkInfo?.joinedTeams?.map((team) => team.id) ?? []),
     [checkInfo?.joinedTeams]
@@ -148,10 +141,10 @@ export function GameDetailPage() {
 
         <aside className={styles.aside}>
           <GameAdmissionTicket
-            authenticated={account.isAuthenticated}
+            key={`${id}:${account.user?.userId}:${game.status}`}
+            user={account.user}
             game={game}
             id={id}
-            now={now}
             onJoin={() => setJoinOpen(true)}
             onLeave={() => setLeaveConfirmOpen(true)}
             status={status}

@@ -1,9 +1,10 @@
 import { ArrowLeft, Moon, Sun } from 'lucide-react'
-import { useEffect } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { getPlatformName } from '@Utils/Brand'
 import { useConfig } from '@Hooks/useConfig'
 import { useCurrentAccount } from '../../features/account/useCurrentAccount'
+import { trainingPageFor } from '../../features/training/bookMotion'
 import { ActionLink } from '../../shared/Interaction'
 import { SegmentedControl, segmentedItemClassName } from '../../shared/SegmentedControl'
 import { IconButton } from '../../shared/Toolbar'
@@ -18,15 +19,28 @@ export function PlatformShell() {
   const { config } = useConfig()
   const { theme, toggleTheme } = useVNextTheme()
   const { user, isAdmin } = useCurrentAccount()
-  // 同课程内切换讲义保留章节目录。编辑页与测验仍各自拥有路由帧。
-  const courseReader = location.pathname.match(/^(\/training\/courses\/\d+\/chapters)\/\d+\/?$/)?.[1]
+  // 画册、课程、讲义共用阅读区域，编辑和测验保留独立路由帧。
+  const courseReader = trainingPageFor(location.pathname)?.page
+  const catalogSearch = useRef('')
   const routeFrameKey =
-    courseReader ?? location.pathname.match(/^\/games\/\d+(?=\/)|^\/settings(?=\/|$)/)?.[0] ?? location.pathname
+    courseReader ? '/training' : location.pathname.match(/^\/games\/\d+(?=\/)|^\/settings(?=\/|$)/)?.[0] ?? location.pathname
   const platformName = getPlatformName(config.title)
   const homeActive = isHomeSection(location.pathname, user?.userId)
   const parentRoute = parentRouteFor(location.pathname, user?.userId)
+  const gameSearch = location.state?.gameSearch
+  const backTo =
+    parentRoute?.to === '/games' && typeof gameSearch === 'string' && gameSearch.startsWith('?')
+      ? { pathname: '/games', search: gameSearch }
+      : parentRoute?.to === '/training' && courseReader && catalogSearch.current
+        ? { pathname: '/training', search: catalogSearch.current }
+        : parentRoute?.to
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!courseReader) catalogSearch.current = ''
+    else if (courseReader === 'catalog') catalogSearch.current = location.search
+  }, [courseReader, location.search])
+
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0 })
   }, [location.pathname])
 
@@ -82,9 +96,9 @@ export function PlatformShell() {
 
       <main className={styles.main} id="yn-main" tabIndex={-1}>
         <div className={styles.routeFrame} key={routeFrameKey}>
-          {parentRoute ? (
+          {parentRoute && backTo ? (
             <nav aria-label="返回上级页面" className={styles.backBar}>
-              <ActionLink icon={<ArrowLeft aria-hidden="true" size={16} />} shape="pill" size="sm" to={parentRoute.to}>
+              <ActionLink icon={<ArrowLeft aria-hidden="true" size={16} />} shape="pill" size="sm" to={backTo}>
                 {parentRoute.label}
               </ActionLink>
             </nav>

@@ -113,6 +113,20 @@ describe('PlatformShell navigation', () => {
     expect(back).toHaveAttribute('href', '/')
   })
 
+  it.each([
+    ['?status=ended&q=demo&page=2', '/games?status=ended&q=demo&page=2'],
+    [undefined, '/games'],
+  ])('returns to the catalog that contained the selected game (%s)', (gameSearch, href) => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/games/1', state: { gameSearch } }]}>
+        <VNextThemeProvider>
+          <PlatformShell />
+        </VNextThemeProvider>
+      </MemoryRouter>
+    )
+    expect(screen.getByRole('link', { name: '返回赛事中心' })).toHaveAttribute('href', href)
+  })
+
   it('shows no back link on the homepage itself', () => {
     renderNavigation('/', false)
 

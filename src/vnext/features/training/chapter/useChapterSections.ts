@@ -16,7 +16,9 @@ export function useChapterSections(
     const body = lecture.current
     if (!body || !ready) return
     selectedAnchor.current = null
-    const headings = Array.from(body.querySelectorAll<HTMLElement>('article h2[id], article h3[id]'))
+    const headings = sections
+      .map(({ id }) => document.getElementById(id))
+      .filter((node): node is HTMLElement => !!node && body.contains(node))
     if (!headings.length) return
     const margin = parseFloat(getComputedStyle(headings[0]).scrollMarginTop) || 0
     const readingLine = Math.round(margin + 24)
@@ -28,7 +30,10 @@ export function useChapterSections(
         current = heading
       }
       if (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-        current = headings[headings.length - 1]
+        const last = headings[headings.length - 1]
+        current = last.id.startsWith('chapter-lab-')
+          ? (body.querySelector<HTMLElement>('#chapter-labs button[aria-expanded=true]') ?? last)
+          : last
       }
       setActive(current.id)
     }
@@ -73,20 +78,32 @@ export function useChapterSections(
     }
     const target = document.getElementById(id)
     if (!target || !lecture.current?.contains(target)) return
-    if (sections.some((section) => section.id === id)) {
-      selectedAnchor.current = id
-      setActive(id)
-    }
-    const frame = requestAnimationFrame(() => {
-      target.tabIndex = -1
+    selectedAnchor.current = id
+    setActive(id)
+    let cancelled = false
+    const frame = requestAnimationFrame(async () => {
+      // Wait for the previous sheet to finish folding before measuring the anchor.
+      if (id.startsWith('chapter-lab-')) {
+        const animations = target.closest('#chapter-labs')?.getAnimations?.({ subtree: true }) ?? []
+        await Promise.allSettled(
+          animations
+            .filter((a) => 'transitionProperty' in a && a.transitionProperty === 'grid-template-rows')
+            .map((a) => a.finished)
+        )
+        if (cancelled || selectedAnchor.current !== id) return
+      }
+      if (target.tabIndex < 0) target.tabIndex = -1
       target.focus({ preventScroll: true })
       target.scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
         block: 'start',
       })
     })
-    return () => cancelAnimationFrame(frame)
-  }, [lecture, key, hash, sections, chapterId, ready])
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+    }
+  }, [lecture, key, hash, chapterId, ready])
 
   return sections.some((section) => section.id === active) ? active : sections[0]?.id
 }

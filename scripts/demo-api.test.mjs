@@ -164,3 +164,18 @@ test('演示管理员的首页、继续入口与四人战队档案可通过同�
   assert.equal((await get(base + '/history?type=training')).items[0].route, resume.route)
   assert.deepEqual((await get(base + '/history?type=teaching')).items, [])
 })
+
+test('信号手记末章的选做实验可分别读取，采样附件沿用已登录的练习下载地址', async (t) => {
+  const { get, member } = await preview(t)
+  const course = '/api/training/courses/1'
+  const chapter = await get(course + '/chapters/3')
+  assert.equal(chapter.challenges.length, 3)
+  assert.equal(chapter.completionPolicy.requiredChallengeCount, 0)
+  for (const lab of chapter.challenges) {
+    const item = await get(course + '/challenges/' + lab.exerciseChallengeId + '?chapterId=3')
+    assert.equal(item.title, lab.title)
+    assert.ok(item.content)
+    if (lab.hasAttachment) assert.equal((await member(item.context.url)).status, 200)
+  }
+  assert.ok(chapter.challenges[0].hasAttachment)
+})

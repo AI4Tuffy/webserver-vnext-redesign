@@ -24,7 +24,7 @@ export function FlagSubmission({
   onSubmit,
 }: {
   challenge: FlagChallengeState
-  presentation?: 'default' | 'workbench'
+  presentation?: 'default' | 'workbench' | 'lab'
   value: string
   activeFlagId: number | null
   solvedFlagIds: Set<number>
@@ -42,6 +42,7 @@ export function FlagSubmission({
   const attempts = challenge.attempts ?? 0
   const remaining = challenge.limit ? Math.max(0, challenge.limit - attempts) : null
 
+  const compact = presentation !== 'default'
   const locked = solved || Boolean(disabledReason) || pending
   const canSubmit = Boolean(value.trim()) && !locked
 
@@ -51,10 +52,10 @@ export function FlagSubmission({
   }
 
   return (
-    <section aria-label={presentation === 'workbench' ? '作答' : undefined}
+    <section aria-label={compact ? '作答' : undefined}
       aria-labelledby={presentation === 'default' ? titleId : undefined}
       className={styles.flagSection} data-presentation={presentation}>
-      {presentation === 'workbench' ? (
+      {compact ? (
         remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>
       ) : (
         <SectionHeader
@@ -114,15 +115,17 @@ export function FlagSubmission({
           />
         </label>
         <ActionButton
-          className={presentation === 'workbench' ? styles.workbenchSubmit : undefined}
+          className={
+            presentation === 'workbench' ? styles.workbenchSubmit : presentation === 'lab' ? styles.labSubmit : undefined
+          }
           disabled={!canSubmit}
-          shape="pill"
+          shape={presentation === 'lab' ? 'rounded' : 'pill'}
           icon={<Send size={16} />}
           loading={pending}
           tone="primary"
           type="submit"
         >
-          {pending ? '判题中' : presentation === 'workbench' ? '提交 Flag' : '提交'}
+          {pending ? '判题中' : compact ? '提交 Flag' : '提交'}
         </ActionButton>
       </form>
     </section>

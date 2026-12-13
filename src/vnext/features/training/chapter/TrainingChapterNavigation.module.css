@@ -1,10 +1,13 @@
 .rail {
   max-height: calc(100dvh - var(--yn-context-height) - var(--yn-space-8));
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
+
+.rail::-webkit-scrollbar { display: none; }
 
 .railTitle {
   margin: 0 0 var(--yn-space-3);
@@ -24,12 +27,12 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  min-height: 42px;
+  min-height: 56px;
   grid-template-columns: 2.3ch minmax(0, 1fr) auto;
-  align-items: baseline;
+  align-items: center;
   gap: var(--yn-space-2);
   padding: var(--yn-space-2) var(--yn-space-3);
-  border-radius: var(--yn-radius-lg);
+  border-radius: var(--yn-radius-md);
   color: var(--yn-color-text-secondary);
   font-size: var(--yn-font-sm);
   line-height: 1.55;
@@ -63,6 +66,8 @@
 }
 
 .ordinal {
+  position: relative;
+  text-align: center;
   color: var(--yn-color-muted);
   font: var(--yn-font-xs)/1.55 var(--yn-font-mono);
   font-variant-numeric: tabular-nums;
@@ -82,6 +87,17 @@
     display: none;
   }
   .mobile {
+    position: relative;
+    padding-left: 26px;
+    --ribbon-left: 10px;
     display: block;
   }
+}
+
+.entry[aria-current] .ordinal {
+  --ribbon-top: calc(-1 * var(--yn-space-2));
+  padding-block-start: 15px;
+  align-self: start;
+  color: color-mix(in srgb, var(--yn-track-clay) 74%, var(--yn-color-text));
+  font-weight: 700;
 }

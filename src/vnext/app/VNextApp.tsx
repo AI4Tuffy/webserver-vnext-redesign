@@ -63,6 +63,7 @@ const PracticeChallengePage = lazy(() =>
 const PracticeStatsPage = lazy(() =>
   import('../features/practice/PracticeStatsPage').then((module) => ({ default: module.PracticeStatsPage }))
 )
+const TrainingBook = lazy(() => import('../features/training/TrainingBook'))
 const TrainingPage = lazy(() =>
   import('../features/training/catalog/TrainingPage').then((module) => ({ default: module.TrainingPage }))
 )
@@ -251,9 +252,12 @@ export function VNextApp() {
           <Route path="practice/browse" element={<PracticeBrowsePage />} />
           <Route path="practice/challenge/:id" element={<PracticeChallengePage />} />
           <Route path="practice/stats" element={<PracticeStatsPage />} />
-          <Route path="training" element={<TrainingPage />} />
+          <Route element={<TrainingBook />}>
+            <Route path="training" element={<TrainingPage />} />
+            <Route path="training/courses/:courseId" element={<TrainingCoursePage />} />
+            <Route path="training/courses/:courseId/chapters/:chapterId" element={<TrainingChapterPage />} />
+          </Route>
           <Route path="training/courses/new" element={<TrainingCourseEditorPage />} />
-          <Route path="training/courses/:courseId" element={<TrainingCoursePage />} />
           <Route path="training/courses/:courseId/edit" element={<TrainingCourseEditorPage />} />
           <Route path="training/courses/:courseId/chapters/new" element={<TrainingChapterEditorPage />} />
           <Route path="training/courses/:courseId/chapters/:chapterId/edit" element={<TrainingChapterEditorPage />} />
@@ -266,7 +270,6 @@ export function VNextApp() {
             path="training/courses/:courseId/chapters/:chapterId/theory-edit"
             element={<TrainingTheoryPaperEditorPage />}
           />
-          <Route path="training/courses/:courseId/chapters/:chapterId" element={<TrainingChapterPage />} />
           <Route path="training/courses/:courseId/chapters/:chapterId/theory" element={<TrainingTheoryPage />} />
           <Route path="account/profile" element={<Navigate replace to="/settings/profile" />} />
           <Route path="account/settings" element={<Navigate replace to="/settings/security" />} />

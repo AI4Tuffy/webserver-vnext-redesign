@@ -1,7 +1,6 @@
-import { Check, Download, ExternalLink } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChallengeType, EnvironmentType, TrainingCourseChallengeDetailModel, TrainingCourseChallengeModel } from '@Api'
-import { LineStamp } from '../../../shared/art/LineStamp'
+import type { TrainingCourseChallengeDetailModel } from '@Api'
 import { InlineFeedback } from '../../../shared/Interaction'
 import { MarkdownContent } from '../../../shared/MarkdownContent'
 import { DataState } from '../../../shared/Primitives'
@@ -10,32 +9,18 @@ import { FlagSubmission } from '../../challenge-runtime/FlagSubmission'
 import { InstanceControl } from '../../challenge-runtime/InstanceControl'
 import { formatFileSize } from '../training'
 import styles from './TrainingLabCard.module.css'
+import { TrainingLabSheet, type LabSheetProps } from './TrainingLabSheet'
 import { useTrainingChallenge } from './trainingChapterApi'
 import { useTrainingFlagSubmission } from './useTrainingFlagSubmission'
 import { useTrainingInstance } from './useTrainingInstance'
 
-function challengeTypeLabel(type?: ChallengeType) {
-  if (type === ChallengeType.DynamicContainer) return '动态容器'
-  if (type === ChallengeType.StaticContainer) return '静态容器'
-  if (type === ChallengeType.DynamicAttachment) return '动态附件'
-  if (type === ChallengeType.StaticAttachment) return '静态附件'
-  return null
-}
-
-function environmentLabel(environment?: EnvironmentType) {
-  if (environment === EnvironmentType.WindowsVM) return 'Windows'
-  if (environment === EnvironmentType.Docker) return 'Docker'
-  return null
-}
-
-interface TrainingLabCardProps {
+interface TrainingLabCardProps extends LabSheetProps {
   courseId: number
   chapterId: number
-  challenge: TrainingCourseChallengeModel
   refreshProgress: () => Promise<void>
 }
 
-export function TrainingLabCard({ courseId, chapterId, challenge, refreshProgress }: TrainingLabCardProps) {
+export function TrainingLabCard({ courseId, chapterId, challenge, refreshProgress, ...sheet }: TrainingLabCardProps) {
   const challengeId = challenge.exerciseChallengeId ?? 0
   const challengeRequest = useTrainingChallenge(courseId, chapterId, challengeId, challengeId > 0)
   const detail = challengeRequest.data
@@ -78,51 +63,34 @@ export function TrainingLabCard({ courseId, chapterId, challenge, refreshProgres
   const submissionLocked = detail?.limit && (detail.attempts ?? 0) >= detail.limit ? '该实验的提交次数已用完。' : null
   const attachmentUrl = safeResourceHref(detail?.context?.url)
 
-  const facts = [
-    challenge.category,
-    challengeTypeLabel(challenge.type),
-    environmentLabel(challenge.environment),
-    challenge.isRequired ? '必做' : '选做',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
+  const solved = Boolean(detail?.solved || challenge.solved)
   return (
-    <article className={styles.labItem}>
-      <header className={styles.labHeader}>
-        <LineStamp category={challenge.category ?? detail?.category} />
-        <div>
-          <h3 className={styles.title}>{challenge.displayTitle || challenge.title || `实验 ${challengeId}`}</h3>
-          <p className={styles.facts}>{facts}</p>
-        </div>
-        {(detail?.solved || challenge.solved) && (
-          <Check role="img" aria-label="已完成实验" size={18} className={styles.done} />
-        )}
-      </header>
-
+    <TrainingLabSheet {...sheet} challenge={challenge} solved={solved} instance={instance}>
       {!detail && !challengeRequest.error ? (
         <DataState loading title="实验加载中" />
       ) : challengeRequest.error || !detail ? (
         <DataState description="实验配置暂时无法读取，请刷新页面后重试。" title="实验加载失败" />
       ) : (
         <>
-          {detail.content ? <MarkdownContent className={styles.labDescription} source={detail.content} /> : null}
+          {detail.content ? (
+            <MarkdownContent compactHeadings className={styles.labDescription} source={detail.content} />
+          ) : null}
           {attachmentUrl ? (
             <a className={styles.attachment} href={attachmentUrl} rel="noreferrer noopener" target="_blank">
               <span className={styles.fileCopy}>
-                <Download size={18} />
+                <Download size={16} aria-hidden />
                 <span>
                   <strong>{challenge.attachmentFileName || '下载实验附件'}</strong>
                   <small className={styles.fileSize}>{formatFileSize(detail.context?.fileSize)}</small>
                 </span>
               </span>
-              <ExternalLink size={17} />
             </a>
           ) : challenge.hasAttachment ? (
             <InlineFeedback>实验已绑定附件，但当前下载地址暂不可用。</InlineFeedback>
           ) : null}
-          <InstanceControl controller={instance} />
+          <InstanceControl controller={instance} presentation="lab" />
           <FlagSubmission
+            presentation="lab"
             activeFlagId={activeFlagId}
             challenge={detail}
             disabledReason={submissionLocked}
@@ -137,12 +105,12 @@ export function TrainingLabCard({ courseId, chapterId, challenge, refreshProgres
             }
             onValueChange={setFlagValue}
             pending={pending}
-            solved={Boolean(detail.solved)}
+            solved={solved}
             solvedFlagIds={solvedFlagIds}
             value={flagValue}
           />
         </>
       )}
-    </article>
+    </TrainingLabSheet>
   )
 }

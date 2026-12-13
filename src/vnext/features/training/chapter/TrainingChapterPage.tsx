@@ -2,7 +2,8 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
 import { memo, useEffect, useRef } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { DataState, MarkdownContent, PageShell, SectionHeader } from '../../../shared'
+import { DataState, MarkdownContent, PageShell } from '../../../shared'
+import { useBookPageReady } from '../useBookPageReady'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { TrainingChapterCompletionPanel } from './TrainingChapterCompletionPanel'
 import { TrainingChapterNavigation } from './TrainingChapterNavigation'
@@ -10,7 +11,7 @@ import { TrainingChapterOutline } from './TrainingChapterOutline'
 import styles from './TrainingChapterPage.module.css'
 import { TrainingChapterTheoryPanel } from './TrainingChapterTheoryPanel'
 import { TrainingChapterVideo } from './TrainingChapterVideo'
-import { TrainingLabCard } from './TrainingLabCard'
+import { TrainingChapterLabs } from './TrainingChapterLabs'
 import { useChapterSections } from './useChapterSections'
 import { useTrainingChapterController } from './useTrainingChapterController'
 
@@ -24,11 +25,12 @@ export function TrainingChapterPage() {
 function ChapterReader({ courseId, chapterId }: { courseId: number; chapterId: number }) {
   const { hash, state } = useLocation()
   const controller = useTrainingChapterController(courseId, chapterId)
-  const { course, chapter, progress, currentIndex, outline } = controller
+  const { course, chapter, progress, currentIndex, outline, challenges } = controller
   const headingRef = useRef<HTMLHeadingElement>(null)
   const lecture = useRef<HTMLDivElement>(null)
   useVNextPageTitle(chapter?.title || '课程章节')
   const ready = Boolean(chapter && course && progress)
+  useBookPageReady(ready)
   const active = useChapterSections(lecture, outline, chapterId, ready)
   useEffect(() => {
     if (ready && !hash && state?.focusChapterHeading) headingRef.current?.focus({ preventScroll: true })
@@ -46,7 +48,6 @@ function ChapterReader({ courseId, chapterId }: { courseId: number; chapterId: n
   if (!course || !controller.validIds) return <PageShell>{unavailable}</PageShell>
 
   const coursePath = `/training/courses/${courseId}`
-  const challenges = [...(chapter?.challenges ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
   return (
     <PageShell>
       <MotionConfig reducedMotion="user">
@@ -62,7 +63,14 @@ function ChapterReader({ courseId, chapterId }: { courseId: number; chapterId: n
             />
           </aside>
           {chapter && progress ? (
-            <div className={styles.lecture} ref={lecture} key={chapterId}>
+            <div
+              className={styles.lecture}
+              data-sheet={chapterId}
+              data-index={currentIndex}
+              ref={lecture}
+              key={chapterId}
+            >
+              <span className={styles.fold} aria-hidden data-book-fold="" />
               <header className={styles.heading}>
                 <nav aria-label="课程位置" className={styles.byline}>
                   <Link className={styles.courseLink} to={coursePath}>
@@ -86,18 +94,12 @@ function ChapterReader({ courseId, chapterId }: { courseId: number; chapterId: n
                 </article>
               )}
               {challenges.length > 0 && (
-                <section id="chapter-labs" aria-label="章节实验" className={styles.labs}>
-                  <SectionHeader title="章节实验" />
-                  {challenges.map((challenge) => (
-                    <TrainingLabCard
-                      chapterId={chapterId}
-                      courseId={courseId}
-                      challenge={challenge}
-                      key={challenge.exerciseChallengeId}
-                      refreshProgress={controller.refreshProgress}
-                    />
-                  ))}
-                </section>
+                <TrainingChapterLabs
+                  challenges={challenges}
+                  chapterId={chapterId}
+                  courseId={courseId}
+                  refreshProgress={controller.refreshProgress}
+                />
               )}
               <TrainingChapterTheoryPanel
                 chapter={chapter}
@@ -141,7 +143,7 @@ function ChapterReader({ courseId, chapterId }: { courseId: number; chapterId: n
           ) : (
             unavailable
           )}
-          <aside className={styles.sections} aria-hidden={outline.length === 0 || undefined}>
+          <aside className={styles.sections} data-book-sections="" aria-hidden={outline.length === 0 || undefined}>
             <TrainingChapterOutline sections={outline} active={active} />
           </aside>
         </div>

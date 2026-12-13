@@ -36,8 +36,8 @@
 
 .markdown h2 {
   margin: 1.9em 0 0.7em;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--yn-color-border);
+  padding-bottom: var(--markdown-heading-padding, 10px);
+  border-bottom: var(--markdown-heading-border, 1px solid var(--yn-color-border));
   font-size: clamp(21px, 1.9vw, 25px);
 }
 

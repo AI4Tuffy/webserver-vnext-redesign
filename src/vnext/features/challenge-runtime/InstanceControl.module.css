@@ -25,6 +25,14 @@
   background: var(--yn-color-surface-muted);
 }
 
+.section[data-presentation='lab'] {
+  margin: 0;
+  padding: var(--yn-space-4);
+  border: none;
+  border-radius: var(--yn-radius-md);
+  background: var(--yn-color-canvas);
+}
+
 .stageSummary {
   display: flex;
   min-width: 0;

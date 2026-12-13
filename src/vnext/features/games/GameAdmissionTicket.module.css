@@ -1,145 +1,125 @@
-/* 一张入场凭证，上半连着海报，下半沿虚线撕取。 */
-.ticket {
-  overflow: hidden;
+.dispenser {
+  --ticket-ink: var(--yn-color-ink);
+  display: grid;
+  gap: var(--yn-space-5);
+  position: relative;
+  min-width: 0;
+  padding-inline: 10px;
 }
+
+:global([data-yinyu-theme='dark']) .dispenser {
+  --ticket-ink: var(--yn-color-on-ink);
+}
+
+/* 狭缝与票面分层，进纸时只裁切出纸口上方。 */
+.dispenser[data-issued]::before {
+  position: absolute;
+  inset: -5px 0 auto;
+  height: 10px;
+  border-radius: var(--yn-radius-pill);
+  background: var(--ticket-ink);
+  box-shadow: 0 0 0 4px var(--yn-color-surface-stone), inset 0 -2px 2px var(--yn-color-border-strong);
+  content: '';
+}
+
+.paper {
+  position: relative;
+  min-width: 0;
+  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--ticket-ink) 10%, transparent));
+  --notch: transparent 9px, currentColor 10px;
+}
+
+.face,
+.stub {
+  overflow: hidden;
+  border: 1px solid var(--yn-color-border);
+  mask: radial-gradient(circle at left var(--edge), var(--notch)), radial-gradient(circle at right var(--edge), var(--notch));
+  mask-composite: intersect;
+}
+
+.face {
+  --edge: bottom;
+  border-radius: var(--yn-radius-md) var(--yn-radius-md) 0 0;
+  border-bottom: 0;
+  background: var(--yn-color-surface);
+}
+
+.dispenser[data-issued] .face { border-radius: 0; }
 
 .poster {
   display: block;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border-bottom: 1px solid var(--yn-art-frame-border);
   background: var(--yn-art-frame-bg);
 }
 
-.ticketBody,
-.ticketStub {
-  padding: var(--yn-space-5);
-}
+.body { --yn-section-copy-basis: 8rem; padding: var(--yn-space-5); }
 
-.currentTeam {
+.details {
   display: flex;
-  align-items: center;
+  align-items: end;
+  justify-content: space-between;
   gap: var(--yn-space-3);
-  color: var(--yn-color-text-secondary);
+  margin-top: var(--yn-space-5);
 }
 
-.teamInfo,
-.countdown {
+.team, .serial {
   display: grid;
-  min-width: 0;
   gap: var(--yn-space-1);
 }
 
-.label,
-.hint {
-  color: var(--yn-color-muted);
-  font-size: var(--yn-font-sm);
+.team { min-width: 0; overflow-wrap: anywhere; }
+.label, .dates, .serial { font-size: var(--yn-font-xs); color: var(--yn-color-muted); }
+.dates, .serial { font-family: var(--yn-font-mono); }
+.dates { font-size: clamp(12px, 1vw, 14px); }
+
+.serial {
+  justify-items: end;
+  margin-left: auto;
+  letter-spacing: 0.08em;
 }
 
-.teamName {
-  overflow-wrap: anywhere;
-}
-
-.countdown {
-  margin-top: var(--yn-space-3);
-}
-
-.remaining {
-  font-family: var(--yn-font-serif);
-  font-size: clamp(30px, 2.6vw, 38px);
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-  line-height: 1.15;
-}
-
-.ticketStub {
+.stub {
+  --edge: top;
   position: relative;
   display: grid;
-  gap: var(--yn-space-3);
-  border-top: 2px dashed var(--yn-color-border-strong);
+  padding: var(--yn-space-5);
+  border-top: 0;
+  border-radius: 0 0 var(--yn-radius-md) var(--yn-radius-md);
   background: var(--yn-color-surface-muted);
 }
 
-.ticketStub::before,
-.ticketStub::after {
+.stub::before {
   position: absolute;
-  top: -12px;
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: 50%;
-  background: var(--yn-color-canvas);
+  inset: 0 10px auto;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--yn-color-border-strong) 0 5px, transparent 5px 9px);
   content: '';
-}
-
-.ticketStub::before {
-  left: -12px;
-}
-
-.ticketStub::after {
-  right: -12px;
-}
-
-.ticketStub:empty {
-  display: none;
 }
 
 .hint {
   margin: 0;
-  line-height: 1.6;
-}
-
-.action {
-  min-height: 46px;
-}
-
-.callToAction {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--yn-space-2);
-}
-
-.arrow {
-  transition: transform var(--yn-motion-fast) var(--yn-ease-standard);
-}
-
-.action:is(:hover, :focus-visible) .arrow {
-  transform: translateX(2px);
+  color: var(--yn-color-text-secondary);
+  font-size: var(--yn-font-sm);
+  text-align: center;
 }
 
 @media (min-width: 600px) and (max-width: 1040px) {
-  .ticket {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-  }
-
-  .poster {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    align-self: stretch;
-    height: 100%;
-    aspect-ratio: auto;
-    border-inline-end: 1px solid var(--yn-art-frame-border);
-    border-bottom: 0;
-    contain: size;
-  }
-
-  .ticketBody,
-  .ticketStub {
-    grid-column: 2;
-  }
-
-  .ticketStub::before {
-    clip-path: inset(0 0 0 50%);
-  }
+  .face { display: grid; grid-template-columns: 42% 1fr; }
+  .poster { height: 100%; aspect-ratio: auto; contain: size; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .arrow {
-    transition: none;
-  }
+@media (prefers-reduced-motion: no-preference) {
+  .dispenser[data-issued] .slot { clip-path: inset(0 -16px -120px); }
+  .paper[data-printing] { animation: printTicket 540ms linear; }
+  .paper:focus-within { animation-duration: 0s; }
+}
 
-  .action:is(:hover, :focus-visible) .arrow {
-    transform: none;
-  }
+@keyframes printTicket {
+  0% { transform: translateY(-102%); }
+  41% { transform: translateY(-48%); }
+  47% { transform: translateY(-47%); }
+  84% { transform: translateY(-4%); }
+  94% { transform: translateY(2px); }
+  100% { transform: translateY(0); }
 }

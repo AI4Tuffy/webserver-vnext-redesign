@@ -4,7 +4,7 @@ import { useCurrentAccount } from '../../account/useCurrentAccount'
 import { rememberPosition } from '../readingPosition'
 import { orderedCourseChapters } from '../training'
 import { useRefreshTrainingProgress, useTrainingChapter, useTrainingCourse } from './trainingChapterApi'
-import { trainingChapterProgress } from './trainingChapterDomain'
+import { labAnchor, labTitle, trainingChapterProgress } from './trainingChapterDomain'
 
 export function useTrainingChapterController(courseId: number, chapterId: number) {
   const validIds = Number.isInteger(courseId) && courseId > 0 && Number.isInteger(chapterId) && chapterId > 0
@@ -33,7 +33,19 @@ export function useTrainingChapterController(courseId: number, chapterId: number
     if (canRemember && user?.userId) rememberPosition(user.userId, courseId, chapterId)
   }, [canRemember, user?.userId, courseId, chapterId])
 
-  const outline = useMemo(() => markdownOutline(chapter?.content ?? ''), [chapter?.content])
+  const challenges = useMemo(
+    () => [...(chapter?.challenges ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    [chapter?.challenges]
+  )
+  const outline = useMemo(() => {
+    const items = markdownOutline(chapter?.content ?? '')
+    if (challenges.length) items.push({ id: 'chapter-labs', level: 2, label: '章节实验' })
+    if (challenges.length > 1) {
+      for (const lab of challenges) items.push({ id: labAnchor(lab), level: 3, label: labTitle(lab) })
+    }
+    if (chapter?.theoryPaper?.isPublished) items.push({ id: 'chapter-theory', level: 2, label: '课后测验' })
+    return items
+  }, [chapter?.content, chapter?.theoryPaper?.isPublished, challenges])
 
   return {
     validIds,
@@ -41,6 +53,7 @@ export function useTrainingChapterController(courseId: number, chapterId: number
     chapter,
     progress,
     outline,
+    challenges,
     orderedChapters,
     currentIndex,
     previousChapter,

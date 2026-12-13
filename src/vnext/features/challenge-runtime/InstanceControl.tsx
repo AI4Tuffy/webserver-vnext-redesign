@@ -7,7 +7,7 @@ import { InstanceConnection } from './InstanceConnection'
 import styles from './InstanceControl.module.css'
 import type { RuntimeInstanceController, RuntimeInstancePhase } from './types'
 
-const phaseLabels: Record<RuntimeInstancePhase, string> = {
+export const phaseLabels: Record<RuntimeInstancePhase, string> = {
   idle: '未创建',
   queued: '调度排队',
   provisioning: '正在准备',
@@ -17,7 +17,7 @@ const phaseLabels: Record<RuntimeInstancePhase, string> = {
   failed: '状态异常',
 }
 
-function RemainingTime({ target, ticking }: { target: number | null; ticking: boolean }) {
+export function RemainingTime({ target, ticking }: { target: number | null; ticking: boolean }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     if (!target || !ticking) return
@@ -41,7 +41,7 @@ export function InstanceControl({
   presentation = 'default',
 }: {
   controller: RuntimeInstanceController
-  presentation?: 'default' | 'workbench'
+  presentation?: 'default' | 'workbench' | 'lab'
 }) {
   const titleId = useId()
   const [confirmReset, setConfirmReset] = useState(false)

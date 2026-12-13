@@ -3,14 +3,13 @@ import { Link } from 'react-router'
 import { TrainingCourseEnrollmentStatus, TrainingCourseStatus, type TrainingCourseModel } from '@Api'
 import { ActionButton, ActionLink } from '../../../shared/Interaction'
 import { PageHeader, PosterImage, StatusPill } from '../../../shared/Primitives'
-import { useCurrentAccount } from '../../account/useCurrentAccount'
-import { readPosition } from '../readingPosition'
-import { chapterReadingChoice, courseProgress } from '../training'
+import { type ChapterReadingChoice, courseProgress } from '../training'
 import { CourseModeSwitch } from './CourseNavigation'
 import styles from './TrainingCoursePage.module.css'
 
 export function CourseFrontispiece({
   course,
+  reading,
   managing,
   canRead,
   onMode,
@@ -19,6 +18,7 @@ export function CourseFrontispiece({
   submitting,
 }: {
   course: TrainingCourseModel
+  reading: ChapterReadingChoice
   managing: boolean
   canRead: boolean
   onMode?: (managing: boolean) => void
@@ -26,11 +26,7 @@ export function CourseFrontispiece({
   onCancel: () => Promise<void>
   submitting: boolean
 }) {
-  const { user } = useCurrentAccount()
-  const { chapters, next, knowsChapterHistory } = chapterReadingChoice(
-    course,
-    readPosition(user?.userId, course.id)?.chapterId
-  )
+  const { chapters, next, knowsChapterHistory } = reading
   const start = next ?? chapters[0]
   const progress = courseProgress(course)
   const total = course.totalChapterCount ?? course.chapterCount ?? chapters.length
@@ -45,7 +41,7 @@ export function CourseFrontispiece({
   else if (progress.completed > 0) studyLabel = `从第 ${number} 章读起`
   const title = course.title || '课程详情'
   return (
-    <div className={styles.frontispiece}>
+    <div className={styles.frontispiece} data-book-page="course" data-managing={managing || undefined}>
       <div className={styles.topline}>
         <div className={styles.colophon}>
           {course.tags?.filter(Boolean).map((tag, i) => (
@@ -79,18 +75,20 @@ export function CourseFrontispiece({
       </div>
       <div className={styles.hero} data-managing={managing || undefined}>
         <div className={styles.copy}>
-          <PageHeader border={false} title={title} description={managing ? undefined : course.summary} />
+          <PageHeader density="compact" border={false} title={title} description={managing ? undefined : course.summary} />
         </div>
         {!managing && (
-          <div className={styles.cover}>
-            <PosterImage
-              key={course.coverUrl}
-              alt={`${title}封面`}
-              title={course.title}
-              src={course.coverUrl}
-              seed={course.id}
-              tags={course.tags}
-            />
+          <div className={styles.cover} data-book-cover="">
+            <div className={styles.coverImage}>
+              <PosterImage
+                key={course.coverUrl}
+                alt={`${title}封面`}
+                title={course.title}
+                src={course.coverUrl}
+                seed={course.id}
+                tags={course.tags}
+              />
+            </div>
           </div>
         )}
         <div className={styles.actions}>
