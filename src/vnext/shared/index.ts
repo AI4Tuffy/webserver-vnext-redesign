@@ -11,6 +11,7 @@ export {
 export {
   FileField,
   PasswordField,
+  SelectControl,
   SelectField,
   TextAreaField,
   TextField,

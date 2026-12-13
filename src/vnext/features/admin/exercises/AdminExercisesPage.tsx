@@ -1,6 +1,7 @@
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { SearchInput } from '../../../shared'
 import { CatalogPagination } from '../../../shared/CatalogPagination'
 import { useCatalogPagination } from '../../../shared/useCatalogPagination'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
@@ -94,7 +95,6 @@ export function AdminExercisesPage() {
     <div className={styles.page}>
       <AdminPageHeader
         actions={<ActionButton icon={<Plus size={16} />} onClick={() => { setEditingId(null); setEditorOpen(true) }} tone="primary" type="button">创建练习题</ActionButton>}
-        eyebrow="EXERCISE OPERATIONS"
         title="练习题库"
       />
       <MetricStrip>
@@ -104,15 +104,18 @@ export function AdminExercisesPage() {
       </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search size={16} />
-            <input aria-label="搜索练习题" onChange={(event) => {
+          <SearchInput
+            shape="rounded"
+            label="搜索练习题"
+            onValueChange={(value) => {
               const next = new URLSearchParams(params)
-              next.set('q', event.currentTarget.value)
+              next.set('q', value)
               next.delete('page')
               setParams(next, { replace: true })
-            }} placeholder="名称、分类、标签或编号" type="search" value={query} />
-          </label>
+            }}
+            placeholder="名称、分类、标签或编号"
+            value={query}
+          />
         </ToolbarGroup>
       </FilterToolbar>
       {failure ? <InlineFeedback tone="danger">{failure}</InlineFeedback> : null}

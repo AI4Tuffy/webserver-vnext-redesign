@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Role, type UserInfoModel } from '@Api'
+import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -93,7 +94,6 @@ export function AdminUsersPage() {
     <div className={styles.page}>
       <AdminPageHeader
         actions={<ActionButton icon={<Plus size={16} />} onClick={() => setCreateOpen(true)} tone="primary" type="button">新建用户</ActionButton>}
-        eyebrow="IDENTITY GOVERNANCE"
         title="用户管理"
       />
       <MetricStrip>
@@ -104,18 +104,15 @@ export function AdminUsersPage() {
       </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input aria-label="搜索用户" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="用户名、实名、邮箱、学号或用户 ID" type="search" value={query} />
-          </label>
-          <select aria-label="筛选角色" onChange={(event) => queryState.update({ role: event.currentTarget.value || null })} value={role ?? ''}>
+          <SearchInput shape="rounded" label="搜索用户" onValueChange={setQuery} placeholder="用户名、实名、邮箱、学号或用户 ID" value={query} />
+          <SelectControl aria-label="筛选角色" onChange={(event) => queryState.update({ role: event.currentTarget.value || null })} value={role ?? ''}>
             <option value="">全部角色</option>
             {[Role.Student, Role.Teacher, Role.Admin, Role.SuperAdmin, Role.Banned].map((value) => <option key={value} value={value}>{adminRoleLabel(value)}</option>)}
-          </select>
-          <select aria-label="筛选学员组" onChange={(event) => queryState.update({ groupId: event.currentTarget.value || null })} value={groupId ?? ''}>
+          </SelectControl>
+          <SelectControl aria-label="筛选学员组" onChange={(event) => queryState.update({ groupId: event.currentTarget.value || null })} value={groupId ?? ''}>
             <option value="">全部学员组</option>
             {groupRequest.groups.map((group) => group.id ? <option key={group.id} value={group.id}>{group.name}</option> : null)}
-          </select>
+          </SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}

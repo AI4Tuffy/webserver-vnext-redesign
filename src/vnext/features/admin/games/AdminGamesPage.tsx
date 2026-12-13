@@ -1,7 +1,8 @@
-import { Eye, Plus, Search, Upload } from 'lucide-react'
+import { Eye, Plus, Upload } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { GameInfoModel, GameType } from '@Api'
+import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -151,7 +152,6 @@ export function AdminGamesPage() {
             <ActionButton icon={<Upload size={16} />} onClick={() => setImportOpen(true)} type="button">导入比赛</ActionButton>
           </>
         }
-        eyebrow="GAME OPERATIONS"
         title="赛事管理"
       />
       <MetricStrip>
@@ -162,20 +162,17 @@ export function AdminGamesPage() {
       </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input aria-label="搜索当前页比赛" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="名称、摘要或编号" type="search" value={query} />
-          </label>
-          <select aria-label="筛选赛制" onChange={(event) => queryState.update({ type: event.currentTarget.value || null })} value={type ?? ''}>
+          <SearchInput shape="rounded" label="搜索当前页比赛" onValueChange={setQuery} placeholder="名称、摘要或编号" value={query} />
+          <SelectControl aria-label="筛选赛制" onChange={(event) => queryState.update({ type: event.currentTarget.value || null })} value={type ?? ''}>
             <option value="">全部赛制</option>
             {Object.values(GameType).map((value) => <option key={value} value={value}>{gameTypeLabel(value)}</option>)}
-          </select>
-          <select aria-label="筛选比赛状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}>
+          </SelectControl>
+          <SelectControl aria-label="筛选比赛状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}>
             <option value="">全部状态</option>
             <option value="scheduled">未开始</option>
             <option value="running">进行中</option>
             <option value="ended">已结束</option>
-          </select>
+          </SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
       {gamesRequest.error ? <InlineFeedback tone="danger">{errorMessage(gamesRequest.error, '赛事列表加载失败。')}</InlineFeedback> : null}

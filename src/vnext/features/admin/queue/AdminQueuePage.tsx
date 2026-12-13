@@ -1,5 +1,6 @@
-import { Eye, RefreshCw, Search } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { Eye, RefreshCw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { deploymentQueueAdminApi, type DeploymentTask } from '../api'
@@ -197,7 +198,6 @@ export function AdminQueuePage() {
             刷新状态
           </ActionButton>
         }
-        eyebrow="RUNTIME ORCHESTRATION"
         title="部署队列"
       />
 
@@ -211,17 +211,8 @@ export function AdminQueuePage() {
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label="搜索当前页部署任务"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder="搜索当前页请求、节点或镜像"
-              type="search"
-              value={query}
-            />
-          </label>
-          <select
+          <SearchInput shape="rounded" label="搜索当前页部署任务" onValueChange={setQuery} placeholder="搜索当前页请求、节点或镜像" value={query} />
+          <SelectControl
             aria-label="部署状态"
             onChange={(event) => {
               cursorState.reset()
@@ -237,7 +228,7 @@ export function AdminQueuePage() {
             <option value="completed">已完成</option>
             <option value="failed">失败</option>
             <option value="cancelled">已取消</option>
-          </select>
+          </SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
 

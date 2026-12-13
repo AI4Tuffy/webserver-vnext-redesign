@@ -114,30 +114,6 @@
   gap: var(--yn-space-4);
 }
 
-.searchBox {
-  display: flex;
-  min-width: min(360px, 100%);
-  min-height: 44px;
-  flex: 1 1 360px;
-  align-items: center;
-  gap: 9px;
-  padding: 0 12px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-muted);
-}
-
-.searchBox input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--yn-color-text);
-  font: inherit;
-}
-
 .identity,
 .metaCell {
   display: grid;
@@ -218,10 +194,6 @@
 }
 
 @media (max-width: 680px) {
-  .searchBox {
-    min-width: 0;
-  }
-
   .filterPanel {
     grid-template-columns: minmax(0, 1fr);
   }

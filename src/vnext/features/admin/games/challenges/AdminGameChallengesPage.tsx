@@ -1,7 +1,8 @@
-import { Eye, Plus, RefreshCw, Search } from 'lucide-react'
+import { Eye, Plus, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { ChallengeCategory, ChallengeInfoModel, ChallengeType, GameType } from '@Api'
+import { SearchInput, SelectControl } from '../../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
 import { DataState } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
@@ -166,7 +167,6 @@ export function AdminGameChallengesPage() {
             <ActionButton icon={<RefreshCw size={16} />} onClick={() => setFlushOpen(true)} type="button">刷新积分榜</ActionButton>
           </>
         }
-        eyebrow="CTF CHALLENGES"
         title="题目管理"
       />
       <MetricStrip>
@@ -177,10 +177,10 @@ export function AdminGameChallengesPage() {
       </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}><Search aria-hidden="true" size={16} /><input aria-label="搜索题目" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="名称、分类或编号" type="search" value={query} /></label>
-          <select aria-label="筛选题目分类" onChange={(event) => queryState.update({ category: event.currentTarget.value || null })} value={category ?? ''}><option value="">全部分类</option>{Object.values(ChallengeCategory).map((value) => <option key={value} value={value}>{value}</option>)}</select>
-          <select aria-label="筛选题目类型" onChange={(event) => queryState.update({ type: event.currentTarget.value || null })} value={type ?? ''}><option value="">全部类型</option>{Object.values(ChallengeType).map((value) => <option key={value} value={value}>{challengeTypeLabel(value)}</option>)}</select>
-          <select aria-label="筛选启用状态" onChange={(event) => queryState.update({ enabled: event.currentTarget.value || null })} value={enabled ?? ''}><option value="">全部状态</option><option value="true">已启用</option><option value="false">未启用</option></select>
+          <SearchInput shape="rounded" label="搜索题目" onValueChange={setQuery} placeholder="名称、分类或编号" value={query} />
+          <SelectControl aria-label="筛选题目分类" onChange={(event) => queryState.update({ category: event.currentTarget.value || null })} value={category ?? ''}><option value="">全部分类</option>{Object.values(ChallengeCategory).map((value) => <option key={value} value={value}>{value}</option>)}</SelectControl>
+          <SelectControl aria-label="筛选题目类型" onChange={(event) => queryState.update({ type: event.currentTarget.value || null })} value={type ?? ''}><option value="">全部类型</option>{Object.values(ChallengeType).map((value) => <option key={value} value={value}>{challengeTypeLabel(value)}</option>)}</SelectControl>
+          <SelectControl aria-label="筛选启用状态" onChange={(event) => queryState.update({ enabled: event.currentTarget.value || null })} value={enabled ?? ''}><option value="">全部状态</option><option value="true">已启用</option><option value="false">未启用</option></SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}

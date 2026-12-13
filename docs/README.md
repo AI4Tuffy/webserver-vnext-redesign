@@ -16,5 +16,7 @@
 - [拼贴课程画册与赛题作答台验收](records/2026-12-05-course-album-and-challenge-desk.md)
 - [赛题选盘、卷宗与实验讲义封皮验收](records/2026-12-05-challenge-dossiers-and-syllabus.md)
 - [赛题档案封套、卷宗与三甲揭榜验收](records/2026-12-05-field-archive-and-podium.md)
+- [共享输入框、赛题印章与练习题库评估](records/2026-12-13-frontend-polish.md)
+- [练习列表、知识点索引与难度尺](records/2026-12-13-practice-index.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

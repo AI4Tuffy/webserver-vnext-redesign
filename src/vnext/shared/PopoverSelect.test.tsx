@@ -43,6 +43,19 @@ describe('PopoverSelect', () => {
     press(' ')
     expect(trigger).toHaveTextContent('全部')
   })
+  it('keeps the outer padding visible at both ends of a scrollable menu', () => {
+    render(<Picker />)
+    const trigger = screen.getByRole('combobox')
+    fireEvent.click(trigger)
+    const panel = screen.getByRole('listbox')
+    Object.defineProperties(panel, { scrollHeight: { value: 116 }, clientHeight: { value: 72 } })
+    Object.defineProperty(panel.children[0], 'offsetTop', { value: 4 })
+    fireEvent.keyDown(trigger, { key: 'End' })
+    expect(panel.scrollTop).toEqual(44)
+    fireEvent.keyDown(trigger, { key: 'Home' })
+    expect(panel.scrollTop).toEqual(0)
+  })
+
   it('click selects, while an outside click or Tab dismisses', () => {
     render(<Picker />)
     const trigger = screen.getByRole('combobox')

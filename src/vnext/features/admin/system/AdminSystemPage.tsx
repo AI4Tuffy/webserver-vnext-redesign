@@ -87,7 +87,6 @@ export function AdminSystemPage() {
   return (
     <div className={styles.page}>
       <AdminPageHeader
-        eyebrow="PLATFORM SETTINGS"
         title="系统设置"
       />
       {request.error ? <InlineFeedback tone="danger">{errorMessage(request.error, '系统配置加载失败。')}</InlineFeedback> : null}

@@ -1,8 +1,9 @@
-import { Box, Eye, FileArchive, FolderInput, Search, Trash2, Upload, Wrench } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { Box, Eye, FileArchive, FolderInput, Trash2, Upload, Wrench } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import useSWR from 'swr'
 import { Link } from 'react-router'
 import { ImageStatus, ImageType, OSType } from '@Api'
+import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -252,7 +253,6 @@ export function AdminImagesPage() {
             </ActionButton>
           </>
         }
-        eyebrow="RESOURCE CATALOG"
         title="环境模板"
       />
 
@@ -285,17 +285,8 @@ export function AdminImagesPage() {
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label="搜索环境模板"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder="搜索名称、Registry 或 Hash"
-              type="search"
-              value={query}
-            />
-          </label>
-          <select
+          <SearchInput shape="rounded" label="搜索环境模板" onValueChange={setQuery} placeholder="搜索名称、Registry 或 Hash" value={query} />
+          <SelectControl
             aria-label="镜像类型"
             onChange={(event) => queryState.update({ type: event.currentTarget.value || null })}
             value={queryState.params.get('type') ?? ''}
@@ -305,8 +296,8 @@ export function AdminImagesPage() {
             <option value={ImageType.Qcow2}>QCOW2</option>
             <option value={ImageType.Ova}>OVA</option>
             <option value={ImageType.Vmdk}>VMDK</option>
-          </select>
-          <select
+          </SelectControl>
+          <SelectControl
             aria-label="操作系统"
             onChange={(event) => queryState.update({ os: event.currentTarget.value || null })}
             value={queryState.params.get('os') ?? ''}
@@ -314,8 +305,8 @@ export function AdminImagesPage() {
             <option value="">全部系统</option>
             <option value={OSType.Linux}>Linux</option>
             <option value={OSType.Windows}>Windows</option>
-          </select>
-          <select
+          </SelectControl>
+          <SelectControl
             aria-label="模板状态"
             onChange={(event) => queryState.update({ status: event.currentTarget.value || null })}
             value={queryState.params.get('status') ?? ''}
@@ -325,7 +316,7 @@ export function AdminImagesPage() {
             <option value={ImageStatus.Importing}>处理中</option>
             <option value={ImageStatus.Error}>异常</option>
             <option value={ImageStatus.Deleting}>删除中</option>
-          </select>
+          </SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
 

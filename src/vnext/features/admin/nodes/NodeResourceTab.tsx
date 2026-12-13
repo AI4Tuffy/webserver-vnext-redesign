@@ -1,5 +1,6 @@
 import { Eye, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -155,7 +156,7 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
             <Search size={15} />
             资源筛选
           </label>
-          <select
+          <SelectControl
             aria-label="资源类型"
             onChange={(event) =>
               queryState.update({ type: event.currentTarget.value === 'all' ? null : event.currentTarget.value })
@@ -167,8 +168,8 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
             <option value="vm">VM</option>
             <option value="pentest">渗透环境</option>
             <option value="teamlab">TeamLab</option>
-          </select>
-          <select
+          </SelectControl>
+          <SelectControl
             aria-label="资源状态"
             onChange={(event) =>
               queryState.update({ status: event.currentTarget.value === 'all' ? null : event.currentTarget.value })
@@ -178,7 +179,7 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
             <option value="all">全部状态</option>
             <option value="active">运行中</option>
             <option value="history">历史记录</option>
-          </select>
+          </SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
 

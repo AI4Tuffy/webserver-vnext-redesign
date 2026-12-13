@@ -18,6 +18,7 @@
   transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms;
 }
 .ticket[data-solved] {
+  --seal-size: min(38%, 144px);
   --folder-paper: color-mix(in srgb, var(--yn-color-warning-soft) 32%, var(--yn-color-surface));
 }
 .ticket::before {
@@ -43,11 +44,20 @@
 }
 .score { font: 600 24px / 1 var(--yn-font-mono); font-variant-numeric: tabular-nums; }
 .impression {
-  width: 57px;
-  height: 57px;
-  margin-block: -7px -6px;
-  flex-shrink: 0;
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  width: var(--seal-size);
+  height: auto;
+  transform: rotate(-12deg);
+  opacity: .89;
+  pointer-events: none;
 }
+.ticket[data-solved] .identity,
+.ticket[data-solved] .footer {
+  padding-inline-end: calc(var(--seal-size) + 10px);
+}
+.ticket[data-solved] .solves { margin-inline-start: 6px; }
 .identity {
   display: flex;
   align-items: baseline;
@@ -67,13 +77,12 @@
   gap: 10px;
   margin-block-start: auto;
   padding-block-start: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--yn-color-border) 70%, var(--folder-paper));
   color: var(--yn-color-muted);
   font: 450 13px / 1.35 var(--yn-font-sans);
 }
 .first, .solves { display: inline-flex; align-items: center; gap: 6px; }
-.first { overflow-wrap: anywhere; }
-.solves { margin-inline-start: auto; font-family: var(--yn-font-mono); font-variant-numeric: tabular-nums; }
+.first { min-width: 0; overflow-wrap: anywhere; }
+.solves { flex: none; margin-inline-start: auto; font-family: var(--yn-font-mono); font-variant-numeric: tabular-nums; }
 .ticket:focus-visible { outline: 2px solid var(--yn-color-focus); outline-offset: 2px; box-shadow: none; }
 @media (hover: hover) {
   .ticket:hover {

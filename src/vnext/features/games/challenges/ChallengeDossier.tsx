@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { VNextDialog } from '../../../shared/Interaction'
-import { FieldMark } from '../../../shared/art/FieldMarks'
 import { LineStamp } from '../../../shared/art/LineStamp'
 import styles from './ChallengeDossier.module.css'
 import { trackTheme, trackTone } from './challengeTracks'
@@ -12,7 +11,6 @@ export function ChallengeDossier({
   title,
   category,
   points,
-  solved,
   children,
 }: {
   open: boolean
@@ -21,7 +19,6 @@ export function ChallengeDossier({
   title: string
   category?: string
   points?: number
-  solved?: boolean
   children: ReactNode
 }) {
   return (
@@ -39,11 +36,8 @@ export function ChallengeDossier({
       }
       headingAside={
         points != null && (
-          <span className={styles.marks}>
-            <span aria-label={`分值 ${points}`} className={styles.postage} role="img">
-              {points}
-            </span>
-            {solved && <FieldMark kind="decoded" size={48} className={styles.seal} />}
+          <span aria-label={`分值 ${points}`} className={styles.postage} role="img">
+            {points}
           </span>
         )
       }

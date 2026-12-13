@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { useCatalogPagination } from '../../shared/useCatalogPagination'
 import { useCurrentAccount } from '../account/useCurrentAccount'
@@ -12,71 +11,95 @@ export const practiceDifficultyLevels = [
   { label: '专家', tone: 'amber', values: ['Expert', 'Insane'] },
 ]
 
+export const practiceSources = [
+  { value: 'Exercise', label: '练习' },
+  { value: 'Game', label: '赛事' },
+  { value: 'Training', label: '培训' },
+]
 const difficultyByStar = ['', 'Baby', 'Trivial', 'Easy', 'Normal', 'Medium', 'Medium', 'Hard', 'Hard', 'Expert', 'Insane']
+
+export function publicTags(tags?: string[] | null) {
+  return [...new Set((tags ?? []).map((tag) => tag.trim()).filter((tag) => tag && !/^training:/i.test(tag)))]
+}
+
+function replaceValues(params: URLSearchParams, key: string, values: string[]) {
+  params.delete(key)
+  values.forEach((value) => params.append(key, value))
+}
+
+export type PracticeCatalog = ReturnType<typeof usePracticeCatalog>
 
 export function usePracticeCatalog() {
   const [params, setParams] = useSearchParams()
   const { isTeacher } = useCurrentAccount()
   const query = params.get('q') ?? ''
-  const view = params.get('view') === 'list' ? 'list' : 'grid'
+  const view = params.get('view') === 'grid' ? 'grid' : 'list'
   const category = params.get('category')
-  const hasPriorFilters = params.has('tag') || params.has('status') || (isTeacher && params.has('source'))
+  const tags = params.getAll('tag')
+  const sources = isTeacher ? params.getAll('source') : []
+  const status = params.get('status')
+  const solved = status === 'solved' || status === 'unsolved' ? status : ''
   const pagination = useCatalogPagination()
-
-  const difficulties = useMemo(() => {
-    const stars = Math.max(0, Math.min(10, Number.parseInt(params.get('difficultyStars') ?? '', 10) || 0))
-    return stars ? [difficultyByStar[stars]] : params.getAll('difficulty')
-  }, [params])
-  const exactLevel = practiceDifficultyLevels.findIndex(({ values }) =>
+  const stars = Math.max(0, Math.min(10, Number.parseInt(params.get('difficultyStars') ?? '', 10) || 0))
+  const difficulties = stars ? [difficultyByStar[stars]] : params.getAll('difficulty')
+  const level = practiceDifficultyLevels.findIndex(({ values }) =>
     values.length === difficulties.length && values.every((value) => difficulties.includes(value))
   )
-  const filter = useMemo(() => {
-    const request = new URLSearchParams()
-    if (query.trim()) request.set('Search', query.trim())
-    if (category) request.set('Categories', category)
-    difficulties.forEach((value) => request.append('Difficulties', value))
-    params.getAll('tag').forEach((value) => request.append('Tags', value))
-    const status = params.get('status')
-    if (status === 'solved' || status === 'unsolved') request.set('Solved', String(status === 'solved'))
-    if (isTeacher) params.getAll('source').forEach((value) => request.append('Sources', value))
-    return request.toString()
-  }, [params, query, category, difficulties, isTeacher])
+  const difficultyLabel = practiceDifficultyLevels[level]?.label ?? '自定义'
+  const request = new URLSearchParams()
+  if (query.trim()) request.set('Search', query.trim())
+  if (category) request.set('Categories', category)
+  replaceValues(request, 'Difficulties', difficulties)
+  replaceValues(request, 'Tags', tags)
+  if (solved) request.set('Solved', String(solved === 'solved'))
+  replaceValues(request, 'Sources', sources)
 
-  const { data, error, isValidating } = useExercisePage(filter, pagination.page, pagination.pageSize)
+  const { data, error, isValidating } = useExercisePage(request.toString(), pagination.page, pagination.pageSize)
   useCatalogPagination(data?.page)
 
-  const updateFilters = (update: (next: URLSearchParams) => void) => {
+  const update = (fields: Record<string, string[]>) => {
     const next = new URLSearchParams(params)
-    update(next)
-    next.delete('page')
+    for (const [key, values] of Object.entries(fields)) replaceValues(next, key, values)
+    if (!fields.view) next.delete('page')
     setParams(next, { replace: true })
   }
 
-  const updateSelection = (key: string, values: string[]) => updateFilters((next) => {
-    next.delete(key)
-    values.forEach((value) => next.append(key, value))
-  })
+  // 仅完整结果可推导分项统计。分类已选时，其他分类的数量未知。
+  const complete = data && data.items.length === data.total ? data.items : undefined
+  const counts = new Map<string, number>()
+  if (complete && !category) {
+    for (const { category: name } of complete) {
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1)
+    }
+  }
+  const tagRows = new Map<string, { categories: Set<string>; count: number }>()
+  if (complete && !tags.length) {
+    for (const item of complete) {
+      for (const tag of publicTags(item.tags)) {
+        const row = tagRows.get(tag) ?? { categories: new Set<string>(), count: 0 }
+        row.count++
+        if (item.category) row.categories.add(item.category)
+        tagRows.set(tag, row)
+      }
+    }
+  }
+  const choices = complete && !tags.length ? [...tagRows.keys()] : publicTags(data?.tags)
 
   return {
-    query, view, category, difficultyLevel: Math.max(0, exactLevel), hasPriorFilters, data, error, isValidating, pagination,
-    hasExactDifficultyLevel: exactLevel >= 0,
-    search: (value: string) => updateSelection('q', value.trim() ? [value] : []),
-    setCategory: (value: string | null) => updateSelection('category', value ? [value] : []),
-    clearPriorFilters: () => updateFilters((next) => {
-      next.delete('tag')
-      next.delete('status')
-      next.delete('source')
-    }),
-    setDifficulty: (level: number) => updateFilters((next) => {
-      next.delete('difficultyStars')
-      next.delete('difficulty')
-      practiceDifficultyLevels[level].values.forEach((value) => next.append('difficulty', value))
-    }),
-    setView: (mode: 'grid' | 'list') => {
-      const next = new URLSearchParams(params)
-      if (mode === 'grid') next.delete('view')
-      else next.set('view', mode)
-      setParams(next, { replace: true })
-    },
+    query, view, category, level, difficultyLabel, difficulties, solved, tags, sources, isTeacher,
+    data, error, isValidating, pagination, tagRows,
+    choices: choices.sort((a, b) => a.localeCompare(b, 'zh-CN')),
+    categoryCount: (name: string) => complete && !category ? (name ? counts.get(name) ?? 0 : data?.total) : undefined,
+    filtered: request.size > 0,
+    reset: () => update({ q: [], category: [], tag: [], status: [], difficulty: [], difficultyStars: [], source: [] }),
+    search: (value: string) => update({ q: value.trim() ? [value] : [] }),
+    selectTag: (value: string) => update({ tag: [value], q: [] }),
+    clearTags: () => update({ tag: [] }),
+    setStatus: (value: string) => update({ status: value ? [value] : [] }),
+    setCategory: (value: string) => update({ category: value ? [value] : [] }),
+    setDifficulty: (index: number) => update({ difficultyStars: [], difficulty: practiceDifficultyLevels[index].values }),
+    setAdvanced: (values: string[], selected: string[]) =>
+      update({ difficultyStars: [], difficulty: values, source: isTeacher ? selected : [] }),
+    setView: (mode: 'grid' | 'list') => update({ view: mode === 'grid' ? ['grid'] : [] }),
   }
 }

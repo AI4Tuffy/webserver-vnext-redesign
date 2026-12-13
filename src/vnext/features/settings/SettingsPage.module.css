@@ -19,7 +19,6 @@
 }
 
 .avatarSection,
-.emailControl,
 .secretBox {
   display: flex;
   flex-wrap: wrap;
@@ -64,9 +63,26 @@
   object-fit: cover;
 }
 
-.emailSection {
-  padding-top: var(--yn-space-5);
-  border-top: 1px solid var(--yn-color-border);
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--yn-space-4);
+}
+.settingsContent { container-type: inline-size; }
+@container (min-width: 850px) {
+  .profileGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (max-width: 440px) {
+  .profileGrid { grid-template-columns: minmax(0, 1fr); }
+}
+.emailControl {
+  display: grid;
+  gap: var(--yn-space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+@container (max-width: 420px) {
+  .emailControl { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
 }
 
 .fieldset {

@@ -164,22 +164,6 @@
   font-size: var(--yn-font-sm);
 }
 
-.releaseControl select {
-  width: 100%;
-  min-height: 40px;
-  padding: 0 var(--yn-space-3);
-  border: 1px solid var(--yn-color-border);
-  border-radius: 4px;
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text);
-  font: inherit;
-}
-
-.releaseControl select:focus {
-  border-color: var(--yn-color-focus);
-  outline: 2px solid color-mix(in srgb, var(--yn-color-focus) 18%, transparent);
-}
-
 .releaseFacts {
   flex-wrap: wrap;
   gap: var(--yn-space-4);

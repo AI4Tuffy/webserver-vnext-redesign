@@ -237,7 +237,6 @@ export function AdminNodeDetailPage() {
           </>
         }
         description={`${node.hostAddress}:${node.agentPort} · ${node.isLocal ? '本地平台节点' : '远程运行节点'}`}
-        eyebrow="NODE CONTROL"
         title={node.name}
       />
 

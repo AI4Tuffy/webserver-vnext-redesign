@@ -1,5 +1,6 @@
-import { ExternalLink, RotateCcw, Search, Undo2 } from 'lucide-react'
+import { ExternalLink, RotateCcw, Undo2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { SearchInput } from '../../../shared'
 import { VNextConfirmDialog } from '../../../shared/Interaction'
 import { AwdpInstance, checkerMeta } from '../../awdp/awdpDomain'
 import { AdminDataColumn, DataTable, FilterToolbar, StatusBadge, ToolbarGroup } from '../shared/AdminWorkbench'
@@ -121,16 +122,7 @@ export function AwdpRuntimePanel({
     <>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search size={16} />
-            <input
-              aria-label="搜索 AWDP 实例"
-              onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="服务、战队或入口"
-              type="search"
-              value={query}
-            />
-          </label>
+          <SearchInput shape="rounded" label="搜索 AWDP 实例" onValueChange={setQuery} placeholder="服务、战队或入口" value={query} />
         </ToolbarGroup>
         <span className={styles.helper}>共 {instances.length} 个实例</span>
       </FilterToolbar>

@@ -20,6 +20,7 @@
 .trigger[aria-expanded="true"] .arrow { transform: rotate(180deg); }
 .trigger:disabled { opacity: .55; cursor: default; }
 .panel {
+  composes: scroll from "./ControlSurface.module.css";
   position: fixed;
   z-index: 20;
   inset: var(--select-top) auto auto var(--select-left);

@@ -1,9 +1,12 @@
+.settings,
 .panel {
   display: grid;
   width: 100%;
   min-width: 0;
   gap: var(--yn-space-5);
 }
+.settings { gap: var(--yn-space-7); }
+.settings .group { padding-block: 0; }
 .request {
   display: flex;
   min-width: 0;

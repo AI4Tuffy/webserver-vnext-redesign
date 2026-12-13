@@ -176,7 +176,6 @@ export function AdminDashboardPage() {
             {dashboard.manualRefreshing ? '正在刷新概览…' : '刷新概览'}
           </ActionButton>
         }
-        eyebrow="OPERATIONS OVERVIEW"
         title="运行概览"
       />
 

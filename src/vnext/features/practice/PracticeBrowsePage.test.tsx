@@ -3,16 +3,17 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PracticeBrowsePage } from './PracticeBrowsePage'
 
-const mocks = vi.hoisted(() => ({ page: vi.fn() }))
+const mocks = vi.hoisted(() => ({ page: vi.fn(), isTeacher: true }))
 vi.mock('./api/practiceApi', () => ({
   useExercisePage: mocks.page,
   isUnauthorized: (error: unknown) => (error as { status?: number } | null)?.status === 401,
 }))
-vi.mock('../account/useCurrentAccount', () => ({ useCurrentAccount: () => ({ isTeacher: true }) }))
+vi.mock('../account/useCurrentAccount', () => ({ useCurrentAccount: () => ({ isTeacher: mocks.isTeacher }) }))
 vi.mock('../../shared/useVNextPageTitle', () => ({ useVNextPageTitle: vi.fn() }))
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.isTeacher = true
   mocks.page.mockImplementation((_filter: string, page: number, pageSize: number) => ({ data: {
     items: [{ id: page, title: `page ${page}`, category: 'Web', difficulty: 'Baby', tags: [], solved: true }],
     total: 75, page, pageSize, tags: ['tag on another page'],
@@ -38,6 +39,35 @@ describe('practice catalog pagination', () => {
     await waitFor(() => expect(mocks.page).toHaveBeenLastCalledWith('Difficulties=Medium&Difficulties=Hard', 1, 50))
   })
 
+  it('previews the closest difficulty while dragging and only requests it on release', () => {
+    render(<MemoryRouter initialEntries={['/practice?page=2']}><PracticeBrowsePage /></MemoryRouter>)
+    const slider = screen.getByRole('slider')
+    const track = slider.parentElement!.firstElementChild!
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 400, 20))
+    Object.defineProperty(slider, 'setPointerCapture', { value: vi.fn() })
+    const pointer = (clientX: number) => ({ pointerId: 1, isPrimary: true, button: 0, clientX })
+    fireEvent.pointerDown(slider, pointer(10))
+    fireEvent.pointerMove(slider, pointer(159))
+    expect(slider).toHaveAttribute('aria-valuetext', '入门')
+    fireEvent.pointerMove(slider, pointer(160))
+    expect(slider).toHaveAttribute('aria-valuetext', '进阶')
+    expect(mocks.page).toHaveBeenLastCalledWith('', 2, 20)
+    fireEvent.pointerUp(slider, pointer(160))
+    expect(mocks.page).toHaveBeenLastCalledWith('Difficulties=Easy&Difficulties=Normal', 1, 20)
+    fireEvent.pointerDown(slider, pointer(405))
+    fireEvent.keyDown(slider, { key: 'Escape' })
+    fireEvent.pointerUp(slider, pointer(405))
+    expect(slider).toHaveAttribute('aria-valuetext', '进阶')
+    expect(mocks.page).toHaveBeenLastCalledWith('Difficulties=Easy&Difficulties=Normal', 1, 20)
+    // 单击时保留原位置，松手后才能从这里滑向目标。
+    fireEvent.pointerDown(slider, pointer(405))
+    fireEvent.pointerMove(slider, pointer(404))
+    expect(slider).toHaveAttribute('aria-valuetext', '进阶')
+    fireEvent.pointerUp(slider, pointer(404))
+    expect(slider).toHaveAttribute('aria-valuetext', '专家')
+    expect(mocks.page).toHaveBeenLastCalledWith('Difficulties=Expert&Difficulties=Insane', 1, 20)
+  })
+
   it('omits pagination for a single page of results', () => {
     const original = mocks.page.getMockImplementation()!
     mocks.page.mockImplementation((...args) => {
@@ -50,18 +80,62 @@ describe('practice catalog pagination', () => {
 
   it('keeps exact difficulty deep links, categories and page when changing view', () => {
     render(<MemoryRouter initialEntries={['/practice?page=2&category=Web&category=IR&difficultyStars=7']}><PracticeBrowsePage /></MemoryRouter>)
-    expect(screen.getByRole('button', { name: '难度 自定义' })).toBeVisible()
+    expect(screen.getByRole('slider', { name: '题目难度' })).toHaveAttribute('aria-valuetext', '自定义 挑战')
     expect(screen.getByRole('button', { name: 'Web', pressed: true })).toBeVisible()
     expect(screen.getByRole('button', { name: 'IR', pressed: false })).toBeVisible()
     expect(screen.getByRole('group', { name: '题目分类' }).querySelector('svg')).toBeNull()
-    expect(screen.getByRole('list')).toHaveAttribute('data-view', 'grid')
-    fireEvent.click(screen.getByRole('button', { name: '列表' }))
     expect(screen.getByRole('list')).toHaveAttribute('data-view', 'list')
+    fireEvent.click(screen.getByRole('button', { name: '网格' }))
+    expect(screen.getByRole('list')).toHaveAttribute('data-view', 'grid')
     expect(mocks.page).toHaveBeenLastCalledWith('Categories=Web&Difficulties=Hard', 2, 20)
     fireEvent.click(screen.getByRole('button', { name: 'IR' }))
     expect(screen.getByRole('button', { name: 'IR', pressed: true })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Web', pressed: false })).toBeVisible()
     expect(mocks.page).toHaveBeenLastCalledWith('Categories=IR&Difficulties=Hard', 1, 20)
+  })
+
+  it('uses catalog-wide tags, replaces the keyword and retains status, direction and view', () => {
+    render(<MemoryRouter initialEntries={['/practice?page=2&category=Web&view=grid']}><PracticeBrowsePage /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: '未解' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'another' } })
+    fireEvent.click(screen.getByRole('button', { name: 'tag on another page' }))
+    expect(mocks.page).toHaveBeenLastCalledWith('Categories=Web&Tags=tag+on+another+page&Solved=false', 1, 20)
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+    fireEvent.click(screen.getByRole('button', { name: '重置' }))
+    expect(mocks.page).toHaveBeenLastCalledWith('', 1, 20)
+    expect(screen.getByRole('list')).toHaveAttribute('data-view', 'grid')
+  })
+
+  it('only applies advanced choices on confirmation and marks each active level', () => {
+    render(<MemoryRouter initialEntries={['/practice?page=2&status=solved']}><PracticeBrowsePage /></MemoryRouter>)
+    const advanced = screen.getByRole('button', { name: '高级筛选' })
+    fireEvent.click(advanced)
+    fireEvent.click(screen.getByRole('checkbox', { name: '培训' }))
+    expect(mocks.page).toHaveBeenLastCalledWith('Solved=true', 2, 20)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /关闭/ }))
+    fireEvent.click(advanced)
+    expect(screen.getByRole('checkbox', { name: '培训' })).not.toBeChecked()
+    for (const name of ['入门', '挑战', '赛事']) fireEvent.click(screen.getByRole('checkbox', { name }))
+    fireEvent.click(screen.getByRole('button', { name: '应用筛选' }))
+    expect(mocks.page).toHaveBeenLastCalledWith('Difficulties=Baby&Difficulties=Trivial&Difficulties=Medium&Difficulties=Hard&Solved=true&Sources=Game', 1, 20)
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', '自定义 入门、挑战')
+    fireEvent.click(screen.getByRole('button', { name: '专家' }))
+    expect(mocks.page).toHaveBeenLastCalledWith('Difficulties=Expert&Difficulties=Insane&Solved=true&Sources=Game', 1, 20)
+  })
+
+  it('omits source filters for learners and keeps course associations out of the index', () => {
+    mocks.isTeacher = false
+    mocks.page.mockReturnValue({ data: {
+      items: [{ id: 1, title: '示例', category: 'Web', tags: ['training:3', '编码', ' 编码 '] }],
+      page: 1, pageSize: 20, total: 1, tags: ['training:3', '编码'],
+    } })
+    render(<MemoryRouter initialEntries={['/practice?source=Game']}><PracticeBrowsePage /></MemoryRouter>)
+    expect(mocks.page).toHaveBeenLastCalledWith('', 1, 20)
+    fireEvent.click(screen.getByRole('button', { name: '知识点' }))
+    expect(screen.getByText('知识点索引 · 1')).toBeVisible()
+    expect(screen.queryByText(/training:/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '高级筛选' }))
+    expect(screen.queryByText('题目来源')).toBeNull()
   })
 
   it('asks guests to sign in instead of reporting a broken catalog', () => {
@@ -89,7 +163,7 @@ describe('practice catalog pagination', () => {
       ],
       total: 3, page: 1, pageSize: 20, tags: [],
     } })
-    render(<MemoryRouter><PracticeBrowsePage /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/practice?view=grid']}><PracticeBrowsePage /></MemoryRouter>)
     const solved = screen.getByRole('link', { name: /编码手记/ })
     const open = screen.getByRole('link', { name: /档案盒/ })
     const old = screen.getByRole('link', { name: /旧题/ })
@@ -111,8 +185,10 @@ describe('practice catalog pagination', () => {
     fireEvent.click(screen.getByRole('button', { name: '列表' }))
     const row = screen.getByRole('link', { name: /编码手记/ })
     expect(row.querySelector('[data-line-spot="crypto"]')).toHaveAttribute('aria-hidden', 'true')
-    expect(within(row).getByText('Crypto · 进阶')).toBeVisible()
-    expect(within(row).getByText('3 人解出 · 通过率 25%')).toBeVisible()
+    expect(within(row).getByText('Crypto')).toBeVisible()
+    expect(within(row).getByText('进阶')).toBeVisible()
+    expect(within(row).getByText('3 人解出')).toBeVisible()
+    expect(within(row).getByText('通过率 25%')).toBeVisible()
     expect(within(row).getByText('已完成')).toBeVisible()
   })
 })

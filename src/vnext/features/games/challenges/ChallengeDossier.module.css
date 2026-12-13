@@ -24,15 +24,9 @@
   font: 400 clamp(23px, 2.5vw, 32px) / 1.25 var(--yn-font-serif);
   overflow-wrap: anywhere;
 }
-.marks {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
 .postage {
   display: inline-grid;
+  flex: none;
   min-width: 3.2ch;
   padding: 4px 8px;
   place-items: center;
@@ -44,10 +38,7 @@
   font: 600 clamp(18px, 2vw, 25px) / 1.34 var(--yn-font-mono);
   font-variant-numeric: tabular-nums;
 }
-.seal { margin-inline-start: -3px; }
 @media (max-width: 540px) {
-  .dialog { --dialog-heading-padding: 18px 12px; }
+  .dialog { --dialog-heading-padding: 18px 12px; --dialog-heading-gap: 8px; }
   .heading { gap: 8px; }
-  .marks:has(.seal) { padding-block-end: 12px; }
-  .seal { position: absolute; bottom: -12px; right: -7px; width: 32px; height: 32px; }
 }

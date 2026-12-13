@@ -3,15 +3,6 @@
   gap: var(--yn-space-4);
 }
 
-.tab select {
-  min-height: 40px;
-  padding: 0 34px 0 var(--yn-space-3);
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text-secondary);
-}
-
 .filterMark {
   display: inline-flex;
   align-items: center;

@@ -142,13 +142,15 @@ describe('赛题选盘与卷宗', () => {
     fireEvent.click(dialog.getByRole('button', { name: '提交 Flag' }))
     const receipt = await dialog.findByRole('status')
     await waitFor(() => expect(receipt.querySelector('[data-field-mark="decoded"]')).not.toBeNull())
+    expect(receipt).toHaveTextContent('PWNED')
+    expect(dialog.getAllByText('PWNED')).toHaveLength(1)
     expect(receipt).not.toHaveTextContent('+25')
     expect(dialog.queryByRole('textbox')).toBeNull()
     state.solves = [solve(2, 20, 27)]
     finish()
     await waitFor(() => expect(dialog.getByRole('status')).toHaveTextContent('+27 分'))
   })
-  it('多 Flag 的第一步判对立即盖章，积分同步期间仍能填写下一步', async () => {
+  it('多 Flag 的第一步判对仅显示步骤勾选，积分同步期间仍能填写下一步', async () => {
     state.submit.mockResolvedValue({ id: 92, status: AnswerResult.Accepted })
     let finish!: () => void
     state.refresh.mockImplementation(
@@ -162,7 +164,8 @@ describe('赛题选盘与卷宗', () => {
     fireEvent.change(dialog.getByRole('textbox'), { target: { value: '第一项' } })
     fireEvent.click(dialog.getByRole('button', { name: '提交 Flag' }))
     const receipt = await dialog.findByText('Flag 1 已通过')
-    expect(receipt.querySelector('[data-field-mark="decoded"]')).not.toBeNull()
+    expect(receipt.querySelector('[data-field-mark="solved"]')).not.toBeNull()
+    expect(dialog.queryByText('PWNED')).toBeNull()
     expect(dialog.getByRole('button', { name: 'Flag 1，已解出' })).toBeDisabled()
     expect(dialog.getByRole('button', { name: 'Flag 2' })).toHaveAttribute('aria-pressed', 'true')
     expect(dialog.getByRole('textbox')).toBeEnabled()

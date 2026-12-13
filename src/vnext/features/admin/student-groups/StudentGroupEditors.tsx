@@ -1,4 +1,4 @@
-import { Archive, Save, Search, UserMinus, UserPlus } from 'lucide-react'
+import { Archive, Save, UserMinus, UserPlus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Role,
@@ -7,6 +7,7 @@ import {
   type StudentGroupDetailModel,
   type UserInfoModel,
 } from '@Api'
+import { SearchInput } from '../../../shared'
 import { TextAreaField, TextField } from '../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
@@ -109,17 +110,14 @@ function PersonSearch({
   return (
     <div className={styles.personSearch}>
       <div className={styles.inlineSearch}>
-        <label>
-          <Search aria-hidden="true" size={16} />
-          <input
-            aria-label={role === Role.Teacher ? '搜索教师' : '搜索学员'}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            onKeyDown={(event) => { if (event.key === 'Enter') void search() }}
-            placeholder={role === Role.Teacher ? '用户名、实名或用户 ID' : '用户名、实名、学号或用户 ID'}
-            type="search"
-            value={query}
-          />
-        </label>
+        <SearchInput
+          shape="rounded"
+          label={role === Role.Teacher ? '搜索教师' : '搜索学员'}
+          onValueChange={setQuery}
+          onKeyDown={(event) => { if (event.key === 'Enter') void search() }}
+          placeholder={role === Role.Teacher ? '用户名、实名或用户 ID' : '用户名、实名、学号或用户 ID'}
+          value={query}
+        />
         <ActionButton disabled={query.trim().length < 2 || searching} onClick={() => search()} type="button">{searching ? '搜索中' : '搜索'}</ActionButton>
       </div>
       {failure ? <InlineFeedback tone="danger">{failure}</InlineFeedback> : null}

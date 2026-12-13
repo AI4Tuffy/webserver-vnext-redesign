@@ -1,6 +1,7 @@
-import { Eye, ListPlus, RefreshCw, RotateCw, Search } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { Eye, ListPlus, RefreshCw, RotateCw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import type { AdminLogEntry } from '../api'
@@ -245,7 +246,6 @@ export function AdminLogsPage() {
             </ActionButton>
           </>
         }
-        eyebrow={text('eyebrow')}
         title={text('title')}
       />
 
@@ -258,16 +258,7 @@ export function AdminLogsPage() {
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label={text('search')}
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder={text('search_placeholder')}
-              type="search"
-              value={query}
-            />
-          </label>
+          <SearchInput shape="rounded" label={text('search')} onValueChange={setQuery} placeholder={text('search_placeholder')} value={query} />
           <input
             aria-label={text('identity')}
             className={styles.compactInput}
@@ -275,7 +266,7 @@ export function AdminLogsPage() {
             placeholder={text('identity_placeholder')}
             value={identity}
           />
-          <select
+          <SelectControl
             aria-label={text('level_label')}
             onChange={(event) => {
               cursorState.reset()
@@ -287,8 +278,8 @@ export function AdminLogsPage() {
             <option value="Information">{text('level.information')}</option>
             <option value="Warning">{text('level.warning')}</option>
             <option value="Error">{text('level.error')}</option>
-          </select>
-          <select
+          </SelectControl>
+          <SelectControl
             aria-label={text('result_filter')}
             onChange={(event) => queryState.update({ status: event.currentTarget.value || null }, { resetPage: false })}
             value={statusFilter}
@@ -301,7 +292,7 @@ export function AdminLogsPage() {
                 </option>
               )
             )}
-          </select>
+          </SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
 

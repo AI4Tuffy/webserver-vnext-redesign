@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Dice5, Plus, Save, Send, Trash2 } from 'lucide-reac
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { GameType, TheoryPaperEditModel, TheoryPaperQuestionEditModel, TheoryQuestionBankItemModel, TheoryQuestionType } from '@Api'
+import { SelectControl } from '../../../shared'
 import { TextAreaField, TextField } from '../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
@@ -211,7 +212,6 @@ export function AdminTheoryPaperPage() {
   return (
     <div className={styles.page}>
       <AdminPageHeader
-        eyebrow="THEORY PAPER"
         title="理论试卷"
       />
       <MetricStrip density="comfortable">
@@ -267,7 +267,7 @@ export function AdminTheoryPaperPage() {
           <header><div><span>QUESTION SOURCE</span><h2>共享题库</h2></div><StatusBadge tone="info">最多 5000 条</StatusBadge></header>
           <TextField label="搜索题目" onValueChange={setKeyword} value={keyword} />
           <div className={styles.filterRow}>
-            <label><span>题型</span><select aria-label="筛选组卷题型" onChange={(event) => setTypeFilter(event.currentTarget.value as TheoryQuestionType | '')} value={typeFilter}><option value="">全部题型</option>{Object.values(TheoryQuestionType).map((type) => <option key={type} value={type}>{theoryQuestionTypeLabel(type)}</option>)}</select></label>
+            <label><span>题型</span><SelectControl aria-label="筛选组卷题型" onChange={(event) => setTypeFilter(event.currentTarget.value as TheoryQuestionType | '')} value={typeFilter}><option value="">全部题型</option>{Object.values(TheoryQuestionType).map((type) => <option key={type} value={type}>{theoryQuestionTypeLabel(type)}</option>)}</SelectControl></label>
             <TextField label="随机数量" min={1} onValueChange={(value) => setRandomCount(Math.max(1, Number(value) || 1))} type="number" value={randomCount} />
             <ActionButton icon={<Dice5 size={16} />} onClick={addRandom} type="button">随机抽取</ActionButton>
           </div>

@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/
 import { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { createPortal } from 'react-dom'
+import { TextField } from './FormControls'
 import styles from './Interaction.module.css'
 import overlayStyles from './Overlay.module.css'
 import paperStyles from './PaperDialog.module.css'
@@ -350,15 +351,12 @@ export function VNextConfirmDialog({
       <div className={overlayStyles.confirmContent}>
         <p className={overlayStyles.confirmMessage}>{message}</p>
         {confirmationText ? (
-          <label className={overlayStyles.confirmField}>
-            <span className={overlayStyles.confirmFieldLabel}>请输入“{confirmationText}”确认</span>
-            <input
-              autoComplete="off"
-              className={overlayStyles.confirmInput}
-              onChange={(event) => setInput(event.currentTarget.value)}
-              value={input}
-            />
-          </label>
+          <TextField
+            autoComplete="off"
+            label={`请输入“${confirmationText}”确认`}
+            onValueChange={setInput}
+            value={input}
+          />
         ) : null}
       </div>
     </VNextDialog>

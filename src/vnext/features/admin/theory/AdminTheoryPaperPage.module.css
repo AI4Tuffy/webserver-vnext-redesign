@@ -184,15 +184,6 @@
   font-size: var(--yn-font-xs);
 }
 
-.filterRow select {
-  width: 100%;
-  min-height: 40px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text);
-}
-
 .filterRow > button {
   flex: 0 0 auto;
 }

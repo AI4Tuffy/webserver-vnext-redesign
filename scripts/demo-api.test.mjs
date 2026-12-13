@@ -16,14 +16,14 @@ async function serve(t, handler) {
   return 'http://127.0.0.1:' + server.address().port
 }
 
-async function preview(t) {
+async function preview(t, account = demoAccount) {
   const target = await serve(t, createDemoApi())
   const origin = await serve(t, createSeedGateway(target).request)
   const guest = (path) => fetch(origin + path)
   const login = await fetch(origin + '/api/account/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(demoAccount),
+    body: JSON.stringify(account),
   })
   assert.equal(login.status, 200)
   const cookie = login.headers.getSetCookie()[0].split(';')[0]
@@ -35,6 +35,11 @@ async function preview(t) {
   }
   return { get, guest, member }
 }
+
+test('内置预览允许简写登录同一个演示账户', async (t) => {
+  const { get } = await preview(t, { userName: 'demo', password: 'demo' })
+  assert.equal((await get('/api/account/profile')).userName, demoAccount.userName)
+})
 
 test('赛题卷宗的明信片目录可由参赛队员下载，题目字节数与真实文件一致', async (t) => {
   const { get, guest, member } = await preview(t)
@@ -85,6 +90,10 @@ test('练习按真实分类与多值难度参数筛选，分页只统计筛后�
     assert.deepEqual(page.items, expected)
     assert.equal(page.total, expected.length)
   }
+  const tagged = await get(path + '?Tags=字母表&Sources=Exercise')
+  assert.deepEqual(tagged.items.map((item) => item.title), ['纸上的移位'])
+  assert.equal((await get(path + '?Tags=字母表&Categories=Misc')).total, 0)
+  assert.equal((await get(path + '?Sources=Training')).total, 0)
   const subset = await get(path + '?Categories=Crypto&Difficulties=Easy&Difficulties=Normal')
   assert.deepEqual(subset.items.map((row) => row.difficulty), ['Easy'])
   const last = await get(path + '?Categories=Crypto&PageSize=1&Page=2')

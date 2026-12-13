@@ -145,31 +145,6 @@
   opacity: 0.4;
 }
 
-.searchBox {
-  display: flex;
-  width: min(360px, 100%);
-  min-height: 42px;
-  align-items: center;
-  gap: var(--yn-space-2);
-  padding: 0 var(--yn-space-3);
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-muted);
-}
-
-.searchBox:focus-within {
-  border-color: var(--yn-color-border-strong);
-}
-
-.searchBox input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--yn-color-text);
-}
-
 .drawerStack,
 .drawerSection {
   display: grid;
@@ -208,36 +183,7 @@
   gap: var(--yn-space-4);
 }
 
-.field {
-  display: grid;
-  min-width: 0;
-  gap: 7px;
-}
-
-.field > span {
-  color: var(--yn-color-muted);
-  font-size: var(--yn-font-xs);
-}
-
-.field input,
-.field textarea {
-  width: 100%;
-  min-height: 42px;
-  padding: 9px var(--yn-space-3);
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text);
-  resize: vertical;
-}
-
-.field input:focus,
-.field textarea:focus {
-  border-color: var(--yn-color-border-strong);
-  outline: 0;
-}
-
-.field textarea {
+.script {
   font-family: var(--yn-font-mono);
   font-size: var(--yn-font-xs);
   line-height: 1.55;
@@ -255,10 +201,6 @@
 
   .fieldGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .searchBox {
-    width: 100%;
   }
 }
 

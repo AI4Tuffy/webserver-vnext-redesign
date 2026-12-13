@@ -205,7 +205,6 @@ export function AdminGameInfoPage() {
             <ActionButton disabled={auxiliaryPending} icon={<Download size={16} />} onClick={() => exportGame()} type="button">导出比赛</ActionButton>
           </>
         }
-        eyebrow="GAME CONFIGURATION"
         title="比赛信息"
       />
       {feedback ? <InlineFeedback tone={feedback.tone === 'neutral' ? undefined : feedback.tone}>{feedback.message}</InlineFeedback> : null}

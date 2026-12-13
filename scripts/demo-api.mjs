@@ -1,5 +1,5 @@
 // 本地内存演示 API。数据来自 scripts/demo-data，只供本机预览，不写盘，进程退出即丢弃。
-// 仅接受演示账户 demo-admin（密码 yinyu-demo）。判题未配置：答案提交如实返回 503。
+// 内置演示账户支持 demo / demo 简写。判题未配置：答案提交如实返回 503。
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -318,8 +318,9 @@ export function createDemoApi() {
       return json({ allowPasswordLogin: true, allowRegister: false, passwordRecoveryAvailable: false, emailConfirmationRequired: false, portalSso: { enabled: false } })
     if (path === '/api/account/login' && method === 'POST') {
       const input = await readJson(req)
-      if (input?.userName !== demoAccount.userName || input?.password !== demoAccount.password)
-        return fail(401, '演示账户或密码不正确。')
+      const shortcut = input?.userName === 'demo' && input?.password === 'demo'
+      const original = input?.userName === demoAccount.userName && input?.password === demoAccount.password
+      if (!shortcut && !original) return fail(401, '演示账户或密码不正确。')
       const token = randomBytes(18).toString('hex')
       sessions.add(token)
       const res = json({})
@@ -461,12 +462,16 @@ export function createDemoApi() {
       const all = (plural, singular) => [...url.searchParams.getAll(plural), ...url.searchParams.getAll(singular)]
       const categories = all('Categories', 'Category'),
         difficulties = all('Difficulties', 'Difficulty'),
+        tags = all('Tags', 'Tag'),
+        sources = all('Sources', 'Source'),
         search = q('Search')?.trim(),
         solved = q('Solved')
       const rows = practice.filter(
         (e) =>
           (!categories.length || categories.includes(e.category)) &&
           (!difficulties.length || difficulties.includes(e.difficulty)) &&
+          (!tags.length || tags.some((tag) => e.tags.includes(tag))) &&
+          (!sources.length || sources.includes('Exercise')) &&
           (solved !== 'true' || e.solved) &&
           (solved !== 'false' || !e.solved) &&
           (!search || e.title.includes(search) || e.tags.some((t) => t.includes(search)))

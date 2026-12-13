@@ -229,7 +229,6 @@ export function ChallengesPage() {
         title={displayedChallenge?.title || selectedSummary?.title || '赛题卷宗'}
         category={displayedChallenge?.category ?? selectedSummary?.category}
         points={selectedSummary?.score ?? displayedChallenge?.score}
-        solved={showReceipt}
       >
         {location.isOpen &&
           (!selectedSummary || challengeError ? (
@@ -252,6 +251,7 @@ export function ChallengesPage() {
                   {acceptedStepNumbers.length > 0 && !feedback && (
                     <ChallengeReceipt
                       key={acceptedStepNumbers.join(',')}
+                      partial
                       message={`Flag ${acceptedStepNumbers.join('、')} 已通过`}
                     />
                   )}

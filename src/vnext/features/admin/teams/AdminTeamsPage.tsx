@@ -1,6 +1,7 @@
-import { Save, Search, Trash2 } from 'lucide-react'
+import { Save, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { type AdminTeamModel, type TeamInfoModel } from '@Api'
+import { SearchInput } from '../../../shared'
 import { TextAreaField, TextField, ToggleField } from '../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
@@ -153,7 +154,7 @@ export function AdminTeamsPage() {
 
   return (
     <div className={styles.page}>
-      <AdminPageHeader eyebrow="TEAM GOVERNANCE" title="战队管理" />
+      <AdminPageHeader title="战队管理" />
       <MetricStrip>
         <MetricItem detail={keyword ? '搜索结果' : '服务器记录'} label="战队总数" value={teamsRequest.page?.total ?? 0} />
         <MetricItem detail="当前加载页" label="开放" tone={metrics.open ? 'success' : 'neutral'} value={metrics.open} />
@@ -162,10 +163,7 @@ export function AdminTeamsPage() {
       </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input aria-label="搜索战队" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="输入战队名称" type="search" value={query} />
-          </label>
+          <SearchInput shape="rounded" label="搜索战队" onValueChange={setQuery} placeholder="输入战队名称" value={query} />
         </ToolbarGroup>
       </FilterToolbar>
       {keyword ? <InlineFeedback>搜索由服务器返回最多一组匹配结果，清空关键字后恢复常规分页。</InlineFeedback> : null}

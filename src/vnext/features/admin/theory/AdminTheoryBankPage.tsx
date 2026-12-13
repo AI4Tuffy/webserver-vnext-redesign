@@ -1,6 +1,7 @@
-import { FileUp, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2 } from 'lucide-react'
+import { FileUp, Pencil, Plus, RefreshCw, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { TheoryQuestionBankItemModel, TheoryQuestionEditModel, TheoryQuestionType } from '@Api'
+import { SearchInput } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -181,7 +182,6 @@ export function AdminTheoryBankPage() {
             <ActionButton icon={<Plus size={16} />} onClick={() => openEditor(null)} tone="primary" type="button">新建题目</ActionButton>
           </>
         }
-        eyebrow="THEORY QUESTION BANK"
         title="理论题库"
       />
       <MetricStrip density="comfortable">
@@ -233,10 +233,7 @@ export function AdminTheoryBankPage() {
           <InlineFeedback>当前接口没有结构化筛选和总数；题型、题库与标签筛选作用于本次加载的最多 5000 条服务器记录。</InlineFeedback>
           <FilterToolbar>
             <ToolbarGroup grow>
-              <label className={styles.searchBox}>
-                <Search aria-hidden="true" size={17} />
-                <input aria-label="搜索理论题目" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="搜索题干、解析、题库、标签或编号" type="search" value={query} />
-              </label>
+              <SearchInput shape="rounded" label="搜索理论题目" onValueChange={setQuery} placeholder="搜索题干、解析、题库、标签或编号" value={query} />
             </ToolbarGroup>
           </FilterToolbar>
           {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}

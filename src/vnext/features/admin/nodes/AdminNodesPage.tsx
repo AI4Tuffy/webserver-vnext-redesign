@@ -1,7 +1,8 @@
-import { ArrowRight, Plus, Search, Server } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { ArrowRight, Plus, Server } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { NodeCapability, NodeStatus } from '@Api'
+import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
@@ -194,7 +195,6 @@ export function AdminNodesPage() {
             添加节点
           </ActionButton>
         </>}
-        eyebrow="RUNTIME FLEET"
         title="节点管理"
       />
 
@@ -225,17 +225,8 @@ export function AdminNodesPage() {
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label="搜索节点"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder="搜索节点名称、地址或能力"
-              type="search"
-              value={query}
-            />
-          </label>
-          <select
+          <SearchInput shape="rounded" label="搜索节点" onValueChange={setQuery} placeholder="搜索节点名称、地址或能力" value={query} />
+          <SelectControl
             aria-label="节点状态"
             onChange={(event) => queryState.update({ status: event.currentTarget.value || null })}
             value={queryState.params.get('status') ?? ''}
@@ -246,8 +237,8 @@ export function AdminNodesPage() {
             <option value={NodeStatus.Offline}>离线</option>
             <option value={NodeStatus.Error}>异常</option>
             <option value={NodeStatus.Unknown}>未知</option>
-          </select>
-          <select
+          </SelectControl>
+          <SelectControl
             aria-label="节点能力"
             onChange={(event) => queryState.update({ capability: event.currentTarget.value || null })}
             value={queryState.params.get('capability') ?? ''}
@@ -256,7 +247,7 @@ export function AdminNodesPage() {
             <option value="docker">Docker</option>
             <option value="kvm">KVM</option>
             <option value="unschedulable">不可调度</option>
-          </select>
+          </SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
 

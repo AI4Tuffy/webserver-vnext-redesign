@@ -1,6 +1,7 @@
-import { Eye, RefreshCw, Search } from 'lucide-react'
-import { ChangeEvent, useEffect, useMemo, useState } from 'react'
+import { Eye, RefreshCw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSWRConfig } from 'swr'
+import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { instanceAdminApi, type GlobalInstanceItem } from '../api'
@@ -215,7 +216,6 @@ export function AdminInstancesPage() {
             刷新资源
           </ActionButton>
         }
-        eyebrow="RUNTIME INVENTORY"
         title="运行实例"
       />
 
@@ -238,25 +238,16 @@ export function AdminInstancesPage() {
 
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input
-              aria-label="搜索运行实例"
-              onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.currentTarget.value)}
-              placeholder="搜索实例、所有者、节点或入口"
-              type="search"
-              value={query}
-            />
-          </label>
-          <select
+          <SearchInput shape="rounded" label="搜索运行实例" onValueChange={setQuery} placeholder="搜索实例、所有者、节点或入口" value={query} />
+          <SelectControl
             aria-label="实例状态范围"
             onChange={(event) => queryState.update({ status: event.currentTarget.value === 'active' ? null : 'history' })}
             value={status}
           >
             <option value="active">运行中</option>
             <option value="history">历史记录</option>
-          </select>
-          <select
+          </SelectControl>
+          <SelectControl
             aria-label="实例类型"
             onChange={(event) => queryState.update({ type: event.currentTarget.value === 'all' ? null : event.currentTarget.value })}
             value={type}
@@ -266,8 +257,8 @@ export function AdminInstancesPage() {
             <option value="vm">VM</option>
             <option value="pentest">渗透环境</option>
             <option value="teamlab">TeamLab</option>
-          </select>
-          <select
+          </SelectControl>
+          <SelectControl
             aria-label="所属节点"
             onChange={(event) => queryState.update({ node: event.currentTarget.value || null })}
             value={nodeId ?? ''}
@@ -278,7 +269,7 @@ export function AdminInstancesPage() {
                 {node.name}
               </option>
             ))}
-          </select>
+          </SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
 

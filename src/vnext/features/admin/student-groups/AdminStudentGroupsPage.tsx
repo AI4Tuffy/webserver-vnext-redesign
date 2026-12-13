@@ -1,6 +1,7 @@
-import { Plus, Search } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { StudentGroupBriefModel } from '@Api'
+import { SearchInput } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -62,7 +63,6 @@ export function AdminStudentGroupsPage() {
     <div className={styles.page}>
       <AdminPageHeader
         actions={<ActionButton icon={<Plus size={16} />} onClick={() => setCreateOpen(true)} tone="primary" type="button">新建学员组</ActionButton>}
-        eyebrow="TRAINING GOVERNANCE"
         title="学员组管理"
       />
       <MetricStrip>
@@ -73,10 +73,7 @@ export function AdminStudentGroupsPage() {
       </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}>
-            <Search aria-hidden="true" size={16} />
-            <input aria-label="搜索学员组" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="名称或用途说明" type="search" value={query} />
-          </label>
+          <SearchInput shape="rounded" label="搜索学员组" onValueChange={setQuery} placeholder="名称或用途说明" value={query} />
           <label className={styles.archiveToggle}>
             <input checked={includeArchived} onChange={(event) => queryState.update({ archived: event.currentTarget.checked ? '1' : null })} type="checkbox" />
             <span>包含归档记录</span>

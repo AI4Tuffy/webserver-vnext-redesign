@@ -24,45 +24,26 @@
 }
 
 .searchBox {
+  composes: surface from "./ControlSurface.module.css";
   display: flex;
   width: min(100%, 420px);
-  min-width: 0;
-  min-height: 44px;
   flex: 1 1 220px;
   align-items: center;
   gap: var(--yn-space-2);
   padding: 0 var(--yn-space-4);
-  border: 1px solid var(--yn-color-border-strong);
-  border-radius: var(--yn-radius-pill);
-  background: var(--yn-color-surface);
   color: var(--yn-color-muted);
-  transition:
-    background-color var(--yn-motion-fast) ease-in-out,
-    border-color var(--yn-motion-fast) ease-in-out,
-    box-shadow var(--yn-motion-fast) ease-in-out;
 }
 
-.searchBox[data-shape='rounded'] {
-  border-color: var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-}
+.searchBox[data-shape='pill'] { border-radius: var(--yn-radius-pill); }
+.searchBox[data-shape='rounded'] { flex-basis: 280px; }
 
 .searchBox[data-size='sm'] {
   min-height: 38px;
   padding: 0 var(--yn-space-3);
 }
 
-.searchBox:hover {
-  background: var(--yn-color-surface-muted);
-}
-
-.searchBox:has(.searchField:focus-visible) {
-  background: var(--yn-color-surface);
-  outline: 2px solid var(--yn-color-focus);
-  outline-offset: -1px;
-}
-
 .searchField {
+  padding: 0;
   width: 100%;
   min-width: 0;
   border: 0;
@@ -72,9 +53,7 @@
   font-size: var(--yn-font-md);
 }
 
-.searchField:focus-visible {
-  box-shadow: none;
-}
+.searchBox:has(.clearButton) .searchField::-webkit-search-cancel-button { appearance: none; }
 
 .searchField::placeholder {
   color: var(--yn-color-muted);

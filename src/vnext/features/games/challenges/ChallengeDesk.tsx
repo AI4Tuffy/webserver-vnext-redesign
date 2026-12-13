@@ -1,5 +1,4 @@
 import { Download } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import type { ChallengeDetailModel, ChallengeInfo } from '@Api'
 import { MarkdownContent } from '../../../shared'
@@ -50,19 +49,20 @@ function fileSize(bytes: number) {
   return `${value.toLocaleString('zh-CN', { maximumFractionDigits: 1 })} ${units[unit]}`
 }
 
-export function ChallengeReceipt({ points, message }: { points?: number; message?: string }) {
-  const reduceMotion = useReducedMotion()
+export function ChallengeReceipt({ points, message, partial = false }: {
+  points?: number
+  message?: string
+  partial?: boolean
+}) {
   return (
-    <p className={styles.completed} role="status">
-      <motion.span
-        aria-hidden="true"
-        className={styles.receiptStamp}
-        initial={reduceMotion ? false : { scale: 1.2, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 390, damping: 23 }}
-      >
-        <FieldMark kind="decoded" size={48} />
-      </motion.span>
+    <p className={styles.completed} data-partial={partial || undefined} role="status">
+      {partial ? (
+        <FieldMark kind="solved" size={24} />
+      ) : (
+        <span aria-hidden="true" className={styles.receiptStamp}>
+          <FieldMark kind="decoded" />
+        </span>
+      )}
       {message ?? '本队已攻克此题'}
       {points != null && ` · ${points >= 0 ? '+' : ''}${points} 分已计入总分`}
     </p>

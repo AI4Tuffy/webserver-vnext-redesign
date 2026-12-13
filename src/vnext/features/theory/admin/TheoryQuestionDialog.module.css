@@ -26,13 +26,8 @@
 }
 
 .optionText {
-  min-height: 40px;
-  padding: 0 11px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text);
-  font: inherit;
+  composes: surface from "../../../shared/ControlSurface.module.css";
+  padding: 0 var(--yn-space-3);
 }
 
 .remove {

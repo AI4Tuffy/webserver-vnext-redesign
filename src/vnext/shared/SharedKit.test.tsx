@@ -12,6 +12,8 @@ import {
   HairlineList,
   PageHeader,
   SearchInput,
+  SelectControl,
+  TextField,
   SpecItem,
   SpecStrip,
 } from './index'
@@ -34,6 +36,31 @@ describe('unified shared UI kit', () => {
     expect(input).toHaveValue('heap')
     fireEvent.click(screen.getByRole('button', { name: '清空搜索题目' }))
     expect(onValueChange).toHaveBeenCalledWith('')
+    expect(input).toHaveFocus()
+  })
+
+  it('keeps required labels readable and native select keyboard semantics', async () => {
+    const user = userEvent.setup()
+    const change = vi.fn()
+    render(
+      <>
+        <TextField required label="用户名" />
+        <SelectControl aria-label="状态" onChange={change}>
+          <option value="all">全部</option>
+          <option value="open">进行中</option>
+        </SelectControl>
+      </>
+    )
+    const input = screen.getByRole('textbox', { name: '用户名' })
+    expect(input).toBeRequired()
+    const select = screen.getByRole('combobox', { name: '状态' })
+    await user.tab()
+    expect(input).toHaveFocus()
+    await user.tab()
+    expect(select).toHaveFocus()
+    await user.selectOptions(select, 'open')
+    expect(select).toHaveValue('open')
+    expect(change).toHaveBeenCalledOnce()
   })
 
   it('propagates discrete stops, announces the new value and resets to the first stop', () => {

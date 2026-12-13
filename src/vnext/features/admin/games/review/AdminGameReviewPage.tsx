@@ -1,7 +1,8 @@
-import { Eye, Search } from 'lucide-react'
+import { Eye } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { ParticipationEditModel, ParticipationInfoModel, ParticipationStatus } from '@Api'
+import { SearchInput, SelectControl } from '../../../../shared'
 import { InlineFeedback } from '../../../../shared/Interaction'
 import { DataState } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
@@ -93,7 +94,7 @@ export function AdminGameReviewPage() {
 
   return (
     <div className={styles.page}>
-      <AdminPageHeader eyebrow="PARTICIPATION REVIEW" title="报名审核" />
+      <AdminPageHeader title="报名审核" />
       <MetricStrip>
         <MetricItem detail="当前比赛" label="报名总数" value={metrics.total} />
         <MetricItem detail="需要处理" label="待审核" tone={metrics.pending ? 'warning' : 'neutral'} value={metrics.pending} />
@@ -102,9 +103,9 @@ export function AdminGameReviewPage() {
       </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
-          <label className={styles.searchBox}><Search aria-hidden="true" size={16} /><input aria-label="搜索报名战队或成员" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="战队、成员或报名编号" type="search" value={query} /></label>
-          <select aria-label="筛选报名状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}><option value="">全部状态</option>{Object.values(ParticipationStatus).map((value) => <option key={value} value={value}>{participationStatusMeta(value).label}</option>)}</select>
-          <select aria-label="筛选报名赛区" onChange={(event) => queryState.update({ division: event.currentTarget.value || null })} value={divisionId ?? ''}><option value="">全部赛区</option>{(divisionsRequest.divisions ?? []).map((division) => <option key={division.id} value={division.id}>{division.name}</option>)}</select>
+          <SearchInput shape="rounded" label="搜索报名战队或成员" onValueChange={setQuery} placeholder="战队、成员或报名编号" value={query} />
+          <SelectControl aria-label="筛选报名状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}><option value="">全部状态</option>{Object.values(ParticipationStatus).map((value) => <option key={value} value={value}>{participationStatusMeta(value).label}</option>)}</SelectControl>
+          <SelectControl aria-label="筛选报名赛区" onChange={(event) => queryState.update({ division: event.currentTarget.value || null })} value={divisionId ?? ''}><option value="">全部赛区</option>{(divisionsRequest.divisions ?? []).map((division) => <option key={division.id} value={division.id}>{division.name}</option>)}</SelectControl>
         </ToolbarGroup>
       </FilterToolbar>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}

@@ -1,4 +1,4 @@
-import { Calculator, RefreshCw, Search } from 'lucide-react'
+import { Calculator, RefreshCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import {
@@ -7,6 +7,7 @@ import {
   TheoryAnswerSheetSummaryModel,
   TheoryScoreboardItemModel,
 } from '@Api'
+import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -175,7 +176,6 @@ export function AdminTheoryResultsPage() {
             <ActionButton disabled={recalculating} icon={<Calculator size={16} />} onClick={() => setRecalculateOpen(true)} tone="primary" type="button">重新判分</ActionButton>
           </>
         }
-        eyebrow="THEORY RESULTS"
         title="理论成绩"
       />
       <MetricStrip density="comfortable">
@@ -212,15 +212,12 @@ export function AdminTheoryResultsPage() {
             </header>
             <FilterToolbar>
               <ToolbarGroup grow>
-                <label className={styles.searchBox}>
-                  <Search aria-hidden="true" size={16} />
-                  <input aria-label="搜索理论答卷" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="队伍、用户或答卷编号" type="search" value={query} />
-                </label>
-                <select aria-label="筛选答卷状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}>
+                <SearchInput shape="rounded" label="搜索理论答卷" onValueChange={setQuery} placeholder="队伍、用户或答卷编号" value={query} />
+                <SelectControl aria-label="筛选答卷状态" onChange={(event) => queryState.update({ status: event.currentTarget.value || null })} value={status ?? ''}>
                   <option value="">全部状态</option>
                   <option value={TheoryAnswerSheetStatus.Draft}>草稿</option>
                   <option value={TheoryAnswerSheetStatus.Submitted}>已提交</option>
-                </select>
+                </SelectControl>
               </ToolbarGroup>
             </FilterToolbar>
             <DataTable

@@ -103,7 +103,6 @@ export function AdminAwdpPage() {
             </ActionButton>
           </>
         }
-        eyebrow="AWDP CONTROL"
         title="AWDP 管理"
       />
       <MetricStrip>

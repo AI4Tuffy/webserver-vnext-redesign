@@ -19,7 +19,6 @@ function Scene({ onClose }: { onClose: () => void }) {
         }}
         onAfterClose={() => card.current?.focus()}
         category={open ? 'Web' : undefined}
-        solved={open}
         points={open ? 250 : undefined}
         title={open ? '路由校读' : '赛题卷宗'}
       >
@@ -38,7 +37,7 @@ describe('公文卷宗', () => {
     const paper = screen.getByRole('dialog', { name: '路由校读' })
     expect(within(paper).getByLabelText('分值 250')).toHaveTextContent('250')
     expect(paper.querySelector('[data-line-stamp="md"]')).toBeInTheDocument()
-    expect(paper.querySelector('[data-field-mark="decoded"]')).toBeInTheDocument()
+    expect(paper.querySelector('[data-field-mark="decoded"]')).toBeNull()
     expect(within(paper).getByRole('button', { name: '关闭' })).toHaveFocus()
     fireEvent(paper, new Event('cancel', { cancelable: true }))
     expect(paper).toHaveAttribute('data-exiting')

@@ -26,6 +26,8 @@
   --yn-color-info-soft: #e6eef6;
   --yn-color-warning: #8a5600;
   --yn-color-warning-soft: #f5e8d0;
+  --yn-color-seal: #b52b24;
+  --yn-scroll-thumb: color-mix(in srgb, var(--yn-color-muted) 58%, transparent);
   --yn-color-danger: #b3402a;
   --yn-color-danger-soft: #f6e0da;
   --yn-color-signal: #d97757;
@@ -107,6 +109,8 @@
   --yn-color-info-soft: #1e2a36;
   --yn-color-warning: #f0b44c;
   --yn-color-warning-soft: #3d2e14;
+  --yn-color-seal: #ff8679;
+  --yn-scroll-thumb: color-mix(in srgb, var(--yn-color-muted) 58%, transparent);
   --yn-color-danger: #f2937a;
   --yn-color-danger-soft: #45231b;
   --yn-color-signal: #e08668;
@@ -208,6 +212,7 @@
   --yn-font-display: var(--yn-font-sans);
   --yn-font-hand: var(--yn-font-serif);
   --yn-font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+  --yn-field-height: 44px;
   --yn-font-xs: 12px;
   --yn-font-sm: 13px;
   --yn-font-md: 14px;

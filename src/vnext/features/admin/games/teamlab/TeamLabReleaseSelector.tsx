@@ -1,5 +1,6 @@
 import { GitBranch, Save } from 'lucide-react'
 import { useEffect, useId, useMemo, useState } from 'react'
+import { SelectControl } from '../../../../shared/FormControls'
 import { ActionButton } from '../../../../shared/Interaction'
 import { formatAdminDate } from '../../shared/adminFormat'
 import type { TeamLabGameBinding, TeamLabGameReleaseOption, TeamLabGameRollout } from '../../api/teamlabGameAdminApi'
@@ -35,11 +36,11 @@ export function TeamLabReleaseSelector({
       <div className={styles.releaseControl}>
         <label htmlFor={selectId}>
           <span>已发布场景</span>
-          <select id={selectId} onChange={(event) => setSelectedId(event.currentTarget.value)} value={selectedId}>
+          <SelectControl id={selectId} onChange={(event) => setSelectedId(event.currentTarget.value)} value={selectedId}>
             {releases.map((release) => (
               <option key={release.releaseId} value={release.releaseId}>{release.topologyName} · v{release.version} · {release.networkCount} 网段 / {release.assetCount} 资产</option>
             ))}
-          </select>
+          </SelectControl>
         </label>
         <ActionButton disabled={!selected || unchanged || locked || busy} icon={<Save size={16} />} onClick={() => selected ? onSelect(selected) : undefined} tone="primary" type="button">
           {busy ? '正在保存' : binding?.topologyId === selected?.topologyId ? '选择版本' : '绑定并选择'}

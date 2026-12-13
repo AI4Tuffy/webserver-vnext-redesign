@@ -76,7 +76,6 @@ export function AdminShell() {
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <header>
-          <span>OPERATIONS</span>
           <strong>管理工作台</strong>
         </header>
         <AdminNavigation />
@@ -92,7 +91,6 @@ export function AdminShell() {
 
       <VNextDrawer
         bodyPadding="none"
-        eyebrow="OPERATIONS"
         onClose={() => setNavigationOpen(false)}
         open={navigationOpen}
         side="left"

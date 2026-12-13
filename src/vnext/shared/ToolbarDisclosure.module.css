@@ -24,6 +24,7 @@
 }
 
 .panel {
+  composes: scroll from "./ControlSurface.module.css";
   position: absolute;
   z-index: 1;
   inset-block-start: calc(100% + var(--yn-space-2));

@@ -76,43 +76,6 @@
   opacity: 0.45;
 }
 
-.searchBox {
-  display: flex;
-  min-width: min(300px, 100%);
-  min-height: 42px;
-  flex: 1;
-  align-items: center;
-  gap: var(--yn-space-2);
-  padding: 0 var(--yn-space-3);
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-muted);
-}
-
-.searchBox:focus-within {
-  border-color: var(--yn-color-border-strong);
-}
-
-.searchBox input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--yn-color-text);
-  box-shadow: none;
-}
-
-.page select,
-.inlineSelect {
-  min-height: 42px;
-  padding: 0 34px 0 var(--yn-space-3);
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text-secondary);
-}
-
 .timeline {
   position: relative;
   display: flex;
@@ -389,11 +352,6 @@
 @media (max-width: 760px) {
   .page {
     padding-top: var(--yn-space-5);
-  }
-
-  .searchBox {
-    width: 100%;
-    min-width: 100%;
   }
 
   .fieldGrid,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
 import { ImageType, OSType } from '@Api'
+import { TextField } from '../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../shared/Interaction'
 import { errorMessage } from '../../../shared/errors'
 import { imageTemplateAdminApi, type ImageTemplateSummary } from '../api'
@@ -103,29 +104,15 @@ export function ImageRemoteAccessDialog({
         </label>
         {enabled && protocol !== 'containerTerminal' ? (
           <>
-            <label>
-              <span>端口</span>
-              <input
-                max={65535}
-                min={1}
-                onChange={(event) => setPort(Number(event.target.value))}
-                type="number"
-                value={port}
-              />
-            </label>
-            <label>
-              <span>用户名</span>
-              <input onChange={(event) => setUsername(event.target.value)} value={username} />
-            </label>
-            <label>
-              <span>{protocol === 'rdp' ? '密码' : '密码或私钥'}</span>
-              <input
-                onChange={(event) => setCredential(event.target.value)}
-                placeholder={request.data?.hasCredential ? '留空保持现有凭据' : '首次启用必须填写'}
-                type="password"
-                value={credential}
-              />
-            </label>
+            <TextField label="端口" max={65535} min={1} onValueChange={(value) => setPort(Number(value))} type="number" value={port} />
+            <TextField label="用户名" onValueChange={setUsername} value={username} />
+            <TextField
+              label={protocol === 'rdp' ? '密码' : '密码或私钥'}
+              onValueChange={setCredential}
+              placeholder={request.data?.hasCredential ? '留空保持现有凭据' : '首次启用必须填写'}
+              type="password"
+              value={credential}
+            />
             {request.data?.hasCredential ? <label><input checked={clearCredential} onChange={(event) => setClearCredential(event.target.checked)} type="checkbox" /> 清除已保存凭据</label> : null}
           </>
         ) : null}

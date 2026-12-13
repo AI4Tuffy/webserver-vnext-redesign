@@ -15,51 +15,10 @@
   font-size: var(--yn-font-sm);
 }
 
-.searchBox {
-  display: flex;
-  min-width: min(310px, 100%);
-  min-height: 42px;
-  flex: 1;
-  align-items: center;
-  gap: var(--yn-space-2);
-  padding: 0 var(--yn-space-3);
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-muted);
-}
-
-.searchBox:focus-within,
-.compactInput:focus {
-  border-color: var(--yn-color-border-strong);
-}
-
-.searchBox input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--yn-color-text);
-  box-shadow: none;
-}
-
-.compactInput,
-.page select {
-  min-height: 42px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text-secondary);
-}
-
 .compactInput {
+  composes: surface from "../../../shared/ControlSurface.module.css";
   width: 170px;
   padding: 0 var(--yn-space-3);
-  outline: 0;
-}
-
-.page select {
-  padding: 0 34px 0 var(--yn-space-3);
 }
 
 .mono {
@@ -216,7 +175,6 @@
     padding-top: var(--yn-space-5);
   }
 
-  .searchBox,
   .compactInput {
     width: 100%;
     min-width: 100%;

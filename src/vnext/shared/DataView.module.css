@@ -18,7 +18,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--yn-space-2) var(--yn-space-5);
-  padding: clamp(16px, 2vw, 24px) var(--yn-space-1);
+  padding: var(--hairline-padding-block, clamp(16px, 2vw, 24px)) var(--yn-space-1);
   border: 0;
   background: transparent;
   color: inherit;

@@ -8,8 +8,6 @@
   border-block-start: 1px solid var(--yn-color-border);
 }
 
-.flagSection[data-presentation='default'] { --yn-color-focus: var(--yn-color-text-secondary); }
-
 .workbenchSubmit:disabled { opacity: 0.78; }
 
 .attempts {
@@ -26,7 +24,6 @@
   --step-active-border: var(--yn-color-border-strong);
   --step-active-background: var(--yn-color-surface-stone);
   --step-active-text: var(--yn-color-text);
-  --field-background: var(--yn-color-surface);
 }
 
 .steps {
@@ -86,20 +83,13 @@
 }
 
 .field {
+  composes: surface from "../../shared/ControlSurface.module.css";
   display: flex;
   min-width: 0;
   flex: 1;
   align-items: center;
   gap: var(--yn-space-2);
   padding-inline: var(--yn-space-3);
-  border: 1px solid var(--yn-color-border-strong);
-  border-radius: var(--yn-radius-md);
-  background: var(--field-background, var(--yn-color-canvas-raised));
-}
-
-.field:has(.input:focus-visible) {
-  outline: 2px solid var(--yn-color-focus);
-  outline-offset: 2px;
 }
 
 .prompt,
@@ -114,12 +104,11 @@
 .input {
   min-width: 0;
   width: 100%;
-  min-height: 44px;
+  min-height: calc(var(--yn-field-height) - 2px);
   padding: 0;
   border: 0;
   outline: none;
   background: transparent;
-  caret-color: var(--yn-color-signal);
   color: var(--yn-color-text);
   font-size: 16px;
 }

@@ -100,7 +100,7 @@ export function ProfileSettings() {
 
   return (
     <div className={styles.settingsContent}>
-      <SectionHeader title="个人资料" description="公开资料用于平台内展示，真实姓名、学号和手机号仅用于内部管理。" />
+      <SectionHeader title="个人资料" description="真实姓名、学号和手机号仅用于内部管理。" />
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       <section className={styles.avatarSection} aria-label="头像">
         <div className={styles.avatarPreview}>
@@ -111,7 +111,7 @@ export function ProfileSettings() {
           )}
         </div>
         <div className={styles.avatarControls}>
-          <p className={styles.avatarHint} id={avatarHintId}>支持常见图片格式，文件不超过 3MB。</p>
+          <p className={styles.avatarHint} id={avatarHintId}>图片不超过 3 MB</p>
           <div className={styles.avatarActions}>
             <input
               accept="image/*"
@@ -143,7 +143,7 @@ export function ProfileSettings() {
         </div>
       </section>
       <form className={styles.form} onSubmit={(event) => void saveProfile(event)}>
-        <div className={styles.formGrid}>
+        <div className={styles.profileGrid}>
           <TextField
             label="用户名"
             maxLength={15}
@@ -154,19 +154,17 @@ export function ProfileSettings() {
           />
           <TextField
             label="真实姓名"
-            hint="内部资料"
             maxLength={128}
             onChange={updateField('realName')}
             value={model.realName ?? ''}
           />
           <TextField
             label="学号"
-            hint="内部资料"
             maxLength={64}
             onChange={updateField('stdNumber')}
             value={model.stdNumber ?? ''}
           />
-          <TextField label="手机号" hint="内部资料" onChange={updateField('phone')} value={model.phone ?? ''} />
+          <TextField label="手机号" type="tel" onChange={updateField('phone')} value={model.phone ?? ''} />
         </div>
         <TextAreaField
           label="个人简介"
@@ -176,28 +174,26 @@ export function ProfileSettings() {
           value={model.bio ?? ''}
         />
         <div className={styles.formActions}>
-          <ActionButton loading={saving} disabled={saving} icon={<Save size={16} />} tone="primary" type="submit">
+          <ActionButton loading={saving} disabled={saving} icon={<Save size={16} />} shape="pill" tone="primary" type="submit">
             保存资料
           </ActionButton>
         </div>
       </form>
-      <section className={styles.emailSection}>
-        <div className={styles.emailControl}>
-          <TextField
-            label="登录邮箱"
-            hint="修改后需要通过新邮箱完成确认。"
-            onValueChange={setEmail}
-            type="email"
-            value={email}
-          />
-          <ActionButton
-            disabled={saving || !email.trim() || email === account.user.email}
-            onClick={() => changeEmail()}
-            type="button"
-          >
-            申请变更
-          </ActionButton>
-        </div>
+      <section className={styles.emailControl}>
+        <TextField
+          label="登录邮箱"
+          autoComplete="email"
+          onValueChange={setEmail}
+          type="email"
+          value={email}
+        />
+        <ActionButton
+          disabled={saving || !email.trim() || email === account.user.email}
+          onClick={() => changeEmail()}
+          type="button"
+        >
+          申请变更
+        </ActionButton>
       </section>
     </div>
   )

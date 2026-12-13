@@ -69,7 +69,9 @@ export function PopoverSelect({ label, value, options, onChange, triggerLabel, d
     const item = panel.children[active] as HTMLElement | undefined
     if (!item) return
     const bottom = item.offsetTop + item.offsetHeight
-    if (item.offsetTop < panel.scrollTop) panel.scrollTop = item.offsetTop
+    if (active === 0) panel.scrollTop = 0
+    else if (active === panel.children.length - 1) panel.scrollTop = panel.scrollHeight - panel.clientHeight
+    else if (item.offsetTop < panel.scrollTop) panel.scrollTop = item.offsetTop
     else if (bottom > panel.scrollTop + panel.clientHeight) panel.scrollTop = bottom - panel.clientHeight
   }, [expanded, active])
 

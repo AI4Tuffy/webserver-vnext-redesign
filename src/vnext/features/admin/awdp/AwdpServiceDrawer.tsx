@@ -1,5 +1,6 @@
 import { Save } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { TextAreaField, TextField } from '../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDrawer } from '../../../shared/Interaction'
 import { AwdpService } from '../../awdp/awdpDomain'
 import styles from './AdminAwdp.module.css'
@@ -23,17 +24,15 @@ function NumberField({
   max?: number
 }) {
   return (
-    <label className={styles.field}>
-      <span>{label}</span>
-      <input
-        max={max}
-        min={min}
-        onChange={(event) => update(field, Number(event.currentTarget.value))}
-        step="1"
-        type="number"
-        value={draft[field]}
-      />
-    </label>
+    <TextField
+      label={label}
+      max={max}
+      min={min}
+      onChange={(event) => update(field, Number(event.currentTarget.value))}
+      step="1"
+      type="number"
+      value={draft[field]}
+    />
   )
 }
 
@@ -108,26 +107,21 @@ export function AwdpServiceDrawer({
             <p>镜像字段应填写节点可拉取的 Registry 地址。</p>
           </header>
           <div className={styles.fieldGrid}>
-            <label className={styles.field}>
-              <span>服务名称</span>
-              <input onChange={(event) => update('name', event.currentTarget.value)} value={draft.name} />
-            </label>
-            <label className={styles.field}>
-              <span>容器镜像</span>
-              <input
-                list="awdp-ready-images"
-                onChange={(event) => update('imageName', event.currentTarget.value)}
-                placeholder="registry.example/namespace/image:tag"
-                value={draft.imageName}
-              />
-              <datalist id="awdp-ready-images">
-                {images.map((image) => (
-                  <option key={image.id} value={image.registryUrl}>
-                    {image.name}
-                  </option>
-                ))}
-              </datalist>
-            </label>
+            <TextField label="服务名称" onChange={(event) => update('name', event.currentTarget.value)} value={draft.name} />
+            <TextField
+              label="容器镜像"
+              list="awdp-ready-images"
+              onChange={(event) => update('imageName', event.currentTarget.value)}
+              placeholder="registry.example/namespace/image:tag"
+              value={draft.imageName}
+            />
+            <datalist id="awdp-ready-images">
+              {images.map((image) => (
+                <option key={image.id} value={image.registryUrl}>
+                  {image.name}
+                </option>
+              ))}
+            </datalist>
             <NumberField draft={draft} field="exposePort" label="服务端口" max={65_535} min={1} update={update} />
             <NumberField draft={draft} field="originalScore" label="原始分数" min={1} update={update} />
           </div>
@@ -137,36 +131,28 @@ export function AwdpServiceDrawer({
             <h3>可用性与漏洞验证</h3>
             <p>Checker 检查服务可用性，Exp 验证漏洞是否仍可利用。</p>
           </header>
-          <label className={styles.field}>
-            <span>Checker 入口命令</span>
-            <input
-              onChange={(event) => update('checkerEntrypoint', event.currentTarget.value)}
-              value={draft.checkerEntrypoint}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Checker 脚本</span>
-            <textarea
-              onChange={(event) => update('checkerScript', event.currentTarget.value)}
-              rows={8}
-              value={draft.checkerScript}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Exp 入口命令</span>
-            <input
-              onChange={(event) => update('expEntrypoint', event.currentTarget.value)}
-              value={draft.expEntrypoint}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>Exp 脚本</span>
-            <textarea
-              onChange={(event) => update('expScript', event.currentTarget.value)}
-              rows={8}
-              value={draft.expScript}
-            />
-          </label>
+          <TextField
+            label="Checker 入口命令"
+            onChange={(event) => update('checkerEntrypoint', event.currentTarget.value)}
+            value={draft.checkerEntrypoint}
+          />
+          <TextAreaField
+            label="Checker 脚本" className={styles.script}
+            onChange={(event) => update('checkerScript', event.currentTarget.value)}
+            rows={8}
+            value={draft.checkerScript}
+          />
+          <TextField
+            label="Exp 入口命令"
+            onChange={(event) => update('expEntrypoint', event.currentTarget.value)}
+            value={draft.expEntrypoint}
+          />
+          <TextAreaField
+            label="Exp 脚本" className={styles.script}
+            onChange={(event) => update('expScript', event.currentTarget.value)}
+            rows={8}
+            value={draft.expScript}
+          />
         </section>
         <section className={styles.drawerSection}>
           <header>

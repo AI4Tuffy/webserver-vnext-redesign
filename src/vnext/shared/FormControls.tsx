@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff } from 'lucide-react'
 import {
   ChangeEventHandler,
   InputHTMLAttributes,
@@ -28,7 +28,7 @@ function FieldChrome({
     <label className={styles.field}>
       <span className={hideLabel ? styles.hiddenLabel : styles.label}>
         {label}
-        {required ? <em className={styles.requiredMark}>必填</em> : null}
+        {required ? <span aria-hidden="true" className={styles.requiredMark}>*</span> : null}
       </span>
       {children}
       {error ? (
@@ -158,6 +158,19 @@ export function TextAreaField({
   )
 }
 
+export function SelectControl({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  const dropdown = !props.multiple && !(props.size && props.size > 1)
+  return (
+    <span className={styles.select}>
+      <select
+        className={[styles.input, dropdown && styles.selectInput, className].filter(Boolean).join(' ')}
+        {...props}
+      />
+      {dropdown && <ChevronDown aria-hidden="true" className={styles.chevron} size={16} />}
+    </span>
+  )
+}
+
 export function SelectField({
   label,
   hideLabel,
@@ -184,15 +197,15 @@ export function SelectField({
 
   return (
     <FieldChrome error={error} hint={hint} label={label} hideLabel={hideLabel} required={required}>
-      <select
+      <SelectControl
         aria-invalid={Boolean(error)}
-        className={className ? `${styles.input} ${className}` : styles.input}
+        className={className}
         onChange={handleChange}
         required={required}
         {...props}
       >
         {children}
-      </select>
+      </SelectControl>
     </FieldChrome>
   )
 }

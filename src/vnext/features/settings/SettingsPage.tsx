@@ -24,7 +24,7 @@ export function SettingsPage() {
 
   return (
     <PageShell>
-      <PageHeader title="账户设置" />
+      <PageHeader border={false} title="账户设置" />
       <SplitWorkspace
         asidePosition="left"
         asideWidth="narrow"

@@ -37,7 +37,7 @@ export function AdminPageHeader({
   description?: string
   actions?: ReactNode
 }) {
-  return <PageHeader actions={actions} density="compact" description={description} eyebrow={eyebrow} title={title} />
+  return <PageHeader border={false} actions={actions} density="compact" description={description} eyebrow={eyebrow} title={title} />
 }
 
 export {
@@ -46,13 +46,16 @@ export {
   DetailDrawer,
   EditorActionBar as AdminEditorActionBar,
   EditorSection as AdminEditorSection,
-  FilterBar as FilterToolbar,
   PaginationBar,
   ResourceMeter,
   SpecItem as MetricItem,
   SpecStrip as MetricStrip,
   StatusBadge,
   ToolbarGroup,
+}
+
+export function FilterToolbar({ children }: { children: ReactNode }) {
+  return <FilterBar className={styles.filters}>{children}</FilterBar>
 }
 
 export function MobileAdminMenuButton({ onClick }: { onClick: () => void }) {

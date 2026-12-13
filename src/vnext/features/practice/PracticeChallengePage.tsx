@@ -8,7 +8,7 @@ import { ChallengeArt } from '../games/challenges/ChallengeArt'
 import { PracticeChallengeActions } from './PracticeChallengeActions'
 import type { ExerciseDetailDto } from './api/practiceApi'
 import { useExerciseDetail } from './api/practiceApi'
-import { practiceDifficultyLevels } from './usePracticeCatalog'
+import { practiceDifficultyLevels, publicTags } from './usePracticeCatalog'
 import styles from './PracticeChallengePage.module.css'
 
 function ExerciseResources({ detail }: { detail: ExerciseDetailDto }) {
@@ -73,7 +73,7 @@ export function PracticeChallengePage() {
           <span className={styles.metadata}>
             {detail.category && <span className={styles.category}>{detail.category}</span>}
             {detail.difficulty && <span>{difficulty ?? detail.difficulty}</span>}
-            {detail.tags?.map((tag) => <span className={styles.tag} key={tag}>#{tag}</span>)}
+            {publicTags(detail.tags).map((tag) => <span className={styles.tag} key={tag}>#{tag}</span>)}
             {detail.solved && <StatusBadge icon={<Check size={13} />} tone="success">已完成</StatusBadge>}
           </span>
         }

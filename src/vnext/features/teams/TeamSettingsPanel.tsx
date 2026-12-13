@@ -43,14 +43,14 @@ export function TeamSettingsPanel({
     if (!avatarFile && input.current) input.current.value = ''
   }, [avatarFile])
   return (
-    <div className={styles.panel}>
+    <div className={styles.settings}>
       <form
         onSubmit={(event) => {
           event.preventDefault()
           if (editName.trim() && !submitting) void onSave()
         }}
       >
-        <EditorSection title="战队资料">
+        <EditorSection className={styles.group} title="战队资料">
           <TextField label="战队名称" maxLength={20} required value={editName} onValueChange={onEditName} />
           <TextAreaField label="战队宣言" maxLength={72} rows={3} value={editBio} onValueChange={onEditBio} />
           <div className={styles.actions}>
@@ -66,7 +66,7 @@ export function TeamSettingsPanel({
           </div>
         </EditorSection>
       </form>
-      <EditorSection title="战队头像">
+      <EditorSection className={styles.group} title="战队头像">
         <div className={styles.actions}>
           <label className={styles.fileButton}>
             选择图片
@@ -91,7 +91,7 @@ export function TeamSettingsPanel({
         </div>
       </EditorSection>
       {successor && (
-        <EditorSection title="移交队长" description="新队长将接管战队资料、名册和入队审核。">
+        <EditorSection className={styles.group} title="移交队长" description="新队长将接管战队资料、名册和入队审核。">
           <div className={styles.actions}>
             {successors.length === 1 ? (
               <span>{successor.label}</span>
@@ -111,7 +111,7 @@ export function TeamSettingsPanel({
           </div>
         </EditorSection>
       )}
-      <EditorSection title="解散战队" description="解散后，战队和成员关系将无法恢复。">
+      <EditorSection className={styles.group} title="解散战队" description="解散后，战队和成员关系将无法恢复。">
         <div className={styles.actions}>
           <ActionButton
             disabled={submitting}

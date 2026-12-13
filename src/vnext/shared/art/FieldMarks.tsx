@@ -1,3 +1,4 @@
+import { useArtId } from './artIds'
 import styles from './FieldMarks.module.css'
 
 type Mark = 'first' | 'second' | 'third' | 'sealed' | 'decoded' | 'flag' | 'solved'
@@ -34,29 +35,44 @@ function WaxMark({ kind }: { kind: 'first' | 'second' | 'third' | 'sealed' }) {
 }
 
 function DecodedSeal() {
+  const id = useArtId('seal')
   return (
-    <g transform="rotate(-8 32 32)">
-      <circle cx="32" cy="32" r="28.4" strokeWidth="2.4" strokeDasharray="2.5 1.15" />
-      <circle cx="32" cy="32" r="26.2" strokeWidth=".85" />
-      <path d="M12 21a22.7 22.7 0 0 1 40 0M12.8 43a22.2 22.2 0 0 0 38.8-.4" strokeWidth="1.25" />
-      <path d={star} transform="translate(32 15.4) scale(.53)" fill="currentColor" stroke="none" />
-      <path d="m25 47 3 .4m3 0 3 .1m3-.4 2.6-.4" strokeWidth="1.8" />
-      <text x="32" y="38.2" textAnchor="middle" className={styles.inscription} fill="currentColor" stroke="none">
-        已破译
-      </text>
-    </g>
+    <>
+      <defs>
+        {/* 以细颗粒和局部缺墨露出纸色，题卡与回执共用同一块印面。 */}
+        <pattern id={id} width="29" height="21" patternUnits="userSpaceOnUse" patternTransform="rotate(-7)">
+          <rect width="29" height="21" fill="white" stroke="none" />
+          <path
+            d="M1 2h1.6M13 9h.8M6 5l.7.4M5 16h2M18 7h.5M21 11h1.6M14 13h.8M11 5h1M2 10h.5M19 15h1M15 1h1M9 18h1.5M25 3h.3M27 15l-.8.2M23 19h.8"
+            stroke="black" strokeWidth=".85" opacity=".9"
+          />
+        </pattern>
+        <mask id={`${id}-ink`}>
+          <rect width="136" height="59" fill={`url(#${id})`} stroke="none" />
+          <path d="M2 18v4M14 5l4-.4M39 54h6M79 10h3M99 5h8M122 49h5M133 37v2" stroke="black" strokeWidth="1.6" opacity=".75" />
+          <path d="M12 34l6-1m-5 3h2M33 20h2m2 1h.6M58 37l5-1M82 25h4m-2-2h1M110 18l3-.5M117 39h4" stroke="black" strokeWidth="1.2" opacity=".72" />
+        </mask>
+      </defs>
+      <g mask={`url(#${id}-ink)`}>
+        <rect x="2.75" y="5" width="130.5" height="49" rx="2" strokeWidth="3" />
+        <path d="M8 10Q62 9.6 128 10M8 49Q82 49.5 128 49" strokeWidth="1.4" />
+        <text x="68" y="42" textAnchor="middle" fill="currentColor" strokeWidth="1.1" textLength="112" lengthAdjust="spacingAndGlyphs" className={styles.inscription}>
+          PWNED
+        </text>
+      </g>
+    </>
   )
 }
 
-export function FieldMark({ kind, size = kind === 'decoded' ? 52 : 16, className }: MarkProps) {
+export function FieldMark({ kind, size = kind === 'decoded' ? 96 : 16, className }: MarkProps) {
   return (
     <svg
       aria-hidden="true"
       focusable="false"
       data-field-mark={kind}
       width={size}
-      height={size}
-      viewBox={kind === 'decoded' ? '0 0 64 64' : '0 0 24 24'}
+      height={kind === 'decoded' ? size * 59 / 136 : size}
+      viewBox={kind === 'decoded' ? '0 0 136 59' : '0 0 24 24'}
       className={[styles.mark, className].filter(Boolean).join(' ')}
       fill="none"
       stroke="currentColor"
