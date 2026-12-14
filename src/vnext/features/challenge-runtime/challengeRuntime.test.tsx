@@ -101,6 +101,14 @@ describe('challenge runtime contract', () => {
     expect(screen.queryByRole('button', { name: '重新创建' })).not.toBeInTheDocument()
   })
 
+  it('练习入口失败且租期仍存在时，只提供刷新和销毁', () => {
+    const runtime = controller({ phase: 'failed', closeTime: Date.now() + 60_000, error: '入口未就绪' })
+    render(<InstanceControl controller={runtime} presentation="practice" />)
+    expect(screen.getByRole('button', { name: '刷新状态' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '销毁实例' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /开启/ })).toBeNull()
+  })
+
   it('offers recreation when deployment failed before a runtime existed', () => {
     render(
       <InstanceControl

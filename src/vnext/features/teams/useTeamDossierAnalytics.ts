@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { TeamInfoModel } from '@Api'
 import { readTeamHistory, readTeamMembers } from './api/teamDossierApi'
 
@@ -37,15 +37,10 @@ export function useTeamDossierAnalytics(team: TeamInfoModel) {
   }, [teamId, retryCount])
   const roster = membersRead?.key === memberKey ? membersRead : undefined
   const history = historyRead?.key === String(teamId) ? historyRead : undefined
-  return useMemo(() => {
-    const complete = history?.data && !history.data.unavailable ? history.data.matches : undefined
-    return {
-      members: roster?.data?.members ?? {},
-      roster,
-      history,
-      matchCount: complete?.length,
-      solvedCount: complete?.reduce((sum, match) => sum + match.solved, 0),
-      retry: () => setRetryCount((count) => count + 1),
-    }
-  }, [roster, history])
+  return {
+    members: roster?.data?.members ?? {},
+    roster,
+    history,
+    retry: () => setRetryCount((count) => count + 1),
+  }
 }

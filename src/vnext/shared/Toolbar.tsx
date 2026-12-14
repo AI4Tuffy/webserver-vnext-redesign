@@ -1,5 +1,13 @@
 import { Search, X } from 'lucide-react'
-import { forwardRef, useRef, type ChangeEvent, type KeyboardEventHandler, type ReactNode } from 'react'
+import {
+  forwardRef,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEventHandler,
+  type ReactNode,
+} from 'react'
 import styles from './Toolbar.module.css'
 
 /** 标准筛选工具条：把搜索框、切换胶囊与过滤控件贴近结果列表排布。 */
@@ -50,9 +58,16 @@ export function SearchInput({
   className?: string
 }) {
   const input = useRef<HTMLInputElement>(null)
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    onChange?.(event)
-    onValueChange?.(event.currentTarget.value)
+  // 输入框同步显示草稿，选词期间避免路由回填打断输入法。
+  const [draft, setDraft] = useState(value)
+  const composing = useRef(false)
+  useLayoutEffect(() => {
+    if (!composing.current) setDraft(value)
+  }, [value])
+
+  function update(next: string) {
+    setDraft(next)
+    if (!composing.current) onValueChange?.(next)
   }
 
   return (
@@ -65,19 +80,31 @@ export function SearchInput({
       <input
         aria-label={label}
         className={styles.searchField}
-        onChange={handleChange}
+        onChange={(event) => {
+          onChange?.(event)
+          update(event.currentTarget.value)
+        }}
+        onCompositionStart={() => {
+          composing.current = true
+        }}
+        onCompositionEnd={(event) => {
+          composing.current = false
+          const next = event.currentTarget.value
+          if (next !== value) update(next)
+          else setDraft(value)
+        }}
         placeholder={placeholder ?? label}
         onKeyDown={onKeyDown}
         ref={input}
         type="search"
-        value={value}
+        value={draft}
       />
-      {clearable && onValueChange && value ? (
+      {clearable && onValueChange && draft ? (
         <button
           aria-label={`清空${label}`}
           className={styles.clearButton}
           onClick={() => {
-            onValueChange('')
+            update('')
             input.current?.focus()
           }}
           type="button"

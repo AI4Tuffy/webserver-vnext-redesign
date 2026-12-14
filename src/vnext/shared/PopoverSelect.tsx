@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import styles from './PopoverSelect.module.css'
 
 type Option = { value: string; label: string }
@@ -8,7 +8,7 @@ type Props = {
   value: string
   options: readonly Option[]
   onChange: (value: string) => void
-  triggerLabel?: string
+  triggerLabel?: ReactNode
   disabled?: boolean
 }
 

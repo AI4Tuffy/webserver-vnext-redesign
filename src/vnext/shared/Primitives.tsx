@@ -20,7 +20,7 @@ export function PageHeader({
   placement,
   border = true,
 }: {
-  eyebrow?: string
+  eyebrow?: ReactNode
   title: ReactNode
   titleAccessory?: ReactNode
   description?: ReactNode
@@ -175,7 +175,7 @@ export function DataState<T>({
   )
 }
 
-/** 优先展示上传的封面。无图或本次 URL 加载失败时按学科、赛事状态展示原理图。 */
+/** 优先展示上传的封面。无图或加载失败时使用指定的替代内容，默认按学科或赛事状态展示原理图。 */
 export function PosterImage({
   src,
   alt,
@@ -184,6 +184,7 @@ export function PosterImage({
   title,
   plate,
   tags,
+  fallback,
 }: {
   src?: string | null
   alt: string
@@ -191,6 +192,7 @@ export function PosterImage({
   title?: string | null
   plate?: SchematicKind
   theme?: PosterTheme
+  fallback?: ReactNode
   tags?: readonly string[] | null
 }) {
   const [failedSrc, setFailedSrc] = useState<string>()
@@ -201,6 +203,7 @@ export function PosterImage({
     )
   }
 
+  if (fallback !== undefined) return fallback
   const subject = title ?? alt
   const id = seed ?? posterSeed(subject)
   const kind = plate ?? (theme === 'game' ? 'bracket' : coursePoster(tags, subject, id))

@@ -1,11 +1,12 @@
-import { Crown, UserMinus } from 'lucide-react'
+import { ChevronDown, Crown, UserMinus } from 'lucide-react'
 import type { Ref } from 'react'
 import { Link } from 'react-router'
 import type { TeamInfoModel } from '@Api'
-import { ActionMenu, DataState, SectionHeader, SurfaceCard } from '../../shared'
+import { ActionMenu, DataState } from '../../shared'
 import { MemberAvatar } from './TeamAvatar'
 import type { TeamConfirmation } from './TeamConfirmationDialog'
 import styles from './TeamMembersPanel.module.css'
+import type { MemberSpecialties } from './teamStatistics'
 
 export function TeamMembersPanel({
   team,
@@ -16,25 +17,47 @@ export function TeamMembersPanel({
 }: {
   team: TeamInfoModel
   isCaptain: boolean
-  insights: Record<string, { directions: string[]; solvedCount?: number }>
+  insights: Record<string, MemberSpecialties>
   sectionRef: Ref<HTMLElement>
   onConfirm: (confirmation: TeamConfirmation) => void
 }) {
   return (
     <section aria-label="战队成员" className={styles.roster} ref={sectionRef}>
-      <SectionHeader title="战队成员" />
       {team.members?.length ? (
-        <div className={styles.gallery}>
-          {team.members.map((member) => {
-            const name = member.userName || '未命名用户'
-            const id = member.id
-            const insight = id ? insights[id] : undefined
-            return (
-              <SurfaceCard as="article" aria-label={name} key={id ?? name} className={styles.card}>
+        team.members.map((member) => {
+          const name = member.userName || '未命名用户'
+          const id = member.id
+          const insight = id ? insights[id] : undefined
+          const specialty = insight?.directions.join(' · ')
+          const facts = (
+            <>
+              {specialty && <span>{specialty}</span>}
+              {insight?.solvedCount != null && <span>近一年解出 {insight.solvedCount} 题</span>}
+            </>
+          )
+          return (
+            <article aria-label={name} key={id ?? name} className={styles.member}>
+              <MemberAvatar name={name} src={member.avatar} />
+              <div className={styles.copy}>
                 <div className={styles.identity}>
-                  <MemberAvatar name={name} src={member.avatar} />
+                  <h2 className={styles.name}>
+                    {id ? (
+                      <Link className={styles.link} to={`/users/${id}`}>
+                        {name}
+                      </Link>
+                    ) : (
+                      name
+                    )}
+                    {member.captain && (
+                      <span className={styles.role}>
+                        <Crown aria-hidden size={14} />
+                        队长
+                      </span>
+                    )}
+                  </h2>
                   {isCaptain && id && !member.captain && (
                     <ActionMenu
+                      quiet
                       label={`${name}的成员操作`}
                       items={[
                         {
@@ -52,32 +75,23 @@ export function TeamMembersPanel({
                     />
                   )}
                 </div>
-                <h3 className={styles.name}>
-                  {id ? (
-                    <Link className={styles.link} to={`/users/${id}`}>
-                      {name}
-                    </Link>
-                  ) : (
-                    name
-                  )}
-                  {member.captain && (
-                    <span className={styles.role}>
-                      <Crown aria-hidden size={13} />
-                      队长
-                    </span>
-                  )}
-                </h3>
-                {member.bio && <p className={styles.bio}>{member.bio}</p>}
-                {insight && (insight.directions.length > 0 || insight.solvedCount != null) && (
-                  <div className={styles.foot}>
-                    {insight.directions.length > 0 && <span>主攻：{insight.directions.join(' · ')}</span>}
-                    {insight.solvedCount != null && <span>近一年解出 {insight.solvedCount} 题</span>}
-                  </div>
+                {member.bio ? (
+                  <details className={styles.details}>
+                    <summary className={styles.toggle}>
+                      <span className={styles.facts}>
+                        {!specialty && insight?.solvedCount == null ? '个人简介' : facts}
+                      </span>
+                      <ChevronDown size={13} aria-hidden className={styles.arrow} />
+                    </summary>
+                    <p className={styles.bio}>{member.bio}</p>
+                  </details>
+                ) : (
+                  <div className={styles.facts}>{facts}</div>
                 )}
-              </SurfaceCard>
-            )
-          })}
-        </div>
+              </div>
+            </article>
+          )
+        })
       ) : (
         <DataState title="暂无成员资料" />
       )}

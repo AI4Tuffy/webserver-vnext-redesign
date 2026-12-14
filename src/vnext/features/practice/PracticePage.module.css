@@ -1,0 +1,9 @@
+@media (prefers-reduced-motion: no-preference) {
+  :root:has(.draw, .file)::view-transition-group(root),
+  :root:has(.draw, .file)::view-transition-old(root),
+  :root:has(.draw, .file)::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  :root:has(.file)::view-transition-old(root) { z-index: 1; }
+}

@@ -1,14 +1,8 @@
-.bars,
-.checking {
-  --ticket-bars: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px,
-    transparent 5px 6px, currentColor 6px 9px, transparent 9px 12px, currentColor 12px 13px, transparent 13px 15px);
-}
-
 .bars {
   position: relative;
   width: 82px;
   height: 20px;
-  background: var(--ticket-bars);
+  background: var(--yn-ticket-bars);
 }
 
 /* 两片透明定位层随条码拍摄，冲头与带条纹的纸屑只绘制在转场中。 */
@@ -46,7 +40,7 @@
 
 .checking::view-transition-old(yn-ticket-chip) {
   border-radius: 50%;
-  background: var(--ticket-bars) center / 82px 20px no-repeat var(--yn-color-surface);
+  background: var(--yn-ticket-bars) center / 82px 20px no-repeat var(--yn-color-surface);
   color: var(--yn-color-muted);
   box-shadow: 1px 2px 0 var(--yn-color-border-strong), 2px 9px 9px color-mix(in srgb, var(--yn-spot-ink) 26%, transparent);
   animation: fall 490ms 118ms linear both;

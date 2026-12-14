@@ -5,11 +5,13 @@ type Axis = { id: string; label: string; radarValue: number }
 
 export function SkillRadar({
   axes,
+  comparison,
   label,
   activeId,
   onInspect,
 }: {
   axes: Axis[]
+  comparison?: number[]
   label: string
   activeId: string | null
   onInspect?: (id: string) => void
@@ -60,6 +62,12 @@ export function SkillRadar({
         )
       })}
       <polygon className={styles.radarValue} points={radarPolygon(axes)} />
+      {comparison?.length === axes.length && (
+        <polygon
+          className={styles.comparison}
+          points={radarPolygon(comparison.map((radarValue) => ({ radarValue })))}
+        />
+      )}
     </svg>
   )
 }

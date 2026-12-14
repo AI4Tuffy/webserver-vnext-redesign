@@ -248,9 +248,11 @@ export function VNextApp() {
           <Route path="settings/:section?" element={<SettingsPage />} />
           <Route path="teams" element={<TeamsPage />} />
           <Route path="users/:userId" element={<UserProfilePage />} />
-          <Route path="practice" element={<PracticePage />} />
-          <Route path="practice/browse" element={<PracticeBrowsePage />} />
-          <Route path="practice/challenge/:id" element={<PracticeChallengePage />} />
+          <Route path="practice" element={<PracticePage />}>
+            <Route index element={<PracticeBrowsePage />} />
+            <Route path="browse" element={<PracticeBrowsePage />} />
+            <Route path="challenge/:id" element={<PracticeChallengePage />} />
+          </Route>
           <Route path="practice/stats" element={<PracticeStatsPage />} />
           <Route element={<TrainingBook />}>
             <Route path="training" element={<TrainingPage />} />

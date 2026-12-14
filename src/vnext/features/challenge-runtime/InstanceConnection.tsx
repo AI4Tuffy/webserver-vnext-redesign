@@ -5,13 +5,18 @@ import { IconButton } from '../../shared/Toolbar'
 import { externalEntryHref, safeResourceHref } from '../../shared/urls'
 import styles from './InstanceConnection.module.css'
 import { downloadRdpFile } from './rdp'
-import type { RuntimeInstanceController } from './types'
+import type { InstancePanelProps, InstancePresentation } from './types'
 
-function ConnectionField({ label, value, href, showCopyAddress }: {
+function ConnectionField({
+  label,
+  value,
+  href,
+  presentation,
+}: {
   label: string
   value: string
   href?: string | null
-  showCopyAddress?: boolean
+  presentation?: InstancePresentation
 }) {
   const [result, setResult] = useState<{ copied: boolean } | null>(null)
   useEffect(() => {
@@ -30,13 +35,21 @@ function ConnectionField({ label, value, href, showCopyAddress }: {
   }
 
   return (
-    <div className={styles.field} data-address-box={showCopyAddress || undefined}>
+    <div className={styles.field} data-layout={presentation}>
       <span className={styles.label}>{label}</span>
-      <code className={styles.value}>{value}</code>
+      <code className={styles.value} title={presentation === 'practice' ? value : undefined}>
+        {value}
+      </code>
       <div className={styles.tools}>
-        {showCopyAddress ? (
-          <ActionButton icon={result?.copied ? <Check size={14} /> : <Copy size={14} />}
-            onClick={copy} size="sm" type="button">复制地址</ActionButton>
+        {presentation === 'workbench' ? (
+          <ActionButton
+            icon={result?.copied ? <Check size={14} /> : <Copy size={14} />}
+            onClick={copy}
+            size="sm"
+            type="button"
+          >
+            复制地址
+          </ActionButton>
         ) : (
           <IconButton label={`复制${label}`} onClick={copy} size="sm" tone="ghost">
             {result?.copied ? <Check size={16} /> : <Copy size={16} />}
@@ -62,17 +75,14 @@ function ConnectionField({ label, value, href, showCopyAddress }: {
   )
 }
 
-export function InstanceConnection({ controller, showCopyAddress }: {
-  controller: RuntimeInstanceController
-  showCopyAddress?: boolean
-}) {
+export function InstanceConnection({ controller, presentation }: InstancePanelProps) {
   const vm = controller.kind === 'windows' ? controller.vmStatus : null
   if (vm?.rdpHost && vm.rdpPort && vm.rdpUsername && vm.rdpPassword) {
     const { rdpHost, rdpPort, rdpUsername, rdpPassword } = vm
     const url = safeResourceHref(vm.rdpUrl)
     return (
       <div className={styles.connections}>
-        <ConnectionField label="连接地址" value={`${rdpHost}:${rdpPort}`} showCopyAddress={showCopyAddress} />
+        <ConnectionField label="连接地址" value={`${rdpHost}:${rdpPort}`} presentation={presentation} />
         <ConnectionField label="用户名" value={rdpUsername} />
         <ConnectionField label="密码" value={rdpPassword} />
         <div className={styles.actions}>
@@ -96,5 +106,5 @@ export function InstanceConnection({ controller, showCopyAddress }: {
   }
   if (!controller.entry) return <InlineFeedback>实例已运行，访问入口正在准备。</InlineFeedback>
   const href = controller.kind === 'docker' ? externalEntryHref(controller.entry) : null
-  return <ConnectionField label="实例入口" value={controller.entry} href={href} showCopyAddress={showCopyAddress} />
+  return <ConnectionField label="实例入口" value={controller.entry} href={href} presentation={presentation} />
 }

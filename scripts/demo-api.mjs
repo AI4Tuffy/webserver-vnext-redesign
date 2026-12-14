@@ -162,14 +162,153 @@ function courseFixtures(rows, exercises) {
   })
 }
 
+// 题面长度、资源组合和本地只读观测页均只用于 dev:demo。
+const clockId = 14
+const extraPractice = [
+  {
+    id: clockId,
+    title: '时钟校对',
+    category: 'Misc',
+    difficulty: 'Normal',
+    tags: ['时间序列', '时钟偏差'],
+    type: 'DynamicContainer',
+    attachment: 'clock.csv',
+    attachmentBytes: Buffer.from('pulse,a_ms,b_ms\n01,1000,1012\n02,2000,2012\n03,3000,3019\n04,4000,4012\n05,5000,5012\n'),
+    content: `两座观测站同时记录了五次闪光。下载原始读数，再开启练习靶机查看值班记录。请找出 B 站时钟相对 A 站的固定偏差。
+
+## 两本观测手记
+
+山顶的 A 站每天用标准时钟校时。山脚的 B 站昨天更换了电池，重启后直接沿用了旧的时间设置。两站的时钟走得一样快，起点却可能不同。
+
+当晚，工作人员从山腰发出五次闪光。每次闪光都会让两台记录仪各记下一行。值班员按闪光编号把两份记录合并，保留了未经修正的原始读数。
+
+## 读懂附件
+
+文件第一行给出字段名，每一行对应同一次闪光。编号有前导零，时间单位均为毫秒。
+
+| 字段 | 含义 |
+| --- | --- |
+| pulse | 闪光编号 |
+| a_ms | A 站记录时刻 |
+| b_ms | B 站记录时刻 |
+
+可以先在纸上作一列差值。用每行的 B 站读数减去 A 站读数，保留正负号。若结果为正，表示在同一时刻 B 站显示的数值更大。
+
+## 一次延迟
+
+B 站在观测期间遇到过一次写入延迟。设备把写入完成的时刻记成了闪光到达的时刻。值班员单独记下了对应的编号和延迟量。
+
+开启上方靶机后，打开实例入口核对这条记录。本地演示提供只读观测页，无需安装工具。只修正受影响的那次读数，其他四次保持原样。
+
+## 复核结果
+
+逐行比较修正后的差值。若五行仍有不同，检查是否把写入延迟加到了时钟读数上，或者将闪光编号当成了时间。
+
+最后用求得的偏差把 B 站的五次记录换算回 A 站的时间。首尾两次闪光的间隔应与原表中的 A 站记录一致。
+
+## 提交格式
+
+将偏差写成十进制整数，正号省略，不带单位。若 B 站慢了 5 毫秒，应填写 \`yinyu{-5}\`。`,
+  },
+  {
+    id: 15,
+    title: '展册的页内书签',
+    category: 'Web',
+    difficulty: 'Baby',
+    tags: ['网址解析', '片段标识'],
+    content: '一张书签指向 `https://example.invalid/album?year=2026#plate-07`。取出定位页内位置的片段，去掉开头的井号，按 `yinyu{片段}` 提交。',
+  },
+  {
+    id: 16,
+    title: '暗房里的第六张底片',
+    category: 'Forensics',
+    difficulty: 'Easy',
+    tags: ['文件元数据', '时间排序'],
+    attachment: 'film.csv',
+    attachmentBytes: Buffer.from('id,exposed_at,scanned_at\nF,18:22,19:22\nB,18:35,19:15\nA,18:10,19:10\nD,18:27,19:18\nC,18:31,19:25\nE,18:38,19:12\n'),
+    content: `六张底片冲洗完毕后，扫描员按晾干顺序给它们编了号。请把它们还原为拍摄顺序。
+
+## 工作台上的两只钟
+
+相机记录每张底片的曝光时刻，扫描仪则在生成电子副本时写入另一个时刻。两只钟已经校准，记录都来自同一天。
+
+附件中的每一行对应一张底片。第一列是底片代号，第二列 \`exposed_at\` 是曝光时刻，最后一列 \`scanned_at\` 是扫描时刻。
+
+## 复原展览顺序
+
+按拍摄时刻从早到晚拼接六个大写字母。保留每张底片原有的代号，不要添加空格或逗号。
+
+例如，若只有三张底片，拍摄顺序依次是 B、A、C，则提交 \`yinyu{BAC}\`。`,
+  },
+  {
+    id: 17,
+    title: '最后一班摆渡船',
+    category: 'PPC',
+    difficulty: 'Medium',
+    tags: ['路径规划', '时间约束'],
+    content: `你在 16:00 抵达北岸码头，要把一箱印样送到南岸。途中可以换船，求最早到达的时间。
+
+## 今日船期
+
+| 出发地 | 目的地 | 开船 | 靠岸 |
+| --- | --- | --- | --- |
+| 北岸 | 南岸 | 16:05 | 16:52 |
+| 北岸 | 灯塔 | 16:08 | 16:21 |
+| 灯塔 | 南岸 | 16:22 | 16:35 |
+| 灯塔 | 南岸 | 16:27 | 16:48 |
+| 北岸 | 书岛 | 16:12 | 16:24 |
+| 书岛 | 南岸 | 16:27 | 16:44 |
+
+## 换船规则
+
+搬运印样需要整整三分钟。若在 16:20 靠岸，最早能搭乘 16:23 开出的船。首程不需要预留搬运时间。所有船均按表运行，每条航线只发一班。
+
+## 提交格式
+
+按 24 小时制拼接小时和分钟，省略冒号。例如 17:03 写作 \`yinyu{1703}\`。`,
+  },
+].map((row) => ({ type: 'StaticAttachment', credit: false, acceptedCount: 0, submissionCount: 0, ...row }))
+
+// 每次登录独立持有一份限时观测记录。按读取时刻计算阶段，不启动容器或后台定时器。
+function clockPreview(session, method, action, host, now) {
+  if (session.clock?.closeTime <= now) delete session.clock
+  if (action === 'container' && method === 'POST') {
+    session.clock ??= { readyAt: now + 5000, closeTime: now + 30 * 60000 }
+    return new Response(null, { status: 202 })
+  }
+  if (action === 'container' && method === 'DELETE') {
+    delete session.clock
+    return new Response(null, { status: 204 })
+  }
+  const clock = session.clock
+  if (!clock) return action ? fail(404, '请先开启观测页。') : {}
+  const wait = clock.readyAt - now
+  if (action && wait > 0) return fail(409, '观测记录准备中。')
+  if (action === 'container/extend' && method === 'POST') {
+    clock.closeTime += 15 * 60000
+    return new Response(null, { status: 204 })
+  }
+  if (action === 'journal' && method === 'GET')
+    return new Response('时钟校对 · B 站值班记录（本地演示）\n\n闪光编号 03\n写入延迟 7 毫秒\n其余四次记录正常。', {
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'private, no-store' },
+    })
+  if (action) return fail(405, '观测页不提供此操作。')
+  if (wait > 2500)
+    return { queue: { operation: 'Create', status: 'Pending', queuePosition: 2, peopleAhead: 1, stageMessage: '演示环境排队中' } }
+  if (wait > 0) return { context: { instanceEntryStatus: 'Pending' } }
+  if (!/^(?:127\.0\.0\.1|localhost):\d+$/.test(host)) return fail(400, '请使用本地预览地址。')
+  return { context: { closeTime: clock.closeTime, instanceEntryStatus: 'Ready', instanceEntry: 'http://' + host + '/api/exercise/' + clockId + '/journal' } }
+}
+
 export function createDemoApi() {
   const practice = load('practice.json').map((row) => ({
     ...row,
     attachmentBytes: row.attachment ? readFileSync(join(dataDir, row.attachment)) : null,
   }))
+  practice.push(...extraPractice)
   const game = gameFixture(load('solve-journal-game.json'))
   const courses = courseFixtures(load('course-notebooks.json'), practice)
-  const sessions = new Set()
+  const sessions = new Map()
   const profile = {
     userId: 'd3a0f1e2-0000-4000-8000-00000000d0a1',
     role: 'Admin',
@@ -303,7 +442,8 @@ export function createDemoApi() {
   })
   const flagContext = { closeTime: null, instanceEntry: null, instanceEntryStatus: null, instanceEntryReadyAt: null, instanceEntryError: null, url: null, fileSize: null }
 
-  async function route(req, url, signedIn) {
+  async function route(req, url, session) {
+    const signedIn = Boolean(session)
     const method = req.method
     const path = url.pathname.replace(/\/$/, '')
     const json = (value) => Response.json(value)
@@ -332,7 +472,7 @@ export function createDemoApi() {
       const original = input?.userName === demoAccount.userName && input?.password === demoAccount.password
       if (!shortcut && !original) return fail(401, '演示账户或密码不正确。')
       const token = randomBytes(18).toString('hex')
-      sessions.add(token)
+      sessions.set(token, {})
       const res = json({})
       res.headers.append('set-cookie', sessionCookie + '=' + token + '; Path=/; HttpOnly; SameSite=Lax')
       return res
@@ -492,7 +632,7 @@ export function createDemoApi() {
         page,
         pageSize,
         enabledCount: practice.length,
-        containerCount: 0,
+        containerCount: practice.filter((e) => e.type.endsWith('Container')).length,
         tags: [...new Set(practice.flatMap((e) => e.tags))],
       })
     }
@@ -504,6 +644,9 @@ export function createDemoApi() {
       const attachmentPath = e.attachment ? 'attachments/' + encodeURIComponent(e.attachment) : null
       if (method === 'GET' && exercise[2]?.startsWith('attachments/'))
         return exercise[2] === attachmentPath ? downloadCsv(e.attachmentBytes, e.attachment) : fail(404, '附件不存在。')
+      if (exercise[2] === 'flag' && method === 'POST') return unjudged()
+      const preview = e.id === clockId ? clockPreview(session, method, exercise[2], req.headers.host, Date.now()) : {}
+      if (preview instanceof Response) return preview
       if (!exercise[2] && method === 'GET')
         return json({
           ...exerciseInfo(e),
@@ -513,12 +656,13 @@ export function createDemoApi() {
           solvedFlagIds: e.solved ? [e.id] : [],
           attempts: e.userSubmissionCount ?? 0,
           limit: null,
-          queue: null,
-          context: attachmentPath
-            ? { ...flagContext, url: path + '/' + attachmentPath, fileSize: e.attachmentBytes.length }
-            : flagContext,
+          queue: preview.queue ?? null,
+          context: {
+            ...flagContext,
+            ...preview.context,
+            ...(attachmentPath && { url: path + '/' + attachmentPath, fileSize: e.attachmentBytes.length }),
+          },
         })
-      if (exercise[2] === 'flag' && method === 'POST') return unjudged()
       return fail(405, '静态练习不提供此操作。')
     }
 
@@ -618,9 +762,9 @@ export function createDemoApi() {
   return function handler(req, res) {
     const url = new URL(req.url, 'http://localhost')
     const token = /(?:^|;\s*)yinyu_demo_session=([0-9a-f]+)/.exec(req.headers.cookie || '')?.[1]
-    const signedIn = !!token && sessions.has(token)
+    const session = sessions.get(token)
     if (url.pathname === '/api/account/logout' && token) sessions.delete(token)
-    route(req, url, signedIn)
+    route(req, url, session)
       .then((result) => send(res, result ?? fail(404, '本地演示未提供此接口。')))
       .catch((error) => send(res, fail(error.status || 500, error.status ? error.message : '演示 API 内部错误。')))
   }

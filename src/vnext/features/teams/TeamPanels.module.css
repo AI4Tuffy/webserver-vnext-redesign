@@ -29,6 +29,12 @@
 .personLink:hover {
   text-decoration-color: var(--yn-color-text);
 }
+.avatarRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--yn-space-4);
+}
 .note {
   margin: 0;
   color: var(--yn-color-muted);

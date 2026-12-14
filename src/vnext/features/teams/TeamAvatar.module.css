@@ -13,14 +13,45 @@
   font: 500 var(--yn-font-sm) var(--yn-font-serif);
 }
 .avatar[data-large] {
-  width: clamp(62px, 6.4vw, 88px);
-  height: clamp(62px, 6.4vw, 88px);
-  border-radius: var(--yn-radius-md);
-  font-size: var(--yn-font-xl);
+  position: relative;
+  width: clamp(68px, 6.7vw, 94px);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 12px 16px;
+  border: 0;
+  border-radius: 3px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%);
+  background:
+    repeating-linear-gradient(108deg, transparent 0 2px, color-mix(in srgb, currentColor 8%, transparent) 2px 3px),
+    var(--yn-art-plate-prussian);
+  color: var(--yn-art-paper);
+}
+.avatar[data-large]::before {
+  position: absolute;
+  inset: 5px 5px 0;
+  border: 1px dashed currentColor;
+  opacity: .58;
+  content: '';
+}
+.avatar[data-large] .image {
+  border-radius: var(--yn-radius-sm);
+  background: var(--yn-art-schematic-paper);
+  outline: 1px solid color-mix(in srgb, currentColor 65%, transparent);
+  outline-offset: 2px;
+  object-fit: contain;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 .avatar[data-member] {
-  width: 42px;
-  height: 42px;
+  align-self: start;
+  margin-top: var(--yn-space-1);
+  width: var(--member-size, 42px);
+  height: var(--member-size, 42px);
+  font-size: var(--yn-font-md);
+  border: 0;
+  background: color-mix(in srgb, var(--member-tint, var(--yn-art-kraft)) 27%, var(--yn-color-canvas));
   border-radius: 50%;
 }
 .image {

@@ -111,8 +111,8 @@ export function useTeamWorkspaceController() {
     await runMutation(
       async () => {
         await teamApi.uploadAvatar(selectedTeam.id!, avatarFile)
-        setAvatarFile(null)
         await refreshTeamData()
+        setAvatarFile(null)
       },
       '战队头像上传失败。',
       '战队头像已更新。'

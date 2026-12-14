@@ -1,10 +1,14 @@
 import { SubmissionType, type BasicGameInfoModel, type ScoreboardModel } from '@Api'
+import { localDateKey } from '../../shared/dates'
+import { gameListStatus } from '../games/gameCatalog'
+import { acceptedFlags } from '../games/scoreboard/scoreboardData'
 import type { UserProfileOverview, UserProfileTrendPoint } from '../profile/api/userProfileApi'
 import { skillDimensionRegistry } from '../profile/skillDimensionRegistry'
 
 export interface MemberSpecialties {
   directions: string[]
   solvedCount?: number
+  radar: number[]
 }
 
 export function combineMemberOverviews(profiles: ReadonlyMap<string, UserProfileOverview>) {
@@ -23,14 +27,16 @@ export function combineMemberOverviews(profiles: ReadonlyMap<string, UserProfile
     const strongest = [...overview.dimensions]
       .filter((dimension) => dimension.solved > 0 && axes.has(dimension.id))
       .sort((a, b) => b.solved - a.solved)
+    const radar = new Map(overview.dimensions.map((d) => [d.id, Math.max(0, Math.min(100, d.radarValue))]))
     members[id] = {
       directions: strongest.slice(0, 2).map((dimension) => axes.get(dimension.id)!.label),
       solvedCount: overview.metrics.solved,
+      radar: dimensions.map((axis) => radar.get(axis.id) ?? 0),
     }
     for (const dimension of overview.dimensions) {
       const axis = axes.get(dimension.id)
       if (axis) {
-        axis.radarValue = Math.max(axis.radarValue, Math.min(100, dimension.radarValue))
+        axis.radarValue = Math.max(axis.radarValue, radar.get(dimension.id) ?? 0)
         axis.solved += dimension.solved
       }
     }
@@ -60,19 +66,36 @@ export function teamMatch(game: BasicGameInfoModel, board: ScoreboardModel, team
   if (!item) return null
   const challenges = new Map(
     Object.entries(board.challenges).flatMap(([category, list]) =>
-      list.map((challenge) => [challenge.id, { category, first: challenge.bloods?.[0]?.id }] as const)
+      list.map((challenge) => [challenge.id, { category, challenge }] as const)
     )
   )
-  const solved = new Set<number>()
-  const firsts = new Set<number>()
+  // 一题可有多个计分项。逐项记录贡献，集齐后才计入团队解题数。
+  const progress = new Map<number, Set<number>>()
   const categories = new Map<string, number>()
-  for (const solve of item.solvedChallenges) {
-    if (solve.type === SubmissionType.Unaccepted) continue
-    const meta = challenges.get(solve.id)
-    if (meta?.first !== undefined ? meta.first === teamId : solve.type === SubmissionType.FirstBlood)
-      firsts.add(solve.id)
-    if (solved.has(solve.id)) continue
-    solved.add(solve.id)
+  const records = []
+  let solved = 0
+  for (const entry of acceptedFlags(item).sort((a, b) => a.time - b.time)) {
+    const { id, flagId, time, userName, score, type } = entry
+    const meta = challenges.get(id)
+    const flags = progress.get(id) ?? new Set<number>()
+    if (flags.has(flagId)) continue
+    flags.add(flagId)
+    progress.set(id, flags)
+    const goal = Math.max(1, meta?.challenge.totalFlags || 1)
+    const leader = goal === 1 ? meta?.challenge.bloods?.[0]?.id : undefined
+    records.push({
+      id,
+      flagId,
+      time,
+      userName,
+      score,
+      title: meta?.challenge.title || '题目 #' + id,
+      category: meta?.category,
+      part: goal > 1 ? flags.size + '/' + goal : undefined,
+      first: leader != null ? leader === teamId : type === SubmissionType.FirstBlood,
+    })
+    if (flags.size !== goal) continue
+    solved++
     if (meta) categories.set(meta.category, (categories.get(meta.category) ?? 0) + 1)
   }
   return {
@@ -80,10 +103,63 @@ export function teamMatch(game: BasicGameInfoModel, board: ScoreboardModel, team
     rank: item.rank,
     score: item.score,
     division: board.divisions.find(({ id }) => id === item.divisionId)?.name,
-    solved: solved.size,
-    firsts: firsts.size,
+    ended: gameListStatus(game) === 'ended',
+    records,
+    solved,
+    firsts: records.filter((record) => record.first).length,
     categories: [...categories].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
   }
 }
 
 export type TeamMatch = NonNullable<ReturnType<typeof teamMatch>>
+
+export function firstBloodText(record: TeamMatch['records'][number]) {
+  return (record.userName || '本队') + ' 拿下「' + record.title + '」' + (record.part ? '分项' : '') + '一血'
+}
+
+// 同一场比赛按本地日期合并，跨日的一血保留实际取得日期。
+export function teamMoments(matches: TeamMatch[]) {
+  return matches
+    .flatMap(({ game, rank, ended, records, solved }) => {
+      const days = new Map<string, string[]>()
+      const result = ended
+        ? [rank > 0 && '总排名第 ' + rank + ' 名', '解出 ' + solved + ' 题'].filter(Boolean).join(' · ')
+        : '参赛'
+      days.set(localDateKey(new Date(ended ? game.end : game.start)), [result])
+      for (const record of records) {
+        if (!record.first || !(record.time > 0)) continue
+        const date = localDateKey(new Date(record.time))
+        const lines = days.get(date) ?? []
+        lines.push(firstBloodText(record))
+        days.set(date, lines)
+      }
+      return Array.from(days, ([date, lines]) => ({
+        gameId: game.id,
+        name: game.title || '赛事 #' + game.id,
+        date,
+        lines,
+      }))
+    })
+    .sort((a, b) => b.date.localeCompare(a.date))
+}
+
+// 月末取累计值，首尾只统计接口覆盖的日期。比赛是当天的快照，不再计入月增量。
+export function monthlyFootprints(trend: UserProfileTrendPoint[], matches: TeamMatch[]) {
+  const gamesByDate = new Map<string, TeamMatch['game'][]>()
+  for (const { game } of matches) {
+    const date = localDateKey(new Date(game.start))
+    const games = gamesByDate.get(date) ?? []
+    games.push(game)
+    gamesByDate.set(date, games)
+  }
+  const points: (UserProfileTrendPoint & { game?: TeamMatch['game'] })[] = []
+  let delta = 0
+  for (const [index, point] of trend.entries()) {
+    delta += point.delta
+    for (const game of gamesByDate.get(point.date) ?? []) points.push({ ...point, game })
+    if (point.date.slice(0, 7) === trend[index + 1]?.date.slice(0, 7)) continue
+    points.push({ ...point, delta })
+    delta = 0
+  }
+  return points
+}

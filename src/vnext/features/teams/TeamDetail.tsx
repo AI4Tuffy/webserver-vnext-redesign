@@ -29,21 +29,17 @@ export function TeamDetail({
 
   return (
     <>
-      <TeamDetailHeader
-        controller={c}
-        team={team}
-        matchCount={analytics.matchCount}
-        solvedCount={analytics.solvedCount}
-      />
+      <TeamDetailHeader controller={c} team={team} />
       {['overview', 'members'].includes(c.activeTab) && feedback}
-      <TeamDossierAnalytics analytics={analytics} />
       <TeamMembersPanel
+        key={team.id + '-roster'}
         team={team}
         isCaptain={c.isCaptain}
         insights={analytics.members}
         onConfirm={c.setConfirmation}
         sectionRef={roster}
       />
+      <TeamDossierAnalytics key={team.id} analytics={analytics} members={team.members} />
       {c.isCaptain && (
         <>
           {c.activeTab === 'invite' && <TeamInviteDialog key={team.id} controller={c} onClose={close} />}

@@ -1,147 +1,202 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { DataTable, SectionHeader, SurfaceCard } from '../../shared'
+import type { TeamInfoModel } from '@Api'
+import { ActionButton, PopoverSelect, SectionHeader } from '../../shared'
 import { GrowthPlot } from '../../shared/GrowthPlot'
 import { SkillRadar } from '../../shared/SkillRadar'
+import { localDateKey } from '../../shared/dates'
 import styles from './TeamDossierAnalytics.module.css'
-import type { TeamMatch } from './teamStatistics'
+import { TeamTicket } from './TeamTicket'
+import { monthlyFootprints, teamMoments, type TeamMatch } from './teamStatistics'
 import type { useTeamDossierAnalytics } from './useTeamDossierAnalytics'
 
 type Analytics = ReturnType<typeof useTeamDossierAnalytics>
-type Axes = NonNullable<NonNullable<Analytics['roster']>['data']>['dimensions']
-const date = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' })
+type Roster = NonNullable<NonNullable<Analytics['roster']>['data']>
+type Members = TeamInfoModel['members']
 
-function TeamRadar({ axes }: { axes: Axes }) {
+function TeamRadar({ roster, members }: { roster: Roster; members: Members }) {
+  const axes = roster.dimensions
   const [selected, setSelected] = useState<string>()
+  const [memberId, setMemberId] = useState('')
   const strongest = axes.reduce((left, right) => (left.radarValue >= right.radarValue ? left : right))
   const current = axes.find((axis) => axis.id === selected) ?? strongest
-  return (
-    <figure className={styles.radarFigure}>
-      <SkillRadar
-        activeId={current.id}
-        axes={axes}
-        label="团队能力雷达，可使用左右方向键查看方向统计"
-        onInspect={setSelected}
-      />
-      <figcaption aria-live="polite" className={styles.radarCaption}>
-        <strong className={styles.direction}>{current.label}</strong>
-        <span>
-          {current.description} · 成员合计解出 {current.solved} 题
-        </span>
-      </figcaption>
-    </figure>
+  const comparison = roster.members[memberId]?.radar
+  const options = (members ?? []).flatMap(({ id, userName }) =>
+    id && userName && roster.members[id] ? [{ value: id, label: userName }] : []
   )
-}
-
-function MatchHistory({ matches }: { matches: TeamMatch[] }) {
-  const directions = (row: TeamMatch) => row.categories.map(([name, count]) => name + ' ' + count).join(' · ')
+  const specialists = options.filter(({ value }) => roster.members[value].directions.includes(current.label))
   return (
-    <DataTable
-      caption="本队公开参赛记录"
-      density="comfortable"
-      rows={matches}
-      rowKey={(match) => match.game.id}
-      columns={[
-        {
-          id: 'event',
-          header: '赛事 / 赛区',
-          render: (row) => (
-            <div className={styles.identity}>
-              <Link className={styles.gameLink} to={`/games/${row.game.id}/scoreboard`}>
-                {row.game.title || '赛事 #' + row.game.id}
-              </Link>
-              <span className={styles.note}>
-                {date.format(row.game.start)}
-                {row.division && ' · ' + row.division}
-              </span>
-              <span className={styles.mobileStats}>
-                解出 {row.solved} · 一血 {row.firsts}
-                {row.categories.length > 0 && ' · ' + directions(row)}
-              </span>
-            </div>
-          ),
-        },
-        {
-          id: 'rank',
-          header: '总排名',
-          align: 'right',
-          render: (row) => (
-            <span className={styles.rank} data-podium={(row.rank > 0 && row.rank <= 3) || undefined}>
-              {row.rank > 0 ? '#' + row.rank : '—'}
+    <div className={styles.chart}>
+      <div className={styles.chartHeading}>
+        <h3 className={styles.chartTitle}>能力图谱</h3>
+        {options.length > 0 && (
+          <PopoverSelect
+            label="对比成员"
+            triggerLabel={comparison ? undefined : '对比成员'}
+            options={[{ value: '', label: '仅看全队' }, ...options]}
+            value={memberId}
+            onChange={setMemberId}
+          />
+        )}
+      </div>
+      <figure className={styles.radarFigure}>
+        <SkillRadar
+          activeId={current.id}
+          axes={axes}
+          comparison={comparison}
+          label="团队能力雷达，可使用左右方向键查看方向统计"
+          onInspect={setSelected}
+        />
+        <figcaption aria-live="polite" className={styles.radarCaption}>
+          <span>
+            {current.description} · 成员合计解出 {current.solved} 题
+          </span>
+          {comparison ? (
+            <span className={styles.comparison}>
+              个人 {comparison[axes.indexOf(current)]} · 全队最高 {current.radarValue}
             </span>
-          ),
-        },
-        { id: 'score', header: '得分', align: 'right', render: (row) => row.score.toLocaleString('zh-CN') },
-        {
-          id: 'solves',
-          header: '解出 / 一血',
-          visibility: 'desktop',
-          align: 'right',
-          render: (row) => row.solved + ' / ' + row.firsts,
-        },
-        { id: 'categories', header: '方向分布', visibility: 'desktop', render: (row) => directions(row) || '—' },
-      ]}
-    />
+          ) : (
+            <span>
+              {specialists.length
+                ? '主攻成员　' + specialists.map((m) => m.label).join('、')
+                : '各方向取成员最高能力值'}
+            </span>
+          )}
+        </figcaption>
+      </figure>
+    </div>
   )
 }
 
-export function TeamDossierAnalytics({ analytics }: { analytics: Analytics }) {
+function Chronicle({ matches, onShow }: { matches: TeamMatch[]; onShow: (id: number) => void }) {
+  const [all, setAll] = useState(false)
+  const events = useMemo(() => teamMoments(matches), [matches])
+  return (
+    <section>
+      <SectionHeader
+        title="战队大事记"
+        actions={
+          events.length > 5 && (
+            <ActionButton size="sm" tone="ghost" onClick={() => setAll(!all)}>
+              {all ? '收起' : '查看全部'}
+            </ActionButton>
+          )
+        }
+      />
+      <ol className={styles.timeline}>
+        {events.slice(0, all ? undefined : 5).map(({ date, name, lines, gameId }) => (
+          <li key={date + gameId} className={styles.moment}>
+            <time className={styles.date} dateTime={date}>
+              {date.replaceAll('-', '.')}
+            </time>
+            <div className={styles.story}>
+              <button type="button" className={styles.storyLink} onClick={() => onShow(gameId)}>
+                {name}
+              </button>
+              <div className={styles.lines}>
+                {lines.map((line, i) => (
+                  <span key={i}>{line}</span>
+                ))}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+export function TeamDossierAnalytics({ analytics, members }: { analytics: Analytics; members?: Members }) {
   const roster = analytics.roster?.data
   const history = analytics.history?.data
-  const canChart = Boolean(roster?.available)
-  const noMembers =
-    analytics.roster?.failed || roster?.unavailable
-      ? '成员的公开画像暂不可用。'
-      : roster
-        ? '当前没有可展示的成员画像。'
-        : '正在读取成员画像…'
+  const [gameId, setGameId] = useState<number>()
+  const album = useRef<HTMLElement>(null)
+  const current =
+    history?.matches.find((m) => m.game.id === gameId) ?? history?.matches.find((m) => m.ended) ?? history?.matches[0]
+  const showTicket = (id: number) => {
+    setGameId(id)
+    album.current?.focus({ preventScroll: true })
+    album.current?.scrollIntoView?.({ block: 'start' })
+  }
+  const monthly = monthlyFootprints(roster?.trend ?? [], history?.matches ?? []).map(({ game, ...point }) => ({
+    ...point,
+    event: game && { label: game.title || '赛事 #' + game.id, onSelect: () => showTicket(game.id) },
+  }))
+  const issue = (message: string) => (
+    <div className={styles.issue} role="status">
+      {message}
+      <ActionButton size="sm" tone="ghost" onClick={analytics.retry}>
+        重新读取
+      </ActionButton>
+    </div>
+  )
+
   return (
     <>
-      <div className={styles.charts}>
-        <SurfaceCard className={styles.card}>
-          <SectionHeader title="团队能力雷达" description="近一年 · 各方向取成员最高能力值" />
-          {canChart && roster ? <TeamRadar axes={roster.dimensions} /> : <p className={styles.empty}>{noMembers}</p>}
-        </SurfaceCard>
-        <SurfaceCard className={styles.card}>
-          <SectionHeader title="团队解题成长趋势" description="近一年 · 按日累计成员解题增量" />
-          {canChart && roster?.trend.length ? (
-            <GrowthPlot metric="成员累计解题" timeline trend={roster.trend} />
-          ) : (
-            <p className={styles.empty}>{canChart ? '本年度暂无解题趋势。' : noMembers}</p>
-          )}
-        </SurfaceCard>
-      </div>
-      {roster?.unavailable || analytics.roster?.failed ? (
-        <div className={styles.issue} role="status">
-          {roster ? `已读取 ${roster.available} 位成员，另有 ${roster.unavailable} 份公开画像暂不可用。` : noMembers}
-          <button className={styles.retry} onClick={analytics.retry} type="button">
-            重新读取
-          </button>
-        </div>
-      ) : null}
-      <SurfaceCard className={styles.matches}>
+      <section className={styles.album} ref={album} tabIndex={-1} aria-label="荣誉收藏">
         <SectionHeader
-          title="参赛征战记录"
-          description={history && history.matches.length > 0 ? '已开赛的公开积分榜 · 按开赛时间倒序' : undefined}
+          title="荣誉收藏"
+          actions={
+            history &&
+            history.matches.length > 1 && (
+              <PopoverSelect
+                label="切换赛事"
+                triggerLabel={`全部赛事 · ${history.matches.length}`}
+                value={String(current?.game.id)}
+                onChange={(id) => setGameId(Number(id))}
+                options={history.matches.map(({ game }) => ({
+                  value: String(game.id),
+                  label: localDateKey(new Date(game.start)) + '　' + (game.title || '赛事 #' + game.id),
+                }))}
+              />
+            )
+          }
         />
-        {history?.matches.length ? (
-          <MatchHistory matches={history.matches} />
+        {current ? (
+          <TeamTicket key={current.game.id} match={current} />
         ) : history ? (
           <Link className={styles.firstGame} to="/games">
             {history.unavailable ? '前往赛事中心 →' : '前往赛事中心报名首战 →'}
           </Link>
-        ) : !history && !analytics.history?.failed ? (
-          <p className={styles.note}>正在读取赛事积分榜…</p>
-        ) : null}
-        {history?.unavailable || analytics.history?.failed ? (
-          <div className={styles.issue} role="status">
-            {history ? `有 ${history.unavailable} 场赛事的积分榜暂不可读取。` : '赛事目录暂不可读取。'}
-            <button className={styles.retry} onClick={analytics.retry} type="button">
-              重新读取
-            </button>
+        ) : (
+          !analytics.history?.failed && <p className={styles.note}>正在读取赛事积分榜…</p>
+        )}
+        {history?.unavailable || analytics.history?.failed
+          ? issue(history ? `有 ${history.unavailable} 场赛事的积分榜暂不可读取。` : '赛事目录暂不可读取。')
+          : null}
+      </section>
+      <section>
+        <SectionHeader
+          title="共同成长"
+          actions={roster?.available ? <span className={styles.note}>现役成员 · 近一年</span> : undefined}
+        />
+        {roster?.available ? (
+          <div className={styles.charts}>
+            <TeamRadar roster={roster} members={members} />
+            <div className={styles.chart}>
+              <h3 className={styles.chartTitle}>解题月记</h3>
+              {roster.trend.length ? (
+                <GrowthPlot metric="成员累计解题" monthly trend={monthly} />
+              ) : (
+                <p className={styles.note}>近一年暂无解题记录。</p>
+              )}
+            </div>
           </div>
-        ) : null}
-      </SurfaceCard>
+        ) : (
+          !analytics.roster?.failed &&
+          !roster?.unavailable && (
+            <p className={styles.note}>{roster ? '当前没有可展示的成员画像。' : '正在读取成员画像…'}</p>
+          )
+        )}
+        {roster?.unavailable || analytics.roster?.failed
+          ? issue(
+              roster
+                ? `已读取 ${roster.available} 位成员，另有 ${roster.unavailable} 份公开画像暂不可用。`
+                : '成员的公开画像暂不可用。'
+            )
+          : null}
+      </section>
+      {history && current && <Chronicle matches={history.matches} onShow={showTicket} />}
     </>
   )
 }

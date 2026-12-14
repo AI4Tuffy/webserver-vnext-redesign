@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { TeamInfoModel } from '@Api'
 import { ActionButton, EditorSection, TextAreaField, TextField } from '../../shared'
 import { PopoverSelect } from '../../shared/PopoverSelect'
+import { TeamAvatar } from './TeamAvatar'
 import type { TeamConfirmation } from './TeamConfirmationDialog'
 import styles from './TeamPanels.module.css'
 
@@ -34,13 +35,21 @@ export function TeamSettingsPanel({
   onConfirm,
 }: TeamSettingsPanelProps) {
   const input = useRef<HTMLInputElement>(null)
+  const [preview, setPreview] = useState<string>()
   const [successorId, setSuccessorId] = useState('')
   const successors = (team.members ?? []).flatMap(({ id, userName, captain }) =>
     id && !captain ? [{ value: id, label: userName || '未命名用户' }] : []
   )
   const successor = successors.find(({ value }) => value === successorId) ?? successors[0]
   useEffect(() => {
-    if (!avatarFile && input.current) input.current.value = ''
+    if (!avatarFile) {
+      if (input.current) input.current.value = ''
+      setPreview(undefined)
+      return
+    }
+    const url = URL.createObjectURL(avatarFile)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
   }, [avatarFile])
   return (
     <div className={styles.settings}>
@@ -67,27 +76,30 @@ export function TeamSettingsPanel({
         </EditorSection>
       </form>
       <EditorSection className={styles.group} title="战队头像">
-        <div className={styles.actions}>
-          <label className={styles.fileButton}>
-            选择图片
-            <input
-              accept="image/*"
-              className={styles.fileInput}
-              disabled={submitting}
-              onChange={(event) => onAvatarFile(event.currentTarget.files?.[0] ?? null)}
-              ref={input}
-              type="file"
-            />
-          </label>
-          {avatarFile && <span className={styles.note}>{avatarFile.name}</span>}
-          <ActionButton
-            disabled={!avatarFile || submitting}
-            icon={<Upload size={15} />}
-            onClick={onUploadAvatar}
-            shape="pill"
-          >
-            上传
-          </ActionButton>
+        <div className={styles.avatarRow}>
+          <TeamAvatar large team={{ id: team.id, avatar: preview ?? team.avatar }} />
+          <div className={styles.actions}>
+            <label className={styles.fileButton}>
+              选择图片
+              <input
+                accept="image/*"
+                className={styles.fileInput}
+                disabled={submitting}
+                onChange={(event) => onAvatarFile(event.currentTarget.files?.[0] ?? null)}
+                ref={input}
+                type="file"
+              />
+            </label>
+            <ActionButton
+              disabled={!avatarFile || submitting}
+              icon={<Upload size={15} />}
+              onClick={onUploadAvatar}
+              shape="pill"
+            >
+              上传
+            </ActionButton>
+            {avatarFile && <span className={styles.note}>{avatarFile.name}</span>}
+          </div>
         </div>
       </EditorSection>
       {successor && (

@@ -194,6 +194,8 @@
   --yn-art-plate-blue: #6b9ac4;
   --yn-art-plate-mint: #bfd3ce;
   --yn-art-plate-slate: #354344;
+  --yn-ticket-bars: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px,
+    transparent 5px 6px, currentColor 6px 9px, transparent 9px 12px, currentColor 12px 13px, transparent 13px 15px);
   --yn-art-plate-prussian: #213e51;
   --yn-art-plate-clay: #bf765a;
   --yn-art-plate-apricot: #efd6b3;

@@ -19,6 +19,7 @@ import { PracticeIndex } from './PracticeIndex'
 import { PracticeSearch } from './PracticeSearch'
 import { PracticeAdvanced } from './PracticeAdvanced'
 import { isUnauthorized } from './api/practiceApi'
+import { usePracticeSheet } from './usePracticeSheet'
 import { PracticeEntry } from './PracticeEntry'
 import { practiceSources, usePracticeCatalog } from './usePracticeCatalog'
 
@@ -44,6 +45,7 @@ export function PracticeBrowsePage() {
   useVNextPageTitle(title)
   const catalog = usePracticeCatalog()
   const guest = isUnauthorized(catalog.error)
+  usePracticeSheet(Boolean(catalog.data || catalog.error))
   const exercises = catalog.data?.items
   const page = catalog.data?.page ?? catalog.pagination.page
   const pageCount = Math.ceil((catalog.data?.total ?? 0) / catalog.pagination.pageSize)

@@ -27,7 +27,7 @@ async function preview(t, account = demoAccount) {
   })
   assert.equal(login.status, 200)
   const cookie = login.headers.getSetCookie()[0].split(';')[0]
-  const member = (path) => fetch(origin + path, { headers: { cookie } })
+  const member = (path, method = 'GET') => fetch(origin + path, { method, headers: { cookie } })
   const get = async (path) => {
     const response = await member(path)
     assert.equal(response.status, 200, path)
@@ -78,6 +78,37 @@ test('登录后可从纸带练习详情下载与题目绑定的采样原表', as
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), expected)
 })
 
+test('时钟校对在当前会话内排队和开放观测页，支持延期和关闭，仍不判题', async (t) => {
+  const { get, guest, member } = await preview(t)
+  let now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const route = '/api/exercise/14'
+  const action = route + '/container'
+  const journal = route + '/journal'
+  const { context } = await get(route)
+  assert.equal(context.instanceEntry, null)
+  assert.equal((await member(journal)).status, 404)
+  assert.equal((await member(action, 'POST')).status, 202)
+  assert.equal((await get(route)).queue.peopleAhead, 1)
+  assert.equal((await member(journal)).status, 409)
+  now += 2600
+  assert.equal((await get(route)).context.instanceEntryStatus, 'Pending')
+  now += 2500
+  const ready = (await get(route)).context
+  assert.equal(ready.url, context.url)
+  assert.equal(new URL(ready.instanceEntry).pathname, journal)
+  assert.equal((await guest(journal)).status, 401)
+  assert.match(await (await member(journal)).text(), /B 站值班记录/)
+  assert.equal((await member(action + '/extend', 'POST')).status, 204)
+  assert.equal((await get(route)).context.closeTime, ready.closeTime + 900000)
+  assert.equal((await member(action, 'DELETE')).status, 204)
+  assert.equal((await member(journal)).status, 404)
+  assert.equal((await member(route + '/flag', 'POST')).status, 503)
+  assert.equal((await member(action, 'POST')).status, 202)
+  now += 31 * 60000
+  assert.equal((await get(route)).context.instanceEntry, null)
+})
+
 test('练习按真实分类与多值难度参数筛选，分页只统计筛后题目', async (t) => {
   const { get, guest } = await preview(t)
   const path = '/api/exercise/page'
@@ -106,15 +137,16 @@ test('练习按真实分类与多值难度参数筛选，分页只统计筛后�
 test('题库目录、个人统计与详情使用一致的练习种子', async (t) => {
   const { get } = await preview(t)
   const page = await get('/api/exercise/page')
-  assert.equal(page.enabledCount, 12)
-  assert.equal(new Set(page.items.map((row) => row.id)).size, 12)
+  assert.equal(page.enabledCount, 16)
+  assert.equal(page.containerCount, 1)
+  assert.equal(new Set(page.items.map((row) => row.id)).size, page.enabledCount)
   assert.deepEqual(page.items, await get('/api/exercise'))
   const completed = await get('/api/exercise/page?Solved=true')
   assert.equal(completed.total, 2)
   assert.deepEqual(completed.items, page.items.filter((row) => row.solved))
   const remaining = await get('/api/exercise/page?Solved=false')
   assert.deepEqual(remaining.items, page.items.filter((row) => !row.solved))
-  assert.equal(page.items.filter((row) => row.submissionCount === 0).length, 1)
+  assert.equal(page.items.filter((row) => row.submissionCount === 0).length, 5)
   assert(page.items.some((row) => row.difficulty === 'Baby' && row.acceptedCount / row.submissionCount > 0.8))
   assert(page.items.some((row) => row.difficulty === 'Insane' && row.acceptedCount / row.submissionCount < 0.2))
   for (const row of page.items) {

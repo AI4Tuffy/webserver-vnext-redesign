@@ -69,22 +69,21 @@ beforeEach(() => {
   api.useTeamJoinRequests.mockReturnValue({ data: [], mutate: vi.fn() })
   api.useTeamSearch.mockReturnValue({})
   api.dossier.mockImplementation((team) =>
-    team.id === 11
-      ? { members: { fern: { directions: ['Web', 'Crypto'], solvedCount: 6 } }, matchCount: 2, solvedCount: 9 }
-      : { members: {}, matchCount: 0, solvedCount: 0 }
+    team.id === 11 ? { members: { fern: { directions: ['Web', 'Crypto'], solvedCount: 6 } } } : { members: {} }
   )
 })
 afterEach(() => vi.restoreAllMocks())
 
 describe('战队档案', () => {
-  it('直达档案，切队更新署名、战绩与权限，浏览器后退还原原队', () => {
+  it('直达档案，切队更新署名与权限，浏览器后退还原原队', () => {
     open()
     expect(screen.getByRole('heading', { level: 1, name: '墨线' })).toBeVisible()
     expect(screen.queryByRole('navigation', { name: '选择战队' })).toBeNull()
     expect(screen.queryByRole('textbox', { name: '邀请码' })).toBeNull()
     expect(api.useTeamInviteCode).toHaveBeenLastCalledWith(11, false)
     const teamHeader = screen.getByRole('heading', { level: 1, name: '墨线' }).closest('header')
-    expect(teamHeader).toContainElement(screen.getByText('2 名正式成员 · 累计参赛 2 场 · 团队解出 9 题'))
+    expect(teamHeader).not.toHaveTextContent(/正式成员|累计参赛|团队解出/)
+    expect(teamHeader).toHaveTextContent('已锁定')
     expect(teamHeader).toContainElement(screen.getByText(teams[0].bio!))
     const trigger = screen.getByRole('combobox', { name: '切换战队' })
     fireEvent.click(trigger)
@@ -93,11 +92,31 @@ describe('战队档案', () => {
     expect(trigger).toHaveFocus()
     expect(screen.getByLabelText('当前地址')).toHaveTextContent('/teams?team=22')
     expect(screen.getByRole('heading', { level: 1, name: '星图' })).toBeVisible()
-    expect(screen.queryByRole('button', { name: '战队设置' })).toBeNull()
-    expect(screen.getByText(/累计参赛 0 场/)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '更多战队操作' }))
+    expect(screen.queryByRole('menuitem', { name: '战队设置' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: '退出战队' })).toBeVisible()
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    expect(screen.queryByText('已锁定')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '历史后退' }))
     expect(screen.getByRole('heading', { level: 1, name: '墨线' })).toBeVisible()
-    expect(screen.getByRole('button', { name: '战队设置' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '更多战队操作' }))
+    expect(screen.getByRole('menuitem', { name: '战队设置' })).toBeVisible()
+    expect(screen.queryByRole('menuitem', { name: '退出战队' })).toBeNull()
+  })
+
+  it('队旗仅展示头像，加载失败时回退到队徽，在战队设置里预览头像', () => {
+    api.useTeamDetails.mockReturnValue({ data: { ...teams[0], avatar: '/logo.png' } })
+    const { container } = open()
+    const image = container.querySelector<HTMLImageElement>('[data-large] img')!
+    expect(image).toHaveAttribute('src', '/logo.png')
+    expect(image.closest('button, a')).toBeNull()
+    fireEvent.error(image)
+    expect(container.querySelector('[data-large] svg')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '更多战队操作' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '战队设置' }))
+    const settings = within(screen.getByRole('dialog', { name: '战队设置' }))
+    expect(settings.getByAltText('')).toHaveAttribute('src', '/logo.png')
+    expect(settings.getByLabelText('选择图片')).toBeVisible()
   })
 
   it('隐去单队切换器，在成员名片展现专长，移交与移出分别要求确认', () => {
@@ -107,7 +126,7 @@ describe('战队档案', () => {
     expect(container.querySelector('[data-crafted-spot="paper-plane"]')).toBeNull()
     const fern = within(screen.getByRole('article', { name: '青蕨' }))
     expect(fern.getByRole('link', { name: '青蕨' })).toHaveAttribute('href', '/users/fern')
-    expect(fern.getByText('主攻：Web · Crypto')).toBeVisible()
+    expect(fern.getByText('Web · Crypto')).toBeVisible()
     expect(fern.getByText('近一年解出 6 题')).toBeVisible()
     expect(within(screen.getByRole('article', { name: '林' })).getByText('队长')).toBeVisible()
     for (const [action, confirmation] of [
@@ -202,12 +221,12 @@ describe('战队档案', () => {
 
   it('邀请码和公开搜索各自打开相应表单', () => {
     open()
-    fireEvent.click(screen.getByRole('button', { name: '创建 / 加入新队' }))
+    fireEvent.click(screen.getByRole('button', { name: '更多战队操作' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '邀请码加入' }))
     const dialog = screen.getByRole('dialog', { name: '加入战队' })
     expect(within(dialog).getByRole('textbox', { name: /邀请码/ })).toBeVisible()
     fireEvent.click(within(dialog).getByRole('button', { name: '取消' }))
-    fireEvent.click(screen.getByRole('button', { name: '创建 / 加入新队' }))
+    fireEvent.click(screen.getByRole('button', { name: '更多战队操作' }))
     fireEvent.click(screen.getByRole('menuitem', { name: '搜索公开战队' }))
     expect(within(dialog).getByRole('searchbox', { name: '战队名称或 ID' })).toBeVisible()
   })

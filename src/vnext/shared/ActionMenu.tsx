@@ -15,6 +15,7 @@ export interface ActionMenuItem {
 export function ActionMenu({
   label,
   triggerContent,
+  quiet,
   items,
   disabled,
   open: controlledOpen,
@@ -22,6 +23,7 @@ export function ActionMenu({
 }: {
   label: string
   triggerContent?: ReactNode
+  quiet?: boolean
   items: readonly ActionMenuItem[]
   disabled?: boolean
   open?: boolean
@@ -69,6 +71,7 @@ export function ActionMenu({
         aria-haspopup="menu"
         aria-label={label}
         className={styles.trigger}
+        data-quiet={quiet || undefined}
         data-labeled={triggerContent ? true : undefined}
         disabled={disabled}
         onClick={() => change(!open)}

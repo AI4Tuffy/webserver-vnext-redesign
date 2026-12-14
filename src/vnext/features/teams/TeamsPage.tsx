@@ -1,10 +1,10 @@
 import { ActionButton, DataState, InlineFeedback, PageShell, SurfaceCard } from '../../shared'
+import accessibility from '../../shared/Accessibility.module.css'
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import { TeamConfirmationDialog } from './TeamConfirmationDialog'
 import { TeamDetail } from './TeamDetail'
 import { TeamDialogs } from './TeamDialogs'
 import { TeamEntry } from './TeamEntry'
-import accessibility from '../../shared/Accessibility.module.css'
 import styles from './TeamsPage.module.css'
 import { useTeamWorkspaceController } from './useTeamWorkspaceController'
 
@@ -17,7 +17,7 @@ export function TeamsPage() {
   const showDossier = account.isAuthenticated && selectedTeam
 
   return (
-    <PageShell>
+    <PageShell gap={showDossier ? 'lg' : 'md'}>
       {showDossier ? (
         <TeamDetail controller={c} team={selectedTeam} />
       ) : (

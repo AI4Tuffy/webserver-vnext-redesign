@@ -55,14 +55,7 @@ export function FlagSubmission({
     <section aria-label={compact ? '作答' : undefined}
       aria-labelledby={presentation === 'default' ? titleId : undefined}
       className={styles.flagSection} data-presentation={presentation}>
-      {compact ? (
-        remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>
-      ) : (
-        <SectionHeader
-          title={<span id={titleId}>提交 Flag</span>}
-          actions={remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>}
-        />
-      )}
+      {remaining !== null && <small className={styles.attempts}>剩余 {remaining} 次</small>}
 
       {hasMultipleFlags ? (
         <div aria-label="Flag 步骤" className={styles.steps} role="group">
@@ -97,6 +90,11 @@ export function FlagSubmission({
       {disabledReason ? <InlineFeedback>{disabledReason}</InlineFeedback> : null}
 
       <form className={styles.form} onSubmit={submitForm}>
+        {!compact && (
+          <div className={styles.formTitle}>
+            <SectionHeader title={<span id={titleId}>提交 Flag</span>} />
+          </div>
+        )}
         <label className={styles.field}>
           <span aria-hidden="true" className={styles.prompt}>
             $

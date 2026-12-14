@@ -22,8 +22,9 @@ export function PlatformShell() {
   // 画册、课程、讲义共用阅读区域，编辑和测验保留独立路由帧。
   const courseReader = trainingPageFor(location.pathname)?.page
   const catalogSearch = useRef('')
+  const practice = /^\/practice(?:\/browse|\/challenge\/[^/]+)?\/?$/.test(location.pathname)
   const routeFrameKey =
-    courseReader ? '/training' : location.pathname.match(/^\/games\/\d+(?=\/)|^\/settings(?=\/|$)/)?.[0] ?? location.pathname
+    courseReader ? '/training' : practice ? '/practice' : location.pathname.match(/^\/games\/\d+(?=\/)|^\/settings(?=\/|$)/)?.[0] ?? location.pathname
   const platformName = getPlatformName(config.title)
   const homeActive = isHomeSection(location.pathname, user?.userId)
   const parentRoute = parentRouteFor(location.pathname, user?.userId)
@@ -96,7 +97,7 @@ export function PlatformShell() {
 
       <main className={styles.main} id="yn-main" tabIndex={-1}>
         <div className={styles.routeFrame} key={routeFrameKey}>
-          {parentRoute && backTo ? (
+          {parentRoute && backTo && !practice ? (
             <nav aria-label="返回上级页面" className={styles.backBar}>
               <ActionLink icon={<ArrowLeft aria-hidden="true" size={16} />} shape="pill" size="sm" to={backTo}>
                 {parentRoute.label}

@@ -98,40 +98,63 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-.queueSignal {
+.section[data-presentation='practice'] {
+  --yn-section-copy-basis: auto;
+  --yn-section-title-size: var(--yn-font-md);
+  flex: 1 1 660px;
+  margin: 0;
+  padding: var(--yn-space-4);
+  border: 0;
+  border-radius: var(--yn-radius-md);
+  background: var(--yn-color-canvas-raised);
+  gap: var(--yn-space-3);
+}
+@media (min-width: 801px) {
+  .section[data-presentation='practice'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: var(--yn-space-3) var(--yn-space-4);
+    min-height: 70px;
+  }
+  .section[data-presentation='practice'] .stagePanel {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .section[data-presentation='practice'] .actions { margin-inline-start: auto; }
+}
+@media (max-width: 800px) {
+  .section[data-presentation='practice'] .stagePanel {
+    position: relative;
+    min-height: 44px;
+    gap: var(--yn-space-2);
+  }
+  .section[data-presentation='practice'] .actions {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+  }
+}
+
+.practiceTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yn-space-2);
+  font-family: var(--yn-font-sans);
+  color: var(--yn-color-text-secondary);
+}
+.section[data-standby] {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 3px;
+  margin-inline-start: auto;
+  padding: 0;
+  background: transparent;
 }
-
-.queueBar {
-  width: 3px;
-  height: 16px;
-  border-radius: var(--yn-radius-pill);
-  background: var(--yn-color-text-secondary);
+@media (max-width: 800px) {
+  .section[data-standby] { min-height: 44px; }
+  .section[data-standby] .stagePanel { flex: none; }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .queueBar {
-    animation: queue-pulse 900ms var(--yn-ease-standard) infinite alternate;
-  }
-
-  .queueBar:nth-child(2) {
-    animation-delay: 150ms;
-  }
-
-  .queueBar:nth-child(3) {
-    animation-delay: 300ms;
-  }
-}
-
-@keyframes queue-pulse {
-  from {
-    opacity: 0.5;
-    transform: scaleY(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: scaleY(1);
-  }
+@media (max-width: 640px) {
+  .section[data-standby] .practiceTitle { display: none; }
 }

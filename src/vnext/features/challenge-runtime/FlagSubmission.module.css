@@ -3,9 +3,6 @@
   display: grid;
   min-width: 0;
   gap: var(--yn-space-4);
-  margin-block-start: var(--yn-space-6);
-  padding-block-start: var(--yn-space-5);
-  border-block-start: 1px solid var(--yn-color-border);
 }
 
 .workbenchSubmit:disabled { opacity: 0.78; }
@@ -137,5 +134,26 @@
 @media (prefers-reduced-motion: reduce) {
   .step {
     transition: none;
+  }
+}
+
+.flagSection[data-presentation='default'] {
+  --yn-section-copy-basis: auto;
+  --yn-section-title-size: 21px;
+  gap: var(--yn-space-3);
+}
+.flagSection[data-presentation='default'] .form { gap: var(--yn-space-3); }
+.formTitle {
+  align-self: center;
+  margin-inline-end: var(--yn-space-2);
+  white-space: nowrap;
+}
+@container (max-width: 540px) {
+  .formTitle {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
 }

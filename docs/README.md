@@ -23,5 +23,7 @@
 - [赛事票据与检票](records/2026-12-14-game-admission.md)
 - [培训封面、书签与讲义翻页](records/2026-12-14-training-motion.md)
 - [赛事与培训转场维护](records/2026-12-14-motion-maintenance.md)
+- [战队纪念册与解题月记](records/2026-12-14-team-album.md)
+- [练习题纸、靶机等待与解题回执](records/2026-12-14-practice-sheet.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

@@ -195,3 +195,11 @@ export function PodiumCrest({ rank, size = 88, className }: CrestProps) {
     </svg>
   )
 }
+
+export function PwnedStamp({ animate = true, size = 96 }: { animate?: boolean; size?: number }) {
+  return (
+    <span aria-hidden="true" className={styles.receiptStamp} data-animate={animate || undefined}>
+      <FieldMark kind="decoded" size={size} />
+    </span>
+  )
+}

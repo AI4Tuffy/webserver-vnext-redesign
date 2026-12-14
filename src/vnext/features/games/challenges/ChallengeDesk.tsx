@@ -2,7 +2,7 @@ import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ChallengeDetailModel, ChallengeInfo } from '@Api'
 import { MarkdownContent } from '../../../shared'
-import { FieldMark } from '../../../shared/art/FieldMarks'
+import { FieldMark, PwnedStamp } from '../../../shared/art/FieldMarks'
 import { safeResourceHref } from '../../../shared/urls'
 import styles from './ChallengeDesk.module.css'
 
@@ -59,9 +59,7 @@ export function ChallengeReceipt({ points, message, partial = false }: {
       {partial ? (
         <FieldMark kind="solved" size={24} />
       ) : (
-        <span aria-hidden="true" className={styles.receiptStamp}>
-          <FieldMark kind="decoded" />
-        </span>
+        <PwnedStamp />
       )}
       {message ?? '本队已攻克此题'}
       {points != null && ` · ${points >= 0 ? '+' : ''}${points} 分已计入总分`}

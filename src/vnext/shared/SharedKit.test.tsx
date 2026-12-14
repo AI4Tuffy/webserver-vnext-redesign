@@ -39,6 +39,28 @@ describe('unified shared UI kit', () => {
     expect(input).toHaveFocus()
   })
 
+  it('选词时保留本地拼音，仅将确认的完整文本交给搜索，并接受外部重置', () => {
+    const search = vi.fn()
+    const { rerender } = render(<SearchInput label="搜索题目" value="时钟" onValueChange={search} />)
+    const input = screen.getByRole('searchbox')
+    fireEvent.compositionStart(input)
+    for (const value of ['时钟j', '时钟jiao', '时钟校对']) {
+      fireEvent.input(input, { target: { value }, isComposing: true })
+      expect(input).toHaveValue(value)
+    }
+    expect(search).not.toHaveBeenCalled()
+    fireEvent.compositionEnd(input, { data: '校对' })
+    expect(search).toHaveBeenCalledExactlyOnceWith('时钟校对')
+    rerender(<SearchInput label="搜索题目" value="时钟校对" onValueChange={search} />)
+    fireEvent.compositionStart(input)
+    fireEvent.input(input, { target: { value: '时钟校对a' } })
+    fireEvent.input(input, { target: { value: '时钟校对' } })
+    fireEvent.compositionEnd(input, { data: '' })
+    expect(search).toHaveBeenCalledTimes(1)
+    rerender(<SearchInput label="搜索题目" value="" onValueChange={search} />)
+    expect(input).toHaveValue('')
+  })
+
   it('keeps required labels readable and native select keyboard semantics', async () => {
     const user = userEvent.setup()
     const change = vi.fn()
