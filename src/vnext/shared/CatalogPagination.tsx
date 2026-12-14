@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { ActionButton } from './Interaction'
+import { PopoverSelect } from './PopoverSelect'
 import { IconButton } from './Toolbar'
+import { catalogPageSizes } from './useCatalogPagination'
 import styles from './CatalogPagination.module.css'
 
 /** 目录页分页（含每页条数切换）：服务题库浏览与后台题目分页。 */
@@ -23,50 +24,48 @@ export function CatalogPagination({
   return (
     <nav aria-label="题库分页" className={styles.pagination}>
       <span className={styles.summary}>共 {total} 道题目</span>
-      <label className={styles.pageSize}>
+      <div className={styles.pageSize}>
         每页
-        <select
-          aria-label="每页题目数"
-          className={styles.pageSizeSelect}
-          disabled={disabled}
-          onChange={(event) => onPageSizeChange(Number(event.currentTarget.value))}
-          value={pageSize}
-        >
-          {[20, 50, 100].map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className={styles.actions}>
-        <ActionButton
-          aria-label="上一页"
-          disabled={disabled || page <= 1}
-          icon={<ChevronLeft size={16} />}
-          onClick={() => onPageChange(page - 1)}
-          shape="pill"
-          size="sm"
-          type="button"
-        >
-          上一页
-        </ActionButton>
-        <span aria-live="polite" className={styles.pageIndicator}>
-          {page} / {pageCount}
-        </span>
-        <ActionButton
-          aria-label="下一页"
-          disabled={disabled || page >= pageCount}
-          icon={<ChevronRight size={16} />}
-          onClick={() => onPageChange(page + 1)}
-          shape="pill"
-          size="sm"
-          type="button"
-        >
-          下一页
-        </ActionButton>
+        <PopoverSelect label="每页题目数" disabled={disabled} value={String(pageSize)}
+          onChange={value => onPageSizeChange(Number(value))}
+          options={catalogPageSizes.map(String).map(value => ({ value, label: value }))} />
       </div>
+      {pageCount > 1 && <PageActions page={page} pageCount={pageCount} disabled={disabled} onPageChange={onPageChange} />}
     </nav>
+  )
+}
+
+function PageActions({ page, pageCount, disabled, quiet, onPageChange }: {
+  page: number
+  pageCount: number
+  disabled: boolean
+  quiet?: boolean
+  onPageChange: (page: number) => void
+}) {
+  return (
+    <div className={styles.actions}>
+      <IconButton
+        disabled={disabled || page <= 1}
+        label="上一页"
+        onClick={() => onPageChange(page - 1)}
+        size="sm"
+        tone={quiet ? 'ghost' : 'outlined'}
+      >
+        <ChevronLeft size={17} />
+      </IconButton>
+      <strong aria-live="polite" className={styles.pageIndicator}>
+        {page} / {pageCount}
+      </strong>
+      <IconButton
+        disabled={disabled || page >= pageCount}
+        label="下一页"
+        onClick={() => onPageChange(page + 1)}
+        size="sm"
+        tone={quiet ? 'ghost' : 'outlined'}
+      >
+        <ChevronRight size={17} />
+      </IconButton>
+    </div>
   )
 }
 
@@ -94,29 +93,7 @@ export function PaginationBar({
   return (
     <nav aria-label={label} className={styles.pagination} data-quiet={quiet || undefined}>
       <span className={styles.summary}>{total === undefined ? '' : `共 ${total} 条`}</span>
-      <div className={styles.actions}>
-        <IconButton
-          disabled={disabled || page <= 1}
-          label="上一页"
-          onClick={() => onPageChange(page - 1)}
-          size="sm"
-          tone={quiet ? 'ghost' : 'outlined'}
-        >
-          <ChevronLeft size={17} />
-        </IconButton>
-        <strong aria-live="polite" className={styles.pageIndicator}>
-          {page} / {pageCount}
-        </strong>
-        <IconButton
-          disabled={disabled || page >= pageCount}
-          label="下一页"
-          onClick={() => onPageChange(page + 1)}
-          size="sm"
-          tone={quiet ? 'ghost' : 'outlined'}
-        >
-          <ChevronRight size={17} />
-        </IconButton>
-      </div>
+      <PageActions page={page} pageCount={pageCount} disabled={disabled} quiet={quiet} onPageChange={onPageChange} />
     </nav>
   )
 }

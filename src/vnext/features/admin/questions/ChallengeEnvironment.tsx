@@ -1,12 +1,16 @@
 import { type ChallengeType, EnvironmentType, NetworkMode } from '@Api'
-import { NumericField, PopoverField, TextField, ToggleField } from '../../../../shared/FormControls'
-import { AdminEditorSection } from '../../shared/AdminWorkbench'
+import { NumericField, PopoverField, TextField, ToggleField } from '../../../shared/FormControls'
+import { AdminEditorSection } from '../shared/AdminWorkbench'
 import { ChallengeTemplateFields, useChallengeTemplates } from './ChallengeTemplateFields'
-import type { ChallengeFieldProps } from './ChallengeFields'
-import layout from '../../shared/EditorLayout.module.css'
-import styles from './AdminChallengeEditorPage.module.css'
+import type { EnvironmentDraft } from './challengeModel'
+import layout from '../shared/EditorLayout.module.css'
 
-export function ChallengeEnvironment({ draft, update, type }: ChallengeFieldProps & { type: ChallengeType }) {
+export function ChallengeEnvironment({ draft, update, type, trafficCapture }: {
+  draft: EnvironmentDraft
+  update: (patch: Partial<EnvironmentDraft>) => void
+  type: ChallengeType
+  trafficCapture?: { enabled: boolean; onChange: (value: boolean) => void }
+}) {
   const templates = useChallengeTemplates(draft.environment)
 
   const setEnvironment = (environment: EnvironmentType) => update({
@@ -42,7 +46,7 @@ export function ChallengeEnvironment({ draft, update, type }: ChallengeFieldProp
               onValueChange={(value) => update({ containerImage: value })}
               value={draft.containerImage}
             />
-            <div className={styles.resourceGrid}>
+            <div className={layout.resources}>
               <NumericField
                 label="内存 MB"
                 onValueChange={(value) => update({ memoryLimit: value })}
@@ -79,21 +83,21 @@ export function ChallengeEnvironment({ draft, update, type }: ChallengeFieldProp
                 { value: NetworkMode.Custom, label: '自定义网络' },
               ]}
             />
-            <ToggleField
-              checked={draft.enableTrafficCapture}
+            {trafficCapture && <ToggleField
+              checked={trafficCapture.enabled}
               description="开启后平台记录实例流量供后续分析。"
               label="记录实例流量"
-              onChange={(checked) => update({ enableTrafficCapture: checked })}
-            />
+              onChange={trafficCapture.onChange}
+            />}
           </div>
         ) : null}
         {type === 'DynamicContainer' ? (
           <TextField
-            hint="平台根据队伍和题目信息替换占位符。"
+            hint="平台运行时会替换模板中的占位符。"
             label="动态 Flag 模板"
             maxLength={120}
             onValueChange={(value) => update({ flagTemplate: value })}
-            placeholder="flag{[TEAM_HASH]}"
+            placeholder="flag{[GUID]}"
             value={draft.flagTemplate}
           />
         ) : null}

@@ -3,9 +3,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { ChallengeCategory, ChallengeInfoModel, ChallengeType } from '@Api'
 import { hasGameSection } from '../gameSections'
-import { FilterBar, IconButton, PageShell, PopoverSelect, SearchInput } from '../../../../shared'
-import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
-import { DataState } from '../../../../shared/Primitives'
+import { FilterBar, IconButton, ActionButton, DataState, InlineFeedback, PageShell, VNextConfirmDialog, PopoverSelect, SearchInput } from '../../../../shared'
+import { TableIdentity } from '../../shared/TableIdentity'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameAdminApi } from '../../api'
@@ -20,13 +19,7 @@ import { formatAdminDate } from '../../shared/adminFormat'
 import { useAdminLocalPage, useAdminQueryState } from '../../shared/useAdminQueryState'
 import { GameReadError } from '../GameReadError'
 import type { GameAdminOutletContext } from '../GameAdminShell'
-import {
-  challengeCategoryLabel,
-  challengeCategoryOptions,
-  challengeTypeOptions,
-  challengeEnvironmentLabel,
-  challengeTypeLabel,
-} from '../gamePresentation'
+import { challengeCategoryLabel, challengeCategoryOptions, challengeTypeOptions, challengeEnvironmentLabel, challengeTypeLabel } from '../../questions/challengeOptions'
 import { useAdminGameChallenges } from '../useAdminGames'
 import { ChallengeCreateDialog } from './ChallengeCreateDialog'
 import styles from './AdminGameChallengesPage.module.css'
@@ -101,7 +94,8 @@ export function AdminGameChallengesPage() {
       id: 'challenge',
       header: '题目',
       width: 'wide',
-      render: (challenge) => <div className={styles.identity}><strong>{challenge.title}</strong><small>#{challenge.id ?? '—'} · {challengeCategoryLabel(challenge.category)}</small></div>,
+      render: (challenge) => <TableIdentity title={challenge.title}
+        detail={`#${challenge.id ?? '—'} · ${challengeCategoryLabel(challenge.category)}`} />,
     },
     { id: 'type', header: '类型', width: 'medium', visibility: 'tablet', render: (challenge) => challengeTypeLabel(challenge.type) },
     { id: 'environment', header: '环境', width: 'medium', visibility: 'desktop', render: (challenge) => challengeEnvironmentLabel(challenge.environment) },

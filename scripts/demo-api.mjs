@@ -1,6 +1,6 @@
 // 本地内存演示 API。数据来自 scripts/demo-data，只供本机预览，不写盘，进程退出即丢弃。
 // 内置演示账户支持 demo / demo 简写。判题未配置：答案提交如实返回 503。
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -319,6 +319,99 @@ function adminChallengeDetail(game, challenge, ctf) {
   }
 }
 
+const adminBank = [
+  ...questions.map((q, i) => ({
+    ...q, bankName: i < 2 ? '浏览器基础' : '身份与会话', tags: i < 2 ? ['Cookie', '浏览器'] : ['HTTP'],
+  })),
+  ...[
+    ['浏览器基础', '地址组成', '网址中的查询部分通常从哪个字符开始？', ['?', '#', '/'], [0], '网址解析'],
+    ['浏览器基础', '浏览器记录', '书签和浏览历史是同一份记录。', ['正确', '错误'], [1], '浏览器'],
+    ['数据表示', '时间单位', '哪些表示一秒？', ['1000 毫秒', '100 毫秒', '1000000 微秒'], [0, 2], '单位换算'],
+    ['数据表示', '采样间隔', '每隔 200 毫秒记录一次，每秒记录几次？', ['2', '5', '10'], [1], '采样间隔'],
+    ['数据表示', '记录顺序', '同一时区的一组时间戳可以按时间先后排序。', ['正确', '错误'], [0], '时间序列'],
+    ['身份与会话', '响应状态', 'HTTP 404 通常表示什么？', ['未找到资源', '请求成功', '永久重定向'], [0], 'HTTP'],
+  ].map(([bankName, title, content, options, answerIndexes, tag], i) => ({
+    id: questions.length + i + 1, bankName, title, content, options, answerIndexes, tags: [tag],
+    type: options.length === 2 ? 'TrueFalse' : answerIndexes.length > 1 ? 'MultipleChoice' : 'SingleChoice',
+  })),
+]
+
+function awdpFixtures(resources, game, teams, now) {
+  const base = '/api/admin/awdp/games/' + game.id + '/'
+  const live = game.gameType === 'Mixed'
+  const time = live ? now : game.end
+  const currentRound = live ? 3 : 6
+  const minutes = 60_000
+  const services = ['校时台', '纸带档案室'].map((name, index) => ({
+    id: game.id * 10 + index, name, imageName: index ? 'registry.invalid/tape:demo' : 'registry.invalid/clock:demo',
+    exposePort: 8080 + index, originalScore: 1000, attackPoints: 50, slaPoints: 20, patchPoints: 100,
+    serviceAbnormalPenalty: 200, maxAttackPerRound: 3, totalRounds: 6, attackPhaseMinutes: 20,
+    patchPhaseMinutes: 10, maxResetCount: 3, maxRecoveryCount: 2,
+    checkerScript: '# 演示占位', expScript: '# 演示占位', checkerEntrypoint: 'demo-check', expEntrypoint: 'demo-verify',
+  }))
+  resources.set(base + 'status', {
+    gameId: game.id, status: live ? 'PatchPhase' : 'Finished', currentRound,
+    roundStartTime: time - (live ? 24 : 30) * minutes, attackPhaseMinutes: 20, patchPhaseMinutes: 10,
+  })
+  resources.set(base + 'services', services)
+  resources.set(base + 'instances', live ? services.map(({ id, name }, i) => ({
+    serviceId: id, serviceName: name, teamStatuses: teams.map((team, j) => ({
+      instanceId: id * 100 + j, teamId: team.id, teamName: team.name, serviceId: id, serviceName: name,
+      isRunning: true, lastCheckerStatus: !i && !j ? 'Mumble' : 'OK', remainingResetCount: 3, remainingRecoveryCount: 2,
+    })),
+  })) : [])
+  const patches = teams.map((team, i) => ({
+    id: i + 1, roundNumber: currentRound, teamId: team.id, teamName: team.name, serviceId: services[i % 2].id,
+    serviceName: services[i % 2].name, submittedAt: time - (2 + i) * minutes,
+    checkerResult: 'OK', expResult: 'ExpFailed', finalStatus: 'ExpFailed', message: '复核完成',
+  }))
+  const logs = teams.slice(1).map((team, i) => ({
+    time: time - (14 + i) * minutes, attackerTeam: teams[0].name, victimTeam: team.name,
+    serviceName: services[i % 2].name, points: 50,
+  }))
+  resources.set(base + 'patches', { data: patches, total: patches.length, length: patches.length })
+  resources.set(base + 'attacklogs', { data: logs, total: logs.length, length: logs.length })
+  resources.set(base + 'scoreboard', teams.map((team, i) => {
+    const attackScore = i ? 0 : logs.length * 50
+    const slaScore = (currentRound * 2 - i) * 20
+    const awdpScore = attackScore + slaScore + 100
+    return { teamId: team.id, teamName: team.name, rank: i + 1, attackScore, slaScore,
+      patchScore: 100, penaltyScore: 0, awdpScore, totalScore: awdpScore }
+  }))
+}
+
+function labFixtures(resources, game, teams, now) {
+  const base = '/api/admin/pentest/games/' + game.id + '/teamlab'
+  const topologyId = 'campus'
+  const live = game.gameType === 'Mixed'
+  const assets = [
+    { id: 'clock', name: '校时台', kind: 'container' },
+    { id: 'archive', name: '档案室', kind: 'vm' },
+    { id: 'gateway', name: '园区网关', kind: 'router' },
+  ]
+  const objectives = ['核对时间', '核验记录'].map((title, i) => ({
+    id: i + 1, key: assets[i].id, assetKey: assets[i].id, title, description: null, category: '综合',
+    score: i ? 60 : 40, dynamic: true, maxAttempts: 0, visible: true, checkpoint: !!i,
+    prerequisiteKeys: i ? ['clock'] : [], orderIndex: i,
+  }))
+  resources.set(base + '/releases', [3, 2].map(version => ({
+    topologyId, topologyName: '园区网络', releaseId: 'campus-' + version, version, networkCount: 2,
+    assetCount: assets.length, publishedAt: now - (5 - version) * day,
+  })))
+  resources.set(base + '/assets', assets)
+  resources.set(base, {
+    binding: { gameId: game.id, topologyId, activeReleaseId: 'campus-3', maxResetCount: 2, objectiveRevision: 1, objectives },
+    rollout: live ? {
+      id: 'campus-live', status: 'ready', preparationRequested: true, desiredAccessOpen: false,
+      counts: { total: teams.length, pending: 0, provisioning: 0, ready: teams.length, accessOpen: 0, failed: 0, draining: 0, destroyed: 0, paused: 0 },
+    } : null,
+  })
+  resources.set(base + '/targets', { items: teams.map(team => ({
+    id: 'campus-' + team.id, externalSubject: 'team:' + team.id, displayName: team.name,
+    status: 'running', runtimeId: null, updatedAt: now - 60000, error: null,
+  })), nextCursor: null })
+}
+
 function adminGameFixtures(game, teams, now) {
   const hour = day / 24
   const competitions = [
@@ -354,12 +447,13 @@ function adminGameFixtures(game, teams, now) {
     const root = '/api/edit/games/' + id
     gameResources.set(root, competition)
     const divisions = mixed ? [{ id: 41, name: '校内组' }, { id: 42, name: '公开组' }] : []
-    const entrants = ctf ? rankedTeams : gameType === 'Penetration' ? [] : teams
+    const entrants = ctf ? rankedTeams : gameType === 'Penetration' ? [] :
+      mixed ? [...teams, ...rankedTeams.filter(t => !teams.some(team => t.id === team.id || t.name === team.name)).slice(0, 2)] : teams
     const registrations = entrants.map(({ id: teamId, name, members }, i) => {
       const roster = members.map(({ id: userId, userName }) => ({ userId, userName }))
       const solo = gameType === 'Theory' || teamId === teams[1].id
       return {
-        id: id * 100 + i, divisionId: divisions[i]?.id ?? null,
+        id: id * 100 + i, divisionId: divisions[i % 2]?.id ?? null,
         team: { id: teamId, name, captainId: roster[0].userId, members: roster },
         registeredMembers: (solo ? roster.slice(0, 1) : roster).map((m) => m.userId),
         status: (mixed && i === 1) || gameType === 'Theory' ? 'Pending' : 'Accepted',
@@ -381,19 +475,25 @@ function adminGameFixtures(game, teams, now) {
     ] : gameType === 'Penetration' ? [] : [
       { id: id * 10, gameId: id, name: '正式比赛', startTime: start, endTime: end, ctfEnabled: ctf },
     ])
-    if (mixed || gameType === 'Theory')
-      gameResources.set('/api/admin/theory/games/' + id + '/paper', {
-        id, gameId: id, title: title + '试卷', isPublished: mixed, publishedAt: mixed ? start : null,
-        questions: questions.map((q, order) => ({ ...q, order, sourceQuestionId: q.id, score: 10 })),
-        totalScore: questions.length * 10, updatedAt: now - day,
+    const accepted = registrations.filter(row => row.status === 'Accepted')
+    const participants = accepted.map(row => row.team)
+    if (mixed || gameType === 'Theory') {
+      const root = '/api/admin/theory/games/' + id
+      const paper = adminBank.slice(0, 3).map((q, i) => ({ ...q, order: i + 1, sourceQuestionId: q.id, score: 10 }))
+      gameResources.set(root + '/paper', {
+        id, gameId: id, title: mixed ? '冬季联赛 · 理论测验' : title, description: '独立作答，提交前请检查所有选项。',
+        isPublished: mixed, publishedAt: mixed ? start : null, questions: paper,
+        totalScore: paper.length * 10, updatedAt: mixed ? start : now - day,
       })
-    if (mixed || gameType === 'AWDP')
-      gameResources.set('/api/admin/awdp/games/' + id + '/status', mixed ? { gameId: id, currentRound: 0 } : {
-        gameId: id, status: 'Finished', currentRound: 6, roundStartTime: end - hour / 2,
-        attackPhaseMinutes: 20, patchPhaseMinutes: 10,
-      })
-    if (mixed || gameType === 'Penetration')
-      gameResources.set('/api/admin/pentest/games/' + id + '/teamlab', { binding: null, rollout: null })
+      const submissions = accepted.map(({ id: participationId, team, divisionId }, i) => ({
+        id: i + 1, participationId, teamId: team.id, teamName: team.name, divisionId,
+        ...team.members[0], status: 'Submitted', score: 30 - i * 10, maxScore: 30,
+        updatedAt: start + hour / 2, submittedAt: start + hour / 2,
+      }))
+      gameResources.set(root + '/results', { submissions, scoreboard: submissions.map((item, i) => ({ ...item, rank: i + 1 })) })
+    }
+    if (mixed || gameType === 'AWDP') awdpFixtures(gameResources, competition, participants, now)
+    if (mixed || gameType === 'Penetration') labFixtures(gameResources, competition, participants, now)
   }
   return { competitions, gameResources }
 }
@@ -409,7 +509,8 @@ function createAdminPreview(profile, game, now) {
   ].map(([name, imageType, size, status], i) => ({
     id: i + 1, name, imageType, osType: 0, fileSize: size * 1024 ** 2, status,
     description: '本地演示模板', errorMessage: status === 2 ? '镜像校验失败' : null,
-    imageHash: null, uploadedAt: now - (i + 1) * day, registryUrl: null, canManage: false,
+    imageHash: null, uploadedAt: now - (i + 1) * day, canManage: false,
+    registryUrl: imageType ? null : i ? 'registry.invalid/tape:demo' : 'registry.invalid/clock:demo',
   }))
 
   function node(id, name, cpuLoad, memoryLoad, containers, vms) {
@@ -530,7 +631,8 @@ function createAdminPreview(profile, game, now) {
     if (path === '/api/admin/student-groups/1')
       return json({ ...group, members: dossierMembers.map(({ id, userName }) => ({ studentId: id, userName })), managers: [] })
     if (path === '/api/admin/theory/questions')
-      return json(questions.filter((q) => matches(q.title + q.content)).slice(skip, skip + count))
+      return json(adminBank.map((q, i) => ({ ...q, updatedAt: now - (i + 1) * day }))
+        .filter((q) => matches(q.title + q.content)).slice(skip, skip + count))
     if (path === '/api/admin/config')
       return json({
         globalConfig: { title: 'YINYU 本地演示', slogan: '本地演示数据' },
@@ -949,6 +1051,17 @@ export function createDemoApi() {
       const e = practice.find((row) => row.id === Number(exercise[1]))
       if (!e) return fail(404, '练习不存在。')
       const attachmentPath = e.attachment ? 'attachments/' + encodeURIComponent(e.attachment) : null
+      if (method === 'GET' && exercise[2] === 'manage') {
+        const dynamic = e.type === 'DynamicContainer'
+        return json({
+          ...exerciseInfo(e), content: e.content, hints: [], flags: [], submissionLimit: 0,
+          attachment: e.attachmentBytes
+            ? { attachmentType: 'Local', fileHash: createHash('sha256').update(e.attachmentBytes).digest('hex') }
+            : { attachmentType: 'None' },
+          environment: dynamic ? 'Docker' : 'None',
+          ...(dynamic && { containerImage: 'registry.invalid/clock:demo', imageTemplateId: 1, exposePort: 80 }),
+        })
+      }
       if (method === 'GET' && exercise[2]?.startsWith('attachments/'))
         return exercise[2] === attachmentPath ? downloadCsv(e.attachmentBytes, e.attachment) : fail(404, '附件不存在。')
       if (exercise[2] === 'flag' && method === 'POST') return unjudged()

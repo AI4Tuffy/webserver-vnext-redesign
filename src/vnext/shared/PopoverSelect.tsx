@@ -5,7 +5,7 @@ import styles from './PopoverSelect.module.css'
 type Option = { value: string; label: string }
 type Props = {
   label: string
-  value: string
+  value: string | ReadonlySet<string>
   options: readonly Option[]
   onChange: (value: string) => void
   shape?: 'pill' | 'rounded'
@@ -21,7 +21,9 @@ export function PopoverSelect({ label, value, options, onChange, triggerLabel, d
   const list = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [cursor, setCursor] = useState(0)
-  const selected = options.findIndex((item) => item.value === value)
+  const multiple = typeof value !== 'string'
+  const isSelected = (item: Option) => multiple ? value.has(item.value) : item.value === value
+  const selected = options.findIndex(isSelected)
   const active = Math.min(cursor, options.length - 1)
   const expanded = open && !disabled && options.length > 0
   const show = () => {
@@ -29,7 +31,7 @@ export function PopoverSelect({ label, value, options, onChange, triggerLabel, d
     setOpen(true)
   }
   const commit = (option: Option) => {
-    setOpen(false)
+    if (!multiple) setOpen(false)
     button.current?.focus()
     onChange(option.value)
   }
@@ -106,7 +108,7 @@ export function PopoverSelect({ label, value, options, onChange, triggerLabel, d
     <div className={styles.root} data-shape={shape} ref={root}>
       <button
         type="button"
-        value={value}
+        value={multiple ? undefined : value}
         role="combobox"
         aria-label={label}
         aria-expanded={expanded}
@@ -132,13 +134,14 @@ export function PopoverSelect({ label, value, options, onChange, triggerLabel, d
           ref={list}
           id={listId}
           role="listbox"
+          aria-multiselectable={multiple || undefined}
           aria-label={label}
           className={styles.panel}
         >
           {options.map((option, i) => (
             <div
               role="option"
-              aria-selected={option.value === value}
+              aria-selected={isSelected(option)}
               id={listId + '-' + i}
               key={option.value}
               className={styles.option}
@@ -147,7 +150,7 @@ export function PopoverSelect({ label, value, options, onChange, triggerLabel, d
               onClick={() => commit(option)}
             >
               <span>{option.label}</span>
-              {option.value === value && <Check size={16} aria-hidden />}
+              {isSelected(option) && <Check size={16} aria-hidden />}
             </div>
           ))}
         </div>

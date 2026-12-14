@@ -5,13 +5,9 @@ import { NumericField, PopoverField, TextField } from '../../../../shared/FormCo
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
 import { errorMessage } from '../../../../shared/errors'
 import { gameAdminApi } from '../../api'
-import { ChallengeTemplateFields, useChallengeTemplates } from './ChallengeTemplateFields'
-import { validChallengePort } from './challengeEditorModel'
-import {
-  challengeTypeOptions,
-  challengeCategoryOptions,
-  isContainerChallenge,
-} from '../gamePresentation'
+import { ChallengeTemplateFields, useChallengeTemplates } from '../../questions/ChallengeTemplateFields'
+import { validChallengePort } from '../../questions/challengeModel'
+import { challengeTypeOptions, challengeCategoryOptions, isContainerChallenge } from '../../questions/challengeOptions'
 import layout from '../../shared/EditorLayout.module.css'
 
 interface ChallengeCreateDraft {

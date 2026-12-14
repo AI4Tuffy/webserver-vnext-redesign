@@ -12,7 +12,7 @@
 }
 
 .toolbar[data-layout='search'] > :not(:first-child) {
-  flex: 0 1 132px;
+  flex: 0 1 var(--yn-search-filter-width, 132px);
 }
 
 @media (max-width: 760px) {
@@ -31,6 +31,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--yn-space-2);
+}
+
+.toolbarGroup[data-inline='true'] {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  vertical-align: middle;
 }
 
 .toolbarGroup[data-grow='true'] {

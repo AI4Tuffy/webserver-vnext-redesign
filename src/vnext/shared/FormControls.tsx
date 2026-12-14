@@ -9,7 +9,14 @@ import {
   useState,
 } from 'react'
 import { PopoverSelect } from './PopoverSelect'
+import choiceStyles from './ChoiceControl.module.css'
 import styles from './FormControls.module.css'
+
+export function ChoiceControl(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'className'> & {
+  type?: 'checkbox' | 'radio'
+}) {
+  return <input type="checkbox" {...props} className={choiceStyles.choice} />
+}
 
 type FieldChromeProps = {
   label: string
@@ -53,6 +60,7 @@ export function PopoverField({ label, required, hint, error, ...props }: FieldCh
 
 export function TextField({
   label,
+  hideLabel,
   hint,
   error,
   required,
@@ -62,6 +70,7 @@ export function TextField({
   ...props
 }: FieldChromeProps &
   InputHTMLAttributes<HTMLInputElement> & {
+    hideLabel?: boolean
     onValueChange?: (value: string) => void
   }) {
   const handleChange: ChangeEventHandler<HTMLInputElement> | undefined =
@@ -73,7 +82,7 @@ export function TextField({
       : undefined
 
   return (
-    <FieldChrome error={error} hint={hint} label={label} required={required}>
+    <FieldChrome error={error} hideLabel={hideLabel} hint={hint} label={label} required={required}>
       <input
         aria-invalid={Boolean(error)}
         className={className ? `${styles.input} ${className}` : styles.input}
@@ -87,6 +96,7 @@ export function TextField({
 
 /** 保留编辑中的空串和小数点，数值范围由表单在提交前校验。 */
 export function NumericField({ decimal = false, value, onValueChange, ...field }: FieldChromeProps & {
+  hideLabel?: boolean
   decimal?: boolean
   value: string | number
   placeholder?: string

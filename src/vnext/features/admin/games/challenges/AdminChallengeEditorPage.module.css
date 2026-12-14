@@ -12,15 +12,10 @@
   font-size: var(--yn-font-xs);
 }
 
-.runtimePanel,
-.resourceGrid {
+.runtimePanel {
   display: grid;
   min-width: 0;
   gap: var(--yn-space-4);
-}
-
-.resourceGrid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .scorePreview {
@@ -120,10 +115,6 @@
 }
 
 @media (max-width: 1080px) {
-  .resourceGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .runtimeHeader {
     align-items: flex-start;
     flex-direction: column;
@@ -147,10 +138,6 @@
 }
 
 @media (max-width: 680px) {
-  .resourceGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .panelButtons,
   .panelButtons > button {
     width: 100%;

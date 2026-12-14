@@ -1,4 +1,4 @@
-import { Edit3, ExternalLink, Flag, Plus, Trash2 } from 'lucide-react'
+import { ExternalLink, Flag, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import {
   AnswerType,
@@ -10,7 +10,7 @@ import {
   TaskStatus,
 } from '@Api'
 import { safeResourceHref } from '../../../../shared/urls'
-import { IconButton } from '../../../../shared/Toolbar'
+import { EditDeleteActions } from '../../shared/TableActions'
 import { ActionButton, VNextConfirmDialog } from '../../../../shared/Interaction'
 import { gameAdminApi } from '../../api'
 import { StatusBadge } from '../../shared/AdminWorkbench'
@@ -140,27 +140,9 @@ export function ChallengeFlagPanel({
                   </a>
                 ) : null}
               </div>
-              <div className={styles.rowActions}>
-                <IconButton
-                  label={`编辑 ${flagLabel(item)}`}
-                  disabled={pending}
-                  onClick={() => {
-                    setEditingFlag(item)
-                    setDialogOpen(true)
-                  }}
-                  shape="rounded" size="sm" tone="ghost"
-                >
-                  <Edit3 size={15} />
-                </IconButton>
-                <IconButton
-                  label={`删除 ${flagLabel(item)}`}
-                  disabled={pending}
-                  onClick={() => setDeletingFlag(item)}
-                  data-danger="true" shape="rounded" size="sm" tone="ghost"
-                >
-                  <Trash2 size={15} />
-                </IconButton>
-              </div>
+              <EditDeleteActions name={flagLabel(item)} disabled={pending}
+                onEdit={() => { setEditingFlag(item); setDialogOpen(true) }}
+                onDelete={() => setDeletingFlag(item)} />
             </article>
           ))}
         </div>

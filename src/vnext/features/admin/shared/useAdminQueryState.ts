@@ -61,17 +61,28 @@ export function useAdminQueryState(defaultPageSize = 20) {
   return { params, page, pageSize, update, setPage, getSearch }
 }
 
-/** 仅在本地筛选结果到齐后修正越界页码，避免初次加载覆盖深链接。 */
+export function localPage<T>(items: T[], requested: number, size: number) {
+  const pageCount = Math.max(1, Math.ceil(items.length / size))
+  const page = Math.min(requested, pageCount)
+  return { pageCount, page, rows: items.slice((page - 1) * size, page * size) }
+}
+
+/** 数据未就绪时保留深链接，待服务端或本地列表确认页码后再纠正地址。 */
+export function usePageCorrection(
+  { page: requested, update }: ReturnType<typeof useAdminQueryState>,
+  actual: number | undefined
+) {
+  useEffect(() => {
+    if (actual && requested !== actual) update({ page: actual === 1 ? null : actual }, { replace: true })
+  }, [actual, requested, update])
+}
+
 export function useAdminLocalPage<T>(
   items: T[] | undefined,
-  { page: requested, update }: ReturnType<typeof useAdminQueryState>,
+  query: ReturnType<typeof useAdminQueryState>,
   size: number
 ) {
-  const pageCount = Math.max(1, Math.ceil((items?.length ?? 0) / size))
-  const page = Math.min(requested, pageCount)
-  const ready = items !== undefined
-  useEffect(() => {
-    if (ready && requested !== page) update({ page: page === 1 ? null : page }, { replace: true })
-  }, [ready, requested, page, update])
-  return { pageCount, page, rows: items?.slice((page - 1) * size, page * size) ?? [] }
+  const result = localPage(items ?? [], query.page, size)
+  usePageCorrection(query, items && result.page)
+  return result
 }

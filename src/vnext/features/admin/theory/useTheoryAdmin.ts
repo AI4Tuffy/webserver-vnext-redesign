@@ -1,5 +1,5 @@
 import useSWR from 'swr'
-import { theoryAdminApi, theoryAdminKeys } from '../api'
+import { THEORY_LIMIT, theoryAdminApi, theoryAdminKeys } from '../api'
 
 function validGameId(gameId: number) {
   return Number.isInteger(gameId) && gameId > 0
@@ -7,8 +7,8 @@ function validGameId(gameId: number) {
 
 export function useTheoryQuestions() {
   const result = useSWR(
-    theoryAdminKeys.questions({ count: 5000 }),
-    () => theoryAdminApi.listQuestions({ count: 5000 }),
+    theoryAdminKeys.questions({ count: THEORY_LIMIT }),
+    () => theoryAdminApi.listQuestions({ count: THEORY_LIMIT }),
     { revalidateOnFocus: false }
   )
   return {

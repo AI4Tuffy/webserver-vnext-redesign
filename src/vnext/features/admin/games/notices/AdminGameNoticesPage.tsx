@@ -1,10 +1,10 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { GameNotice } from '@Api'
-import { FilterBar, IconButton, PageShell, SearchInput } from '../../../../shared'
-import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
-import { DataState } from '../../../../shared/Primitives'
+import { FilterBar, ActionButton, DataState, InlineFeedback, PageShell, VNextConfirmDialog, SearchInput } from '../../../../shared'
+import { TableIdentity } from '../../shared/TableIdentity'
+import { EditDeleteActions } from '../../shared/TableActions'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameOperationsAdminApi } from '../../api'
@@ -54,9 +54,18 @@ export function AdminGameNoticesPage() {
   }
 
   const columns: AdminDataColumn<GameNotice>[] = [
-    { id: 'content', header: '公告内容', width: 'wide', render: (notice) => <div className={styles.identity}><strong className={styles.noticeText}>{noticeSummary(notice)}</strong><small>公告 #{notice.id}<span className={styles.mobileTime}> · {formatAdminDate(notice.time, false)}</span></small></div> },
-    { id: 'time', header: '发布时间', width: 'medium', visibility: 'tablet', render: (notice) => <div className={styles.timeIdentity}><time>{formatAdminDate(notice.time, false)}</time></div> },
-    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (notice) => <span className={styles.rowActions}><IconButton label={`编辑公告 #${notice.id}`} size="sm" shape="rounded" tone="ghost" onClick={() => openEditor(notice)}><Pencil size={16} /></IconButton><IconButton label={`删除公告 #${notice.id}`} size="sm" shape="rounded" tone="ghost" data-danger onClick={() => setDeleteTarget(notice)}><Trash2 size={16} /></IconButton></span> },
+    {
+      id: 'content', header: '公告内容', width: 'wide',
+      render: notice => <TableIdentity title={noticeSummary(notice)}
+        detail={<>公告 #{notice.id}<span className={styles.mobileTime}> · {formatAdminDate(notice.time, false)}</span></>} />,
+    },
+    { id: 'time', header: '发布时间', width: 'medium', visibility: 'tablet',
+      render: notice => <time className={styles.mono}>{formatAdminDate(notice.time, false)}</time> },
+    {
+      id: 'action', header: '操作', width: 'compact', align: 'right',
+      render: notice => <EditDeleteActions name={`公告 #${notice.id}`}
+        onEdit={() => openEditor(notice)} onDelete={() => setDeleteTarget(notice)} />,
+    },
   ]
 
   if (request.error) {

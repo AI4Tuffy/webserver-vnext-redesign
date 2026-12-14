@@ -1,3 +1,4 @@
+export { KnowledgeSearch, type KnowledgePoint } from './KnowledgeSearch'
 export { MarkdownEditor } from './MarkdownEditor'
 export { ActionMenu, type ActionMenuItem } from './ActionMenu'
 export { CatalogPagination, CursorPaginationBar, PaginationBar } from './CatalogPagination'
@@ -10,6 +11,7 @@ export {
   type DataColumn,
 } from './DataView'
 export {
+  ChoiceControl,
   FileField,
   NumericField,
   PasswordField,

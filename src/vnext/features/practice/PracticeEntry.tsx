@@ -2,7 +2,8 @@ import { ArrowUpRight, Check } from 'lucide-react'
 import { Link } from 'react-router'
 import { HairlineItem, LineStamp, StatusBadge } from '../../shared'
 import type { ExerciseInfoDto } from './api/practiceApi'
-import { practiceDifficultyLevels, publicTags } from './usePracticeCatalog'
+import { publicTags } from './exerciseKnowledge'
+import { practiceDifficultyLevels } from './usePracticeCatalog'
 import styles from './PracticeEntry.module.css'
 
 export function PracticeEntry({ exercise, grid }: { exercise: ExerciseInfoDto; grid: boolean }) {

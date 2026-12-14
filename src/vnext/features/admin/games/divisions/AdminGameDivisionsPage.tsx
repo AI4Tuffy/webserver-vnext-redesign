@@ -1,11 +1,11 @@
-import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Copy, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { Division, GamePermission } from '@Api'
 import { hasGameSection } from '../gameSections'
-import { IconButton, PageShell } from '../../../../shared'
-import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
-import { DataState } from '../../../../shared/Primitives'
+import { IconButton, ActionButton, DataState, InlineFeedback, PageShell, VNextConfirmDialog } from '../../../../shared'
+import { TableIdentity } from '../../shared/TableIdentity'
+import { EditDeleteActions } from '../../shared/TableActions'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameOperationsAdminApi } from '../../api'
@@ -62,11 +62,31 @@ export function AdminGameDivisionsPage() {
   }
 
   const columns: AdminDataColumn<Division>[] = [
-    { id: 'division', header: '赛区', width: 'wide', render: (division) => <div className={styles.identity}><strong>{division.name}</strong><small>#{division.id} · {division.inviteCode ? '需要邀请码' : '无赛区邀请码'}</small></div> },
-    { id: 'review', header: '报名审核', width: 'medium', render: (division) => <StatusBadge tone={hasGamePermission(division.defaultPermissions, GamePermission.RequireReview) ? 'warning' : 'success'}>{hasGamePermission(division.defaultPermissions, GamePermission.RequireReview) ? '需要审核' : '自动处理'}</StatusBadge> },
-    { id: 'permissions', header: '默认权限', width: 'wide', visibility: 'desktop', render: (division) => <span className={styles.noticeText}>{divisionPermissionSummary(division.defaultPermissions)}</span> },
-    { id: 'overrides', header: '题目覆盖', width: 'compact', visibility: 'tablet', render: (division) => <span className={styles.mono}>{division.challengeConfigs?.length ?? 0}</span> },
-    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (division) => <span className={styles.rowActions}>{division.inviteCode ? <IconButton label={`复制 ${division.name} 邀请码`} size="sm" shape="rounded" tone="ghost" onClick={() => void copyInviteCode(division)}><Copy size={16} /></IconButton> : null}<IconButton label={`编辑 ${division.name}`} size="sm" shape="rounded" tone="ghost" onClick={() => openEditor(division)}><Pencil size={16} /></IconButton><IconButton label={`删除 ${division.name}`} size="sm" shape="rounded" tone="ghost" data-danger onClick={() => setDeleteTarget(division)}><Trash2 size={16} /></IconButton></span> },
+    {
+      id: 'division', header: '赛区', width: 'wide',
+      render: division => <TableIdentity title={division.name}
+        detail={`#${division.id} · ${division.inviteCode ? '需要邀请码' : '无赛区邀请码'}`} />,
+    },
+    {
+      id: 'review', header: '报名审核', width: 'medium',
+      render: division => {
+        const review = hasGamePermission(division.defaultPermissions, GamePermission.RequireReview)
+        return <StatusBadge tone={review ? 'warning' : 'success'}>{review ? '需要审核' : '自动处理'}</StatusBadge>
+      },
+    },
+    { id: 'permissions', header: '默认权限', width: 'wide', visibility: 'desktop',
+      render: division => divisionPermissionSummary(division.defaultPermissions) },
+    { id: 'overrides', header: '题目覆盖', width: 'compact', visibility: 'tablet',
+      render: division => <span className={styles.mono}>{division.challengeConfigs?.length ?? 0}</span> },
+    {
+      id: 'action', header: '操作', width: 'compact', align: 'right',
+      render: division => (
+        <EditDeleteActions name={division.name} onEdit={() => openEditor(division)} onDelete={() => setDeleteTarget(division)}>
+          {division.inviteCode && <IconButton label={`复制 ${division.name} 邀请码`} size="sm" shape="rounded"
+            tone="ghost" onClick={() => void copyInviteCode(division)}><Copy size={16} /></IconButton>}
+        </EditDeleteActions>
+      ),
+    },
   ]
 
   const loading = divisionsRequest.isLoading || (ctf && challengesRequest.isLoading)

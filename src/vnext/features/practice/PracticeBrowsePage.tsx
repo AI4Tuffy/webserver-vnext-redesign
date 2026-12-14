@@ -6,6 +6,7 @@ import {
   DataState,
   FilterBar,
   HairlineList,
+  KnowledgeSearch,
   PageShell,
   PaginationBar,
   SegmentedControl,
@@ -16,7 +17,7 @@ import {
 import { useVNextPageTitle } from '../../shared/useVNextPageTitle'
 import styles from './PracticeCatalog.module.css'
 import { PracticeIndex } from './PracticeIndex'
-import { PracticeSearch } from './PracticeSearch'
+import { exerciseKnowledge, publicTags } from './exerciseKnowledge'
 import { PracticeAdvanced } from './PracticeAdvanced'
 import { isUnauthorized } from './api/practiceApi'
 import { usePracticeSheet } from './usePracticeSheet'
@@ -73,7 +74,17 @@ export function PracticeBrowsePage() {
         <section className={styles.catalog} aria-label="练习题目">
           <FilterBar className={styles.toolbar}>
             <div className={styles.searchGroup}>
-              <PracticeSearch catalog={catalog} />
+              <KnowledgeSearch
+                label="搜索题目"
+                placeholder="搜索题名或知识点"
+                query={catalog.query}
+                selected={publicTags(catalog.tags).join('、')}
+                options={exerciseKnowledge(catalog.data)}
+                loading={catalog.isValidating}
+                onSearch={catalog.search}
+                onSelect={catalog.selectTag}
+                onClear={catalog.clearTags}
+              />
               {catalog.filtered && (
                 <ActionButton tone="ghost" size="sm" onClick={catalog.reset}>重置</ActionButton>
               )}

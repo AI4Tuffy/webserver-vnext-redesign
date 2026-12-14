@@ -28,5 +28,8 @@
 - [原平台联调与管理端改造评估](records/2026-12-14-platform-integration.md)
 - [独立管理工作台与两级导航](records/2026-12-14-admin-workbench.md)
 - [赛事管理第一轮与赛务总览](records/2026-12-14-contest-workbench.md)
+- [教学管理的练习题库和理论题库](records/2026-12-14-question-banks.md)
+- [赛事内容管理的理论试卷、AWDP 服务和渗透演练](records/2026-12-15-contest-modules.md)
+- [赛事与教学管理维护](records/2026-12-15-admin-maintenance.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

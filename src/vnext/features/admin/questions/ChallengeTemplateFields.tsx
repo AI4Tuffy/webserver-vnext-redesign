@@ -1,8 +1,8 @@
 import { EnvironmentType } from '@Api'
-import { ActionButton, PopoverField } from '../../../../shared'
-import type { ImageTemplateSummary } from '../../api'
-import { useAdminImages } from '../../images/useAdminImages'
-import { challengeEnvironmentLabel, templateAvailableForEnvironment } from '../gamePresentation'
+import { ActionButton, PopoverField } from '../../../shared'
+import type { ImageTemplateSummary } from '../api'
+import { useAdminImages } from '../images/useAdminImages'
+import { challengeEnvironmentLabel, templateAvailableForEnvironment } from './challengeOptions'
 
 const environments = [EnvironmentType.Docker, EnvironmentType.WindowsVM]
 const environmentOptions = environments.map(value => ({ value, label: challengeEnvironmentLabel(value) }))

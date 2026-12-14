@@ -23,6 +23,10 @@
   padding-inline: 18px;
 }
 
+.actionButton[data-size='field'] {
+  min-height: var(--yn-field-height);
+}
+
 .actionButton[data-size='sm'] {
   min-height: 34px;
   padding-inline: 12px;

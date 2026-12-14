@@ -29,15 +29,6 @@
   gap: var(--yn-space-3);
 }
 
-.pageSizeSelect {
-  padding: 6px 10px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-sm);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text);
-  font: inherit;
-}
-
 .pageIndicator {
   color: var(--yn-color-text-secondary);
   font-family: var(--yn-font-mono);

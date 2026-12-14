@@ -1,8 +1,8 @@
 import type { ChallengeCategory, ChallengeType } from '@Api'
-import { NumericField, PopoverField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
-import { InlineFeedback, MarkdownEditor } from '../../../../shared'
+import { NumericField, PopoverField, TextField, ToggleField } from '../../../../shared/FormControls'
+import { InlineFeedback } from '../../../../shared'
 import { AdminEditorSection } from '../../shared/AdminWorkbench'
-import { challengeCategoryOptions } from '../gamePresentation'
+import { challengeCategoryOptions } from '../../questions/challengeOptions'
 import type { ChallengeEditorDraft } from './challengeEditorModel'
 import layout from '../../shared/EditorLayout.module.css'
 import styles from './AdminChallengeEditorPage.module.css'
@@ -56,29 +56,6 @@ export function ChallengeBasics({ draft, update, type, issues }: ChallengeFieldP
   )
 }
 
-export function ChallengeStatement({ draft, update }: ChallengeFieldProps) {
-  return (
-    <AdminEditorSection title="题面与提示">
-      <div className={layout.stack}>
-        <MarkdownEditor
-          label="题目说明 Markdown"
-          onValueChange={(value) => update({ content: value })}
-          rows={22}
-          value={draft.content}
-          emptyPreview="暂无题目说明。"
-        />
-        <TextAreaField
-          hint="每行一条提示。"
-          label="题目提示"
-          onValueChange={(value) => update({ hintsText: value })}
-          rows={6}
-          value={draft.hintsText}
-        />
-      </div>
-    </AdminEditorSection>
-  )
-}
-
 export function ChallengeScoring({ draft, update }: ChallengeFieldProps) {
   const score = Number(draft.originalScore)
   const rate = Number(draft.minScoreRate)
@@ -89,7 +66,7 @@ export function ChallengeScoring({ draft, update }: ChallengeFieldProps) {
       title="计分与限制"
     >
       <div className={layout.stack}>
-        <div className={styles.resourceGrid}>
+        <div className={layout.resources}>
           <NumericField
             label="初始分值"
             onValueChange={(value) => update({ originalScore: value })}

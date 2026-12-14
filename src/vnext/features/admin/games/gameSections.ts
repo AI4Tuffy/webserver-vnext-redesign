@@ -5,8 +5,8 @@ import { gameModulesFor } from '../../games/gameModules'
 const contentSections = [
   { id: 'challenges', label: 'CTF 题目', route: 'challenges', icon: Flag },
   { id: 'theory', label: '理论试卷', route: 'theory-paper', icon: BookOpenCheck },
-  { id: 'awdp', label: 'AWDP 管理', route: 'awdp-services', icon: Layers3 },
-  { id: 'pentest', label: '比赛环境', route: 'teamlab', icon: Network },
+  { id: 'awdp', label: 'AWDP 服务', route: 'awdp-services', icon: Layers3 },
+  { id: 'pentest', label: '渗透演练', route: 'teamlab', icon: Network },
 ] as const
 
 export function gameSections(type?: GameType) {

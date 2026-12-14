@@ -36,7 +36,6 @@
 }
 
 .panelActions,
-.rowActions,
 .flagMeta {
   display: flex;
   min-width: 0;
@@ -131,10 +130,6 @@
   align-items: center;
   gap: 4px;
   color: var(--yn-color-focus);
-}
-
-.rowActions {
-  flex: 0 0 auto;
 }
 
 @media (max-width: 1040px) {

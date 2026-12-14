@@ -24,14 +24,16 @@ export const FilterToolbar = FilterBar
 export function ToolbarGroup({
   children,
   grow = false,
+  inline = false,
   align = 'start',
 }: {
   children: ReactNode
   grow?: boolean
+  inline?: boolean
   align?: 'start' | 'end'
 }) {
   return (
-    <div className={styles.toolbarGroup} data-align={align} data-grow={grow || undefined}>
+    <div className={styles.toolbarGroup} data-align={align} data-inline={inline || undefined} data-grow={grow || undefined}>
       {children}
     </div>
   )

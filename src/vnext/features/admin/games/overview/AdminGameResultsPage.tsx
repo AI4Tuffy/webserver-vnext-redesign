@@ -29,7 +29,7 @@ export default function AdminGameResultsPage() {
     challenges: { title: 'CTF 积分榜', summary: '前台公开榜单', action: '前往榜单', to: `/games/${game.id}/scoreboard` },
     theory: { title: '理论成绩', summary: '队伍排名与个人答卷', action: '查看成绩', to: base + 'theory-results' },
     awdp: { title: 'AWDP 榜单', summary: '队伍得分与排名', action: '查看榜单', to: base + 'awdp-services?tab=scoreboard' },
-    pentest: { title: '比赛环境', summary: '查看目标与环境状态', action: '查看环境', to: base + 'teamlab' },
+    pentest: { title: '渗透演练', summary: '查看目标与环境状态', action: '查看环境', to: base + 'teamlab' },
   }
   useVNextPageTitle(`${game.title} · 成绩与资料`)
 

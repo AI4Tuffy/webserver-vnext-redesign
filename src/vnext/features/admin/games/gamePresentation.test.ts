@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ChallengeCategory, ChallengeType, EnvironmentType, GameType, ImageStatus, ImageType, OSType } from '@Api'
-import {
-  challengeConfigurationIssues,
-  emptyGameCreateDraft,
-  fromLocalDateTimeInput,
-  gameCreatePayload,
-  gameLifecycle,
-  templateAvailableForEnvironment,
-  toLocalDateTimeInput,
-  validateGameCreateDraft,
-  validateGameImportFile,
-} from './gamePresentation'
+import { challengeConfigurationIssues, emptyGameCreateDraft, fromLocalDateTimeInput, gameCreatePayload, gameLifecycle, toLocalDateTimeInput, validateGameCreateDraft, validateGameImportFile } from './gamePresentation'
+import { templateAvailableForEnvironment } from './../questions/challengeOptions'
 
 describe('game admin presentation', () => {
   it('derives the lifecycle from the real start and end timestamps', () => {

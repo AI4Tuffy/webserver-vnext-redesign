@@ -18,10 +18,6 @@ export const practiceSources = [
 ]
 const difficultyByStar = ['', 'Baby', 'Trivial', 'Easy', 'Normal', 'Medium', 'Medium', 'Hard', 'Hard', 'Expert', 'Insane']
 
-export function publicTags(tags?: string[] | null) {
-  return [...new Set((tags ?? []).map((tag) => tag.trim()).filter((tag) => tag && !/^training:/i.test(tag)))]
-}
-
 function replaceValues(params: URLSearchParams, key: string, values: string[]) {
   params.delete(key)
   values.forEach((value) => params.append(key, value))
@@ -72,23 +68,9 @@ export function usePracticeCatalog() {
       if (name) counts.set(name, (counts.get(name) ?? 0) + 1)
     }
   }
-  const tagRows = new Map<string, { categories: Set<string>; count: number }>()
-  if (complete && !tags.length) {
-    for (const item of complete) {
-      for (const tag of publicTags(item.tags)) {
-        const row = tagRows.get(tag) ?? { categories: new Set<string>(), count: 0 }
-        row.count++
-        if (item.category) row.categories.add(item.category)
-        tagRows.set(tag, row)
-      }
-    }
-  }
-  const choices = complete && !tags.length ? [...tagRows.keys()] : publicTags(data?.tags)
-
   return {
     query, view, category, level, difficultyLabel, difficulties, solved, tags, sources, isTeacher,
-    data, error, isValidating, pagination, tagRows,
-    choices: choices.sort((a, b) => a.localeCompare(b, 'zh-CN')),
+    data, error, isValidating, pagination,
     categoryCount: (name: string) => complete && !category ? (name ? counts.get(name) ?? 0 : data?.total) : undefined,
     filtered: request.size > 0,
     reset: () => update({ q: [], category: [], tag: [], status: [], difficulty: [], difficultyStars: [], source: [] }),

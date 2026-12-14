@@ -200,7 +200,7 @@ describe('赛题选盘与卷宗', () => {
     fireEvent.change(field, { target: { value: '第二项草稿' } })
     finish({ id: 90, status: AnswerResult.WrongAnswer })
     fireEvent.click(dialog.getByRole('button', { name: 'Flag 1' }))
-    expect(await dialog.findByText(/Flag 错误/)).toBeVisible()
+    await waitFor(() => expect(dialog.getByText(/Flag 错误/)).toBeVisible())
     expect(field).toHaveValue('第一项草稿')
     fireEvent.click(dialog.getByRole('button', { name: 'Flag 2' }))
     expect(dialog.queryByText(/Flag 错误/)).toBeNull()

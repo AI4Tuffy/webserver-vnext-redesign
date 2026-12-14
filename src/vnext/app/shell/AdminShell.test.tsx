@@ -64,9 +64,9 @@ describe('AdminShell', () => {
   it.each([
     [GameType.Jeopardy, ['CTF 题目']],
     [GameType.Theory, ['理论试卷']],
-    [GameType.AWDP, ['AWDP 管理']],
-    [GameType.Penetration, ['比赛环境']],
-    [GameType.Mixed, ['CTF 题目', '理论试卷', 'AWDP 管理', '比赛环境']],
+    [GameType.AWDP, ['AWDP 服务']],
+    [GameType.Penetration, ['渗透演练']],
+    [GameType.Mixed, ['CTF 题目', '理论试卷', 'AWDP 服务', '渗透演练']],
   ] as const)('limits the selected game menu to its format (%s)', (gameType, extra) => {
     game.mockReturnValue({ game: { title: '校赛', gameType } })
     renderShell('/admin/games/37/info')

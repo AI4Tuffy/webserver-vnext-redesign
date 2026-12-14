@@ -3,7 +3,7 @@ import { ChallengeEditDetailModel, ContainerStatus, EnvironmentType } from '@Api
 import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
 import { externalEntryHref } from '../../../../shared/urls'
 import { AdminEditorSection, StatusBadge } from '../../shared/AdminWorkbench'
-import { challengeEnvironmentLabel } from '../gamePresentation'
+import { challengeEnvironmentLabel } from '../../questions/challengeOptions'
 import type { RuntimeOperation } from './useChallengeRuntime'
 import styles from './AdminChallengeEditorPage.module.css'
 

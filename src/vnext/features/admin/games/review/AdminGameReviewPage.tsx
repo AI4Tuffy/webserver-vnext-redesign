@@ -2,9 +2,8 @@ import { Eye } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { ParticipationEditModel, ParticipationInfoModel, ParticipationStatus } from '@Api'
-import { FilterBar, IconButton, PageShell, PopoverSelect, SearchInput } from '../../../../shared'
-import { InlineFeedback } from '../../../../shared/Interaction'
-import { DataState } from '../../../../shared/Primitives'
+import { DataState, FilterBar, IconButton, InlineFeedback, PageShell, PopoverSelect, SearchInput } from '../../../../shared'
+import { TableIdentity } from '../../shared/TableIdentity'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameOperationsAdminApi } from '../../api'
@@ -57,7 +56,11 @@ export function AdminGameReviewPage() {
   }
 
   const columns: AdminDataColumn<ParticipationInfoModel>[] = [
-    { id: 'team', header: '战队', width: 'wide', render: (participation) => <div className={styles.teamIdentity}><strong>{participation.team.name ?? '未命名战队'}</strong><small>报名 #{participation.id} · 战队 #{participation.team.id ?? '—'}</small></div> },
+    {
+      id: 'team', header: '战队', width: 'wide',
+      render: participation => <TableIdentity title={participation.team.name ?? '未命名战队'}
+        detail={`报名 #${participation.id} · 战队 #${participation.team.id ?? '—'}`} />,
+    },
     { id: 'members', header: '成员', width: 'compact', visibility: 'tablet', render: (participation) => <span className={styles.mono}>{participation.registeredMembers.length} / {participation.team.members?.length ?? 0}</span> },
     { id: 'division', header: '赛区', width: 'medium', visibility: 'desktop', render: (participation) => participation.divisionId ? divisionMap.get(participation.divisionId) ?? `未知赛区 #${participation.divisionId}` : '未分配' },
     { id: 'status', header: '状态', width: 'compact', render: (participation) => { const meta = participationStatusMeta(participation.status); return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge> } },

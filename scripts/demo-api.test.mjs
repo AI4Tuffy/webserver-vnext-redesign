@@ -325,7 +325,7 @@ test('管理赛事按场次读取赛程、报名和赛制概况，访客与写�
     assert.equal((await member(path, 'POST')).status, 405, path)
   }
   const registrations = await get('/api/game/4/participations')
-  assert.deepEqual(registrations.map((row) => row.status), ['Accepted', 'Pending'])
+  assert.deepEqual(registrations.map((row) => row.status), ['Accepted', 'Pending', 'Accepted', 'Accepted'])
   const divisions = await get('/api/edit/games/4/divisions')
   for (const row of registrations) {
     assert.ok(divisions.some((division) => division.id === row.divisionId))
@@ -341,6 +341,48 @@ test('管理赛事按场次读取赛程、报名和赛制概况，访客与写�
   assert.equal((await get('/api/admin/theory/games/2/paper')).isPublished, false)
   assert.equal((await get('/api/admin/theory/games/4/paper')).isPublished, true)
   assert.equal((await get('/api/admin/awdp/games/3/status')).status, 'Finished')
-  assert.deepEqual(await get('/api/admin/pentest/games/5/teamlab'), { binding: null, rollout: null })
+  assert.equal((await get('/api/admin/pentest/games/5/teamlab')).rollout, null)
   assert.deepEqual(await get('/api/game/5/participations'), [])
+})
+
+test('管理练习详情沿用题面与附件，拒绝未登录读取和管理写入', async (t) => {
+  const { guest, get, member } = await preview(t)
+  assert.equal((await guest('/api/exercise/14/manage')).status, 401)
+  const rows = await get('/api/exercise/manage/page?Categories=Misc&Difficulties=Normal&Tags=时间序列')
+  assert.deepEqual(rows.items.map(item => item.id), [14])
+  const detail = await get('/api/exercise/14/manage')
+  assert.equal(detail.content, (await get('/api/exercise/14')).content)
+  assert.equal(detail.environment, 'Docker')
+  assert.equal(detail.attachment.attachmentType, 'Local')
+  assert.deepEqual(detail.flags, [])
+  assert.equal((await member('/api/exercise/14', 'PUT')).status, 405)
+})
+
+test('混合赛试卷、轮次、实例与演练场景对应已审核的队伍，配置仅供预览', async t => {
+  const { get, member, guest } = await preview(t)
+  const awdp = '/api/admin/awdp/games/4/'
+  const lab = '/api/admin/pentest/games/4/teamlab'
+  const bank = await get('/api/admin/theory/questions')
+  const paper = await get('/api/admin/theory/games/4/paper')
+  assert.ok(bank.length > paper.questions.length)
+  assert.ok(paper.questions.every(q => bank.some(item => item.id === q.sourceQuestionId)))
+  const accepted = (await get('/api/game/4/participations')).filter(row => row.status === 'Accepted').map(row => row.team.name)
+  const services = await get(awdp + 'services')
+  const instances = await get(awdp + 'instances')
+  assert.equal(instances.length, services.length)
+  assert.deepEqual(instances[0].teamStatuses.map(row => row.teamName), accepted)
+  assert.ok(instances[0].teamStatuses.some(row => row.lastCheckerStatus === 'Mumble'))
+  assert.equal((await get(awdp + 'patches')).total, accepted.length)
+  assert.ok((await get(awdp + 'attacklogs')).total > 0)
+  assert.equal((await get(awdp + 'scoreboard')).length, accepted.length)
+  const { binding, rollout } = await get(lab)
+  const assets = await get(lab + '/assets')
+  assert.ok(binding.objectives.every(o => assets.some(a => a.id === o.assetKey)))
+  assert.ok((await get(lab + '/releases')).some(r => r.releaseId === binding.activeReleaseId))
+  assert.equal(rollout.counts.ready, accepted.length)
+  assert.deepEqual((await get(lab + '/targets')).items.map(row => row.displayName), accepted)
+  for (const path of [awdp + 'services', lab + '/targets', lab + '/assets']) {
+    assert.equal((await guest(path)).status, 401)
+    assert.equal((await member(path, 'PUT')).status, 405)
+  }
 })

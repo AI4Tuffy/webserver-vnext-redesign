@@ -1,9 +1,12 @@
 import { ArrowLeft, Save, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
-import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router'
-import { ActionMenu, PageShell, SegmentedControl, segmentedItemClassName } from '../../../../shared'
-import { ChallengeBasics, ChallengeScoring, ChallengeStatement } from './ChallengeFields'
-import { ChallengeEnvironment } from './ChallengeEnvironment'
+import { useNavigate, useOutletContext, useParams } from 'react-router'
+import { ActionMenu, PageShell } from '../../../../shared'
+import { ChallengeBasics, ChallengeScoring } from './ChallengeFields'
+import { AdminSections } from '../../shared/AdminSections'
+import { ChallengeStatement } from '../../questions/QuestionFields'
+import { useChallengeSections } from '../../questions/useChallengeSections'
+import { ChallengeEnvironment } from '../../questions/ChallengeEnvironment'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
 import { DataState } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
@@ -13,11 +16,8 @@ import { gameAdminApi } from '../../api'
 import { AdminEditorActionBar, AdminEditorSection, AdminPageHeader, StatusBadge } from '../../shared/AdminWorkbench'
 import type { GameAdminOutletContext } from '../GameAdminShell'
 import { GameReadError } from '../GameReadError'
-import {
-  challengeConfigurationIssues,
-  challengeTypeLabel,
-  isContainerChallenge,
-} from '../gamePresentation'
+import { challengeConfigurationIssues } from '../gamePresentation'
+import { challengeTypeLabel } from '../../questions/challengeOptions'
 import { useChallengeRuntime } from './useChallengeRuntime'
 import layout from '../../shared/EditorLayout.module.css'
 import styles from './AdminChallengeEditorPage.module.css'
@@ -28,8 +28,6 @@ import {
   type ChallengeEditorFeedback,
   type EditorFeedback,
   challengeEditorDraft,
-  challengeSections,
-  type ChallengeSection,
   challengeUpdatePayload,
   type ChallengeEditorDraft,
   validateChallengeEditorDraft,
@@ -37,13 +35,6 @@ import {
 
 export function AdminChallengeEditorPage() {
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
-  const selectSection = (section: ChallengeSection) => {
-    const next = new URLSearchParams(params)
-    if (section === 'basic') next.delete('section')
-    else next.set('section', section)
-    setParams(next, { replace: true })
-  }
   const { challengeId } = useParams()
   const { game } = useOutletContext<GameAdminOutletContext>()
   const gameId = game.id as number
@@ -57,6 +48,7 @@ export function AdminChallengeEditorPage() {
   const [feedback, setFeedback] = useState<EditorFeedback | null>(null)
   const { request: challengeRequest, operation, run } = useChallengeRuntime(gameId, id, setFeedback)
   const challenge = challengeRequest.challenge
+  const { sections, section, selectSection } = useChallengeSections('game', challenge?.type)
 
   useVNextPageTitle(challenge ? `编辑 ${challenge.title}` : '题目工作台')
 
@@ -128,10 +120,7 @@ export function AdminChallengeEditorPage() {
     )
   }
 
-  const containerChallenge = isContainerChallenge(challenge.type)
   const fields = { draft, update }
-  const sections = challengeSections.filter(item => item.id !== 'environment' || containerChallenge)
-  const section = sections.find(item => item.id === params.get('section'))?.id ?? 'basic'
   const configurationIssues = challengeConfigurationIssues(challenge)
   const testContainer = challenge.testContainer
 
@@ -180,19 +169,7 @@ export function AdminChallengeEditorPage() {
         <InlineFeedback tone="danger">{errorMessage(challengeRequest.error, '题目详情刷新失败。')}</InlineFeedback>
       ) : null}
 
-      <SegmentedControl aria-label="题目设置" role="group" size="sm" activeKey={section}>
-        {sections.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            className={segmentedItemClassName}
-            aria-pressed={section === item.id}
-            onClick={() => selectSection(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </SegmentedControl>
+      <AdminSections label="题目设置" section={section} sections={sections} onChange={selectSection} />
 
       <form id="challenge-config" hidden={section === 'resources'} onSubmit={save}>
         <div className={layout.stack}>
@@ -201,7 +178,9 @@ export function AdminChallengeEditorPage() {
           {section === 'scoring' && <ChallengeScoring {...fields} />}
           {section === 'environment' && (
             <>
-              <ChallengeEnvironment {...fields} type={challenge.type} />
+              <ChallengeEnvironment {...fields} type={challenge.type} trafficCapture={{
+                enabled: draft.enableTrafficCapture, onChange: enableTrafficCapture => update({ enableTrafficCapture }),
+              }} />
               <AdminChallengeRuntimePanel
                 challenge={challenge}
                 dirty={dirty}

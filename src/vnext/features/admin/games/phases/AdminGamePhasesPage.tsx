@@ -1,9 +1,8 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
-import { IconButton, PageShell } from '../../../../shared'
-import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
-import { DataState } from '../../../../shared/Primitives'
+import { ActionButton, DataState, InlineFeedback, PageShell, VNextConfirmDialog } from '../../../../shared'
+import { EditDeleteActions } from '../../shared/TableActions'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { AdminGamePhase, gameOperationsAdminApi } from '../../api'
@@ -16,7 +15,7 @@ import {
 import { formatAdminDate } from '../../shared/adminFormat'
 import { GameReadError } from '../GameReadError'
 import type { GameAdminOutletContext } from '../GameAdminShell'
-import styles from '../GameOperations.module.css'
+import styles from './AdminGamePhasesPage.module.css'
 import { useAdminGamePhases } from '../useGameOperations'
 import { PhaseEditorDialog } from './PhaseEditorDialog'
 import { phaseDurationLabel, phaseLifecycle } from './phaseModel'
@@ -111,14 +110,7 @@ export function AdminGamePhasesPage() {
     {
       id: 'action', header: '操作', width: 'compact', align: 'right',
       render: phase => (
-        <span className={styles.rowActions}>
-          <IconButton label={`编辑 ${phase.name}`} size="sm" shape="rounded" tone="ghost" onClick={() => openEditor(phase)}>
-            <Pencil size={16} />
-          </IconButton>
-          <IconButton label={`删除 ${phase.name}`} size="sm" shape="rounded" tone="ghost" data-danger onClick={() => setDeleteTarget(phase)}>
-            <Trash2 size={16} />
-          </IconButton>
-        </span>
+        <EditDeleteActions name={phase.name} onEdit={() => openEditor(phase)} onDelete={() => setDeleteTarget(phase)} />
       ),
     },
   ]

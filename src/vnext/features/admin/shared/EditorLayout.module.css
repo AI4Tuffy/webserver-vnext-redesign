@@ -1,4 +1,5 @@
 .stack,
+.resources,
 .pair {
   display: grid;
   min-width: 0;
@@ -13,4 +14,36 @@
   .pair {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.resources {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1080px) {
+  .resources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .resources { grid-template-columns: minmax(0, 1fr); }
+}
+
+.heading {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yn-space-3);
+}
+
+@media (max-width: 480px) {
+  .sections[data-size='sm'] {
+    --segment-padding: 6px;
+  }
+}
+
+.note {
+  font-size: var(--yn-font-sm);
+  color: var(--yn-color-muted);
 }

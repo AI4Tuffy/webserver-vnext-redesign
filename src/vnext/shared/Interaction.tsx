@@ -33,7 +33,7 @@ export function acquireBodyScrollLock() {
 interface ActionAppearance {
   tone?: ActionTone
   shape?: 'rounded' | 'pill'
-  size?: 'sm' | 'md'
+  size?: 'sm' | 'md' | 'field'
   icon?: ReactNode
 }
 
