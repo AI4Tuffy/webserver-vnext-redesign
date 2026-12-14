@@ -1,5 +1,4 @@
-import { Menu } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { type ComponentProps, type ReactNode } from 'react'
 import {
   CursorPaginationBar,
   DataTable,
@@ -49,20 +48,14 @@ export {
   PaginationBar,
   ResourceMeter,
   SpecItem as MetricItem,
-  SpecStrip as MetricStrip,
   StatusBadge,
   ToolbarGroup,
 }
 
-export function FilterToolbar({ children }: { children: ReactNode }) {
-  return <FilterBar className={styles.filters}>{children}</FilterBar>
+export function MetricStrip(props: ComponentProps<typeof SpecStrip>) {
+  return <SpecStrip ruled={false} {...props} />
 }
 
-export function MobileAdminMenuButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button aria-label="打开管理导航" className={styles.mobileMenuButton} onClick={onClick} type="button">
-      <Menu size={18} />
-      管理导航
-    </button>
-  )
+export function FilterToolbar({ children }: { children: ReactNode }) {
+  return <FilterBar className={styles.filters}>{children}</FilterBar>
 }

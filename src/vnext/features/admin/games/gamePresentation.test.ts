@@ -58,6 +58,19 @@ describe('game admin presentation', () => {
     expect(toLocalDateTimeInput(fromLocalDateTimeInput(complete))).toBe(complete)
   })
 
+  it('allows text-only static challenges and checks dynamic attachments on each rule', () => {
+    const detail = {
+      title: '示例', category: ChallengeCategory.Web, isEnabled: true, acceptedCount: 0,
+      containerImage: '', submissionLimit: 0, originalScore: 100, minScoreRate: 0.25, difficulty: 5,
+      flags: [{ id: 1 }], attachment: null,
+    }
+    expect(challengeConfigurationIssues({ ...detail, type: ChallengeType.StaticAttachment })).toEqual([])
+    expect(challengeConfigurationIssues({ ...detail, type: ChallengeType.DynamicAttachment }))
+      .toEqual(['有判题规则未绑定动态附件'])
+    expect(challengeConfigurationIssues({ ...detail, type: ChallengeType.DynamicAttachment, flags: [] }))
+      .toEqual(['缺少 Flag'])
+  })
+
   it('reports only configuration facts available in challenge detail', () => {
     expect(
       challengeConfigurationIssues({

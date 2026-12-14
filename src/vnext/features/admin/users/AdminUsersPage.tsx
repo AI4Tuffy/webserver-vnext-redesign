@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Role, type UserInfoModel } from '@Api'
 import { SearchInput, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
@@ -14,8 +14,6 @@ import {
   AdminPageHeader,
   DataTable,
   FilterToolbar,
-  MetricItem,
-  MetricStrip,
   PaginationBar,
   StatusBadge,
   ToolbarGroup,
@@ -73,12 +71,6 @@ export function AdminUsersPage() {
   }, [query, queryState])
 
   const source = usersRequest.page?.items ?? []
-  const metrics = useMemo(() => ({
-    active: source.filter((user) => user.emailConfirmed && user.role !== Role.Banned).length,
-    disabled: source.filter((user) => !user.emailConfirmed || user.role === Role.Banned).length,
-    privileged: source.filter((user) => user.role === Role.Admin || user.role === Role.SuperAdmin).length,
-  }), [source])
-
   const columns: AdminDataColumn<UserInfoModel>[] = [
     { id: 'user', header: '用户', width: 'wide', render: userIdentity },
     { id: 'role', header: '角色', width: 'compact', render: (user) => <StatusBadge tone={adminRoleTone(user.role)}>{adminRoleLabel(user.role)}</StatusBadge> },
@@ -96,12 +88,6 @@ export function AdminUsersPage() {
         actions={<ActionButton icon={<Plus size={16} />} onClick={() => setCreateOpen(true)} tone="primary" type="button">新建用户</ActionButton>}
         title="用户管理"
       />
-      <MetricStrip>
-        <MetricItem label="用户总数" value={usersRequest.page?.total ?? 0} />
-        <MetricItem detail="当前加载页" label="可登录" tone={metrics.active ? 'success' : 'neutral'} value={metrics.active} />
-        <MetricItem detail="当前加载页" label="停用" tone={metrics.disabled ? 'danger' : 'neutral'} value={metrics.disabled} />
-        <MetricItem detail="管理员与超级管理员" label="高权限" tone={metrics.privileged ? 'warning' : 'neutral'} value={metrics.privileged} />
-      </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
           <SearchInput shape="rounded" label="搜索用户" onValueChange={setQuery} placeholder="用户名、实名、邮箱、学号或用户 ID" value={query} />

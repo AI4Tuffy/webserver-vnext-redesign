@@ -6,11 +6,11 @@ import { DataState } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { AdminPageHeader } from '../../shared/AdminWorkbench'
 import { teamLabGameAdminApi, type TeamLabGameReleaseOption, type TeamLabGameRollout, type TeamLabGameTarget } from '../../api/teamlabGameAdminApi'
-import { supportsTeamLabGame, type GameAdminOutletContext } from '../GameAdminShell'
+import { hasGameSection } from '../gameSections'
+import type { GameAdminOutletContext } from '../GameAdminShell'
 import { GameObjectiveBindingEditor } from './GameObjectiveBindingEditor'
 import { TeamLabReleaseSelector } from './TeamLabReleaseSelector'
 import { TeamLabRolloutControls } from './TeamLabRolloutControls'
-import { TeamLabRolloutSummary } from './TeamLabRolloutSummary'
 import { TeamLabTargetDrawer } from './TeamLabTargetDrawer'
 import { TeamLabTargetTable } from './TeamLabTargetTable'
 import { useGameTeamLab } from './useGameTeamLab'
@@ -26,7 +26,7 @@ export function AdminGameTeamLabPage() {
   const [selectedTarget, setSelectedTarget] = useState<TeamLabGameTarget | null>(null)
 
   if (gameId <= 0) return <DataState description="比赛编号无效。" title="无法打开 比赛环境" />
-  if (!supportsTeamLabGame(game.gameType)) {
+  if (!hasGameSection(game.gameType, 'pentest')) {
     return <DataState description="仅渗透演练和混合赛制可以绑定 TeamLab 场景。" title="当前赛制不支持 TeamLab" />
   }
   if (data.isLoading) return <DataState loading title="比赛环境加载中" />
@@ -107,10 +107,7 @@ export function AdminGameTeamLabPage() {
         rollout={data.state.rollout}
       />
       {data.state.rollout ? (
-        <>
-          <TeamLabRolloutSummary rollout={data.state.rollout} />
-          <TeamLabTargetTable onSelect={setSelectedTarget} targets={data.targets} />
-        </>
+        <TeamLabTargetTable onSelect={setSelectedTarget} rollout={data.state.rollout} targets={data.targets} />
       ) : (
         <section className={styles.notPrepared}><Network size={20} /><DataState description="" title="比赛环境尚未准备" /></section>
       )}

@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Edit3, Flag, Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { TextField } from '../../../../shared/FormControls'
+import { NumericField } from '../../../../shared/FormControls'
+import { IconButton } from '../../../../shared/Toolbar'
 import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
 import { errorMessage } from '../../../../shared/errors'
 import type {
@@ -121,14 +122,12 @@ export function GameObjectiveBindingEditor({
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
 
       <div className={styles.objectiveSettings}>
-        <TextField
+        <NumericField
           disabled={interactionLocked}
           label="每队最大重置次数"
-          max={100}
-          min={0}
+          placeholder="0"
           onValueChange={(value) => { setMaxResetCount(Number(value)); setDirty(true); setFeedback(null) }}
-          type="number"
-          value={maxResetCount}
+          value={maxResetCount || ''}
         />
         <div className={styles.objectiveTotal}><Flag size={17} /><strong>{objectives.length}</strong><span>个目标</span><strong>{objectives.reduce((sum, item) => sum + item.score, 0)}</strong><span>总分</span></div>
       </div>
@@ -148,10 +147,10 @@ export function GameObjectiveBindingEditor({
                 {!objective.visible ? <small>已隐藏</small> : null}
               </div>
               <div className={styles.objectiveRowActions}>
-                <button aria-label={`上移 ${objective.title}`} disabled={interactionLocked || index === 0} onClick={() => move(index, -1)} title="上移" type="button"><ArrowUp size={15} /></button>
-                <button aria-label={`下移 ${objective.title}`} disabled={interactionLocked || index === objectives.length - 1} onClick={() => move(index, 1)} title="下移" type="button"><ArrowDown size={15} /></button>
-                <button aria-label={`编辑 ${objective.title}`} disabled={interactionLocked} onClick={() => setSelected(objective)} title="编辑" type="button"><Edit3 size={15} /></button>
-                <button aria-label={`删除 ${objective.title}`} disabled={interactionLocked} onClick={() => changed(objectives.filter((item) => item.clientId !== objective.clientId))} title="删除" type="button"><Trash2 size={15} /></button>
+                <IconButton label={`上移 ${objective.title}`} disabled={interactionLocked || index === 0} onClick={() => move(index, -1)} title="上移" shape="rounded" size="sm" tone="ghost"><ArrowUp size={15} /></IconButton>
+                <IconButton label={`下移 ${objective.title}`} disabled={interactionLocked || index === objectives.length - 1} onClick={() => move(index, 1)} title="下移" shape="rounded" size="sm" tone="ghost"><ArrowDown size={15} /></IconButton>
+                <IconButton label={`编辑 ${objective.title}`} disabled={interactionLocked} onClick={() => setSelected(objective)} title="编辑" shape="rounded" size="sm" tone="ghost"><Edit3 size={15} /></IconButton>
+                <IconButton label={`删除 ${objective.title}`} disabled={interactionLocked} onClick={() => changed(objectives.filter((item) => item.clientId !== objective.clientId))} title="删除" data-danger="true" shape="rounded" size="sm" tone="ghost"><Trash2 size={15} /></IconButton>
               </div>
             </article>
           ))}

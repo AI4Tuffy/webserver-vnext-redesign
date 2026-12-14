@@ -18,6 +18,7 @@ import {
   StatusBadge,
   ToolbarGroup,
 } from '../shared/AdminWorkbench'
+import { challengeTypeLabel } from '../games/gamePresentation'
 import { ExerciseEditorDrawer } from './ExerciseEditorDrawer'
 import { exerciseAdminApi, useAdminExercises } from './exerciseAdminApi'
 import styles from './AdminExercisesPage.module.css'
@@ -40,7 +41,7 @@ export function AdminExercisesPage() {
     {
       id: 'exercise',
       header: '题目',
-      width: 'wide',
+      width: 'medium',
       render: (exercise) => (
         <div className={styles.identity}>
           <strong>{exercise.title}</strong>
@@ -48,9 +49,9 @@ export function AdminExercisesPage() {
         </div>
       ),
     },
-    { id: 'category', header: '分类', width: 'compact', render: (exercise) => exercise.category || 'Misc' },
-    { id: 'difficulty', header: '难度', width: 'compact', render: (exercise) => exercise.difficulty || 'Baby' },
-    { id: 'type', header: '类型', width: 'medium', visibility: 'desktop', render: (exercise) => exercise.type },
+    { id: 'category', visibility: 'tablet', header: '分类', width: 'compact', render: (exercise) => exercise.category || 'Misc' },
+    { id: 'difficulty', visibility: 'tablet', header: '难度', width: 'compact', render: (exercise) => exercise.difficulty || 'Baby' },
+    { id: 'type', header: '类型', width: 'medium', visibility: 'desktop', render: (exercise) => challengeTypeLabel(exercise.type) },
     {
       id: 'status',
       header: '状态',
@@ -97,10 +98,10 @@ export function AdminExercisesPage() {
         actions={<ActionButton icon={<Plus size={16} />} onClick={() => { setEditingId(null); setEditorOpen(true) }} tone="primary" type="button">创建练习题</ActionButton>}
         title="练习题库"
       />
-      <MetricStrip>
-        <MetricItem detail="符合筛选的公共题目" label="题目总数" value={request.data?.total ?? '—'} />
-        <MetricItem detail="符合筛选的启用题目" label="已启用" tone="success" value={request.data?.enabledCount ?? '—'} />
-        <MetricItem detail="符合筛选的容器题型" label="动态环境" value={request.data?.containerCount ?? '—'} />
+      <MetricStrip className={styles.metrics}>
+        <MetricItem label="题目总数" value={request.data?.total ?? '—'} />
+        <MetricItem label="已启用" tone="success" value={request.data?.enabledCount ?? '—'} />
+        <MetricItem label="动态环境" value={request.data?.containerCount ?? '—'} />
       </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>

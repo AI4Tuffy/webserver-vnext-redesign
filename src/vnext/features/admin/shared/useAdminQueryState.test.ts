@@ -1,7 +1,32 @@
+import { act, renderHook } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { numericEnumValue, patchQuery, positiveInteger } from './useAdminQueryState'
+import { numericEnumValue, patchQuery, positiveInteger, useAdminLocalPage, useAdminQueryState } from './useAdminQueryState'
 
 describe('admin query state helpers', () => {
+  it('combines filter changes made before the previous navigation renders', () => {
+    const { result } = renderHook(() => useAdminQueryState(), { wrapper: MemoryRouter })
+    act(() => result.current.update({ q: '冬季', type: 'Mixed', status: 'running' }))
+    act(() => {
+      result.current.update({ q: '' }, { replace: true })
+      result.current.update({ type: '' })
+      expect(result.current.getSearch()).toBe('?status=running')
+    })
+    expect(result.current.params.toString()).toBe('status=running')
+  })
+
+  it('keeps a requested page during loading, then clamps to the loaded results', () => {
+    const { result, rerender } = renderHook((items: number[] | undefined) => {
+      const query = useAdminQueryState()
+      return { query, ...useAdminLocalPage(items, query, 2) }
+    }, { wrapper: MemoryRouter })
+    act(() => result.current.query.update({ page: 3 }))
+    expect(result.current.query.page).toBe(3)
+    rerender([1, 2, 3])
+    expect(result.current.query.page).toBe(2)
+    expect(result.current.rows).toEqual([3])
+  })
+
   it('uses the fallback for missing or invalid page numbers', () => {
     expect(positiveInteger(null, 1)).toBe(1)
     expect(positiveInteger('0', 1)).toBe(1)

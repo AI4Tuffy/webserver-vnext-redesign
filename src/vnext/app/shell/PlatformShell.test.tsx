@@ -149,8 +149,8 @@ describe('PlatformShell navigation', () => {
     expect(nav.queryByRole('button', { name: /全部/ })).not.toBeInTheDocument()
   })
 
-  it('puts one management entry in the shared rail and keeps it active on a management deep link', () => {
-    const nav = renderNavigation('/admin/teamlab/environments/demo-campus', true)
+  it('links administrators to the separate workspace from the public navigation', () => {
+    const nav = renderNavigation('/games', true)
     const links = nav.getAllByRole('link')
     const managementLink = nav.getByRole('link', { name: '管理' })
 
@@ -163,7 +163,7 @@ describe('PlatformShell navigation', () => {
       '/posts',
       '/admin',
     ])
-    expect(links.filter((link) => link.getAttribute('aria-current') === 'page')).toEqual([managementLink])
+    expect(managementLink).not.toHaveAttribute('aria-current')
     expect(nav.getByRole('link', { name: '首页' }).parentElement).toContainElement(managementLink)
     expect(nav.queryByRole('button', { name: /全部/ })).not.toBeInTheDocument()
   })

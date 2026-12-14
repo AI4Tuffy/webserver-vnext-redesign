@@ -25,5 +25,8 @@
 - [赛事与培训转场维护](records/2026-12-14-motion-maintenance.md)
 - [战队纪念册与解题月记](records/2026-12-14-team-album.md)
 - [练习题纸、靶机等待与解题回执](records/2026-12-14-practice-sheet.md)
+- [原平台联调与管理端改造评估](records/2026-12-14-platform-integration.md)
+- [独立管理工作台与两级导航](records/2026-12-14-admin-workbench.md)
+- [赛事管理第一轮与赛务总览](records/2026-12-14-contest-workbench.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

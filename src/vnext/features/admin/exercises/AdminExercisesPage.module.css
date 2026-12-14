@@ -4,8 +4,8 @@
   padding: var(--yn-space-7) var(--yn-page-gutter) 72px;
 }
 
-.page > section:nth-of-type(1) {
-  margin-top: var(--yn-space-5);
+.page .metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .identity {
@@ -50,5 +50,6 @@
 }
 
 @media (max-width: 760px) {
+  .identity { max-width: calc(100vw - 245px); }
   .page { padding-top: var(--yn-space-5); }
 }

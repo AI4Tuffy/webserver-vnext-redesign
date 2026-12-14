@@ -15,6 +15,19 @@
   font-weight: 400;
   cursor: pointer;
 }
+.root[data-shape='rounded'] .trigger {
+  width: 100%;
+  min-height: var(--yn-field-height);
+  border-radius: var(--yn-radius-md);
+  gap: var(--yn-space-2);
+  padding-inline: var(--yn-space-3);
+  font-size: var(--yn-font-md);
+}
+.trigger:focus-visible,
+.trigger[aria-expanded='true'] {
+  outline: 2px solid var(--yn-color-focus);
+  outline-offset: -1px;
+}
 .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arrow { flex: none; transition: transform var(--yn-motion-fast) ease; }
 .trigger[aria-expanded="true"] .arrow { transform: rotate(180deg); }

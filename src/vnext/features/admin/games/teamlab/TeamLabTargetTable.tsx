@@ -1,24 +1,27 @@
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import { memo, useMemo } from 'react'
 import { InlineFeedback } from '../../../../shared/Interaction'
-import { DataState } from '../../../../shared/Primitives'
+import { DataState, SectionHeader } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { CursorPaginationBar, DataTable, StatusBadge, type AdminDataColumn } from '../../shared/AdminWorkbench'
 import { formatAdminDate } from '../../shared/adminFormat'
-import type { TeamLabGameTarget } from '../../api/teamlabGameAdminApi'
-import { targetStatusMeta } from './teamLabGamePresentation'
+import type { TeamLabGameRollout, TeamLabGameTarget } from '../../api/teamlabGameAdminApi'
+import { rolloutDescription, rolloutStatusMeta, targetStatusMeta } from './teamLabGamePresentation'
 import type { useGameTeamLab } from './useGameTeamLab'
 import styles from './TeamLabGame.module.css'
 
 type TargetState = ReturnType<typeof useGameTeamLab>['targets']
 
 export const TeamLabTargetTable = memo(function TeamLabTargetTable({
+  rollout,
   targets,
   onSelect,
 }: {
+  rollout: TeamLabGameRollout
   targets: TargetState
   onSelect: (target: TeamLabGameTarget) => void
 }) {
+  const meta = rolloutStatusMeta[rollout.status]
   const columns = useMemo<AdminDataColumn<TeamLabGameTarget>[]>(() => [
     {
       id: 'team',
@@ -40,9 +43,11 @@ export const TeamLabTargetTable = memo(function TeamLabTargetTable({
 
   return (
     <section className={styles.targetsSection} aria-labelledby="teamlab-targets-title">
-      <header className={styles.sectionHeader}>
-        <div><h2 id="teamlab-targets-title">队伍环境</h2></div>
-      </header>
+      <SectionHeader
+        title={<span id="teamlab-targets-title">队伍环境</span>}
+        description={rolloutDescription(rollout.counts)}
+        actions={<StatusBadge pulse={meta.active} tone={meta.tone}>{meta.label}</StatusBadge>}
+      />
       {targets.isLoading ? <DataState loading title="队伍环境加载中" /> : targets.error ? (
         <InlineFeedback tone="danger">{errorMessage(targets.error, '队伍环境加载失败。')}</InlineFeedback>
       ) : targets.page?.items.length ? (

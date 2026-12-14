@@ -12,7 +12,7 @@
   align-content: start;
   gap: 6px;
   padding-top: var(--yn-space-3);
-  border-top: 1px solid var(--yn-color-border-strong);
+  border-top: 1px solid var(--spec-tone, var(--yn-color-border-strong));
 }
 
 .specStrip[data-density='comfortable'] .specItem {
@@ -21,23 +21,23 @@
 }
 
 .specItem[data-tone='success'] {
-  border-top-color: var(--yn-color-brand);
+  --spec-tone: var(--yn-color-brand);
 }
 
 .specItem[data-tone='info'] {
-  border-top-color: var(--yn-color-info);
+  --spec-tone: var(--yn-color-info);
 }
 
 .specItem[data-tone='warning'] {
-  border-top-color: var(--yn-color-warning);
+  --spec-tone: var(--yn-color-warning);
 }
 
 .specItem[data-tone='danger'] {
-  border-top-color: var(--yn-color-danger);
+  --spec-tone: var(--yn-color-danger);
 }
 
 .specItem[data-tone='accent'] {
-  border-top-color: var(--yn-color-signal);
+  --spec-tone: var(--yn-color-signal);
 }
 
 .specLabel,
@@ -65,6 +65,15 @@
   font-family: var(--yn-font-serif);
   font-size: clamp(26px, 2.4vw, 34px);
   font-weight: 400;
+}
+
+.specStrip[data-ruled='false'] .specItem {
+  border: none;
+  padding-top: 0;
+}
+
+.specStrip[data-ruled='false'] .specValue {
+  color: var(--spec-tone, var(--yn-color-text));
 }
 
 .meter {

@@ -10,6 +10,7 @@ import {
   EditorialPlate,
   HairlineItem,
   HairlineList,
+  NumericField,
   PageHeader,
   SearchInput,
   SelectControl,
@@ -19,6 +20,23 @@ import {
 } from './index'
 
 describe('unified shared UI kit', () => {
+  it('keeps empty and intermediate decimal drafts in a text field', async () => {
+    const user = userEvent.setup()
+    function Score() {
+      const [value, setValue] = useState('0.25')
+      return <NumericField decimal label="最低得分率" onValueChange={setValue} value={value} />
+    }
+    render(<Score />)
+    const input = screen.getByRole('textbox', { name: '最低得分率' })
+    expect(input).toHaveAttribute('inputmode', 'decimal')
+    await user.clear(input)
+    expect(input).toHaveValue('')
+    await user.type(input, '0.')
+    expect(input).toHaveValue('0.')
+    await user.type(input, '.３5')
+    expect(input).toHaveValue('0.35')
+  })
+
   it('renders PageHeader with optional eyebrow', () => {
     const { rerender } = render(<PageHeader description="平台说明" title="平台公告" />)
     expect(screen.getByRole('heading', { name: '平台公告' })).toBeVisible()

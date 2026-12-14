@@ -13,7 +13,7 @@ const historyDateTime = new Intl.DateTimeFormat('zh-CN', {
 const dateTime = (value: number) => historyDateTime.format(value)
 
 type TimeWindow = [start: number, end: number]
-const margin = { top: 12, right: 12, bottom: 12, left: 0 }
+const margin = { top: 12, right: 40, bottom: 12, left: 0 }
 const yAxisWidth = 40
 const xAxisHeight = 30
 

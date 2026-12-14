@@ -2,14 +2,15 @@ import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router'
 import { GameNotice } from '@Api'
-import { SearchInput } from '../../../../shared'
+import { FilterBar, IconButton, PageShell, SearchInput } from '../../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
 import { DataState } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameOperationsAdminApi } from '../../api'
-import { AdminDataColumn, AdminPageHeader, DataTable, FilterToolbar, MetricItem, MetricStrip, ToolbarGroup } from '../../shared/AdminWorkbench'
+import { AdminDataColumn, AdminPageHeader, DataTable, ToolbarGroup } from '../../shared/AdminWorkbench'
 import { formatAdminDate } from '../../shared/adminFormat'
+import { GameReadError } from '../GameReadError'
 import type { GameAdminOutletContext } from '../GameAdminShell'
 import styles from '../GameOperations.module.css'
 import { noticeContent, noticeSummary } from '../gameOperationsPresentation'
@@ -33,12 +34,6 @@ export function AdminGameNoticesPage() {
 
   useVNextPageTitle(`${game.title} · 比赛公告`)
 
-  const metrics = useMemo(() => ({
-    total: notices.length,
-    recent: notices.filter((notice) => notice.time >= Date.now() - 24 * 60 * 60_000).length,
-    latest: notices[0]?.time ?? null,
-  }), [notices])
-
   const openEditor = (notice: GameNotice | null) => {
     setActiveNotice(notice)
     setEditorOpen(true)
@@ -59,25 +54,23 @@ export function AdminGameNoticesPage() {
   }
 
   const columns: AdminDataColumn<GameNotice>[] = [
-    { id: 'content', header: '公告内容', width: 'wide', render: (notice) => <div className={styles.identity}><strong className={styles.noticeText}>{noticeSummary(notice)}</strong><small>公告 #{notice.id}</small></div> },
-    { id: 'time', header: '发布时间', width: 'medium', render: (notice) => <div className={styles.timeIdentity}><time>{formatAdminDate(notice.time, false)}</time><small>服务器记录</small></div> },
-    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (notice) => <span className={styles.rowActions}><button aria-label={`编辑公告 #${notice.id}`} className={styles.iconButton} onClick={() => openEditor(notice)} type="button"><Pencil size={16} /></button><button aria-label={`删除公告 #${notice.id}`} className={styles.iconButton} data-danger onClick={() => setDeleteTarget(notice)} type="button"><Trash2 size={16} /></button></span> },
+    { id: 'content', header: '公告内容', width: 'wide', render: (notice) => <div className={styles.identity}><strong className={styles.noticeText}>{noticeSummary(notice)}</strong><small>公告 #{notice.id}<span className={styles.mobileTime}> · {formatAdminDate(notice.time, false)}</span></small></div> },
+    { id: 'time', header: '发布时间', width: 'medium', visibility: 'tablet', render: (notice) => <div className={styles.timeIdentity}><time>{formatAdminDate(notice.time, false)}</time></div> },
+    { id: 'action', header: '操作', width: 'compact', align: 'right', render: (notice) => <span className={styles.rowActions}><IconButton label={`编辑公告 #${notice.id}`} size="sm" shape="rounded" tone="ghost" onClick={() => openEditor(notice)}><Pencil size={16} /></IconButton><IconButton label={`删除公告 #${notice.id}`} size="sm" shape="rounded" tone="ghost" data-danger onClick={() => setDeleteTarget(notice)}><Trash2 size={16} /></IconButton></span> },
   ]
 
+  if (request.error) {
+    return <GameReadError title="比赛公告" error={request.error} retry={() => request.mutate()} />
+  }
+
   return (
-    <div className={styles.page}>
+    <PageShell>
       <AdminPageHeader actions={<ActionButton icon={<Plus size={16} />} onClick={() => openEditor(null)} tone="primary" type="button">发布公告</ActionButton>} title="比赛公告" />
-      <MetricStrip>
-        <MetricItem detail="普通比赛公告" label="公告总数" value={metrics.total} />
-        <MetricItem detail="最近 24 小时" label="近期发布" tone={metrics.recent ? 'info' : 'neutral'} value={metrics.recent} />
-        <MetricItem detail="最近一次" label="最新发布" value={metrics.latest ? formatAdminDate(metrics.latest, false) : '—'} />
-      </MetricStrip>
-      <FilterToolbar><ToolbarGroup grow><SearchInput shape="rounded" label="搜索比赛公告" onValueChange={setQuery} placeholder="公告内容或编号" value={query} /></ToolbarGroup></FilterToolbar>
+      <FilterBar><ToolbarGroup grow><SearchInput shape="rounded" label="搜索比赛公告" onValueChange={setQuery} placeholder="公告内容或编号" value={query} /></ToolbarGroup></FilterBar>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
-      {request.error ? <InlineFeedback tone="danger">{errorMessage(request.error, '比赛公告加载失败。')}</InlineFeedback> : null}
       {request.isLoading ? <DataState description="正在读取比赛公告。" loading title="公告加载中" /> : <DataTable caption="比赛公告管理列表" columns={columns} emptyDescription="发布公告后会显示在选手比赛工作区。" emptyTitle="尚未发布比赛公告" onRowClick={openEditor} rowKey={(notice) => notice.id} rows={filtered} />}
       <GameNoticeDialog gameId={gameId} notice={activeNotice} onClose={() => { setEditorOpen(false); setActiveNotice(null) }} onSaved={request.mutate} open={editorOpen} />
       <VNextConfirmDialog description="删除后选手端将不再返回该公告。" message={deleteTarget ? `将删除公告“${noticeSummary(deleteTarget, 80)}”。` : ''} onClose={() => setDeleteTarget(null)} onConfirm={remove} open={Boolean(deleteTarget)} title="删除比赛公告？" />
-    </div>
+    </PageShell>
   )
 }

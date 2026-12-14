@@ -1,10 +1,13 @@
 import { Dices, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { ChallengeInfoModel, Division, GameInfoModel, GameType } from '@Api'
-import { SelectField, TextField } from '../../../../shared/FormControls'
+import { ChallengeInfoModel, Division, GameInfoModel } from '@Api'
+import { hasGameSection } from '../gameSections'
+import { PopoverField, TextField } from '../../../../shared/FormControls'
+import { IconButton } from '../../../../shared'
 import { ActionButton, InlineFeedback, VNextDrawer, type DrawerRequestClose } from '../../../../shared/Interaction'
 import { errorMessage } from '../../../../shared/errors'
 import { gameOperationsAdminApi } from '../../api'
+import layout from '../../shared/EditorLayout.module.css'
 import styles from '../GameOperations.module.css'
 import {
   divisionCreatePayload,
@@ -65,7 +68,7 @@ export function DivisionEditorDrawer({
   const [selectedChallengeId, setSelectedChallengeId] = useState('')
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState<string | null>(null)
-  const ctf = game.gameType === GameType.Jeopardy || game.gameType === GameType.Mixed
+  const ctf = hasGameSection(game.gameType, 'challenges')
 
   useEffect(() => {
     if (!open) return
@@ -116,7 +119,6 @@ export function DivisionEditorDrawer({
 
   return (
     <VNextDrawer
-      eyebrow="GAME DIVISION"
       footer={(requestClose) => <><ActionButton disabled={saving} onClick={() => requestClose()} type="button">取消</ActionButton><ActionButton disabled={saving} onClick={() => save(requestClose)} tone="primary" type="button">{saving ? '正在保存' : division ? '保存赛区' : '创建赛区'}</ActionButton></>}
       onClose={onClose}
       open={open}
@@ -128,7 +130,7 @@ export function DivisionEditorDrawer({
         <section className={styles.drawerSection}>
           <h3>赛区身份</h3>
           <p>邀请码为空时不要求赛区邀请码；比赛全局邀请码仍在比赛信息页维护。</p>
-          <div className={styles.fieldGrid}>
+          <div className={layout.pair}>
             <TextField label="赛区名称" maxLength={31} onValueChange={(value) => setDraft((current) => ({ ...current, name: value }))} required value={draft.name} />
             <div className={styles.overrideToolbar}>
               <TextField label="赛区邀请码" maxLength={32} onValueChange={(value) => setDraft((current) => ({ ...current, inviteCode: value }))} value={draft.inviteCode} />
@@ -154,10 +156,13 @@ export function DivisionEditorDrawer({
           <section className={styles.drawerSection}>
             <h3>题目权限覆盖</h3>
             <div className={styles.overrideToolbar}>
-              <SelectField label="选择题目" onValueChange={setSelectedChallengeId} value={selectedChallengeId}>
-                <option value="">请选择题目</option>
-                {availableChallenges.map((challenge) => <option key={challenge.id} value={challenge.id}>#{challenge.id} {challenge.title}</option>)}
-              </SelectField>
+              <PopoverField
+                label="选择题目" onChange={setSelectedChallengeId} value={selectedChallengeId} disabled={saving}
+                options={[
+                  { value: '', label: '请选择题目' },
+                  ...availableChallenges.map(item => ({ value: String(item.id), label: `#${item.id} ${item.title}` })),
+                ]}
+              />
               <ActionButton disabled={!selectedChallengeId} icon={<Plus size={16} />} onClick={addOverride} type="button">添加覆盖</ActionButton>
             </div>
             {draft.challengeConfigs.length ? (
@@ -166,7 +171,7 @@ export function DivisionEditorDrawer({
                   <div className={styles.overrideItem} key={config.challengeId}>
                     <div className={styles.overrideHeader}>
                       <strong>{challengeMap.get(config.challengeId)?.title ?? `未知题目 #${config.challengeId}`}</strong>
-                      <button aria-label={`移除题目 #${config.challengeId} 权限覆盖`} className={styles.iconButton} data-danger onClick={() => setDraft((current) => ({ ...current, challengeConfigs: current.challengeConfigs.filter((item) => item.challengeId !== config.challengeId) }))} type="button"><Trash2 size={16} /></button>
+                      <IconButton label={`移除题目 #${config.challengeId} 权限覆盖`} size="sm" shape="rounded" tone="ghost" data-danger onClick={() => setDraft((current) => ({ ...current, challengeConfigs: current.challengeConfigs.filter((item) => item.challengeId !== config.challengeId) }))}><Trash2 size={16} /></IconButton>
                     </div>
                     <PermissionGrid challengeScoped disabled={saving} mask={config.permissions} onChange={(permissions) => setDraft((current) => ({ ...current, challengeConfigs: current.challengeConfigs.map((item) => item.challengeId === config.challengeId ? { ...item, permissions } : item) }))} />
                   </div>

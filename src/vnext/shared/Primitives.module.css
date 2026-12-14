@@ -14,7 +14,7 @@
 }
 
 .pageHeading[data-density='compact'] {
-  padding-bottom: var(--yn-space-5);
+  padding-bottom: var(--yn-compact-header-padding, var(--yn-space-5));
 }
 
 .pageCopy,
@@ -156,6 +156,12 @@
   .pageHeading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .pageHeading[data-density='compact'] {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--yn-space-3);
   }
 
   .pageHeading[data-illustrated='true'],

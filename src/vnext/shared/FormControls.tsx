@@ -1,12 +1,14 @@
 import { ChevronDown, Eye, EyeOff } from 'lucide-react'
 import {
   ChangeEventHandler,
+  type ComponentProps,
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
   useState,
 } from 'react'
+import { PopoverSelect } from './PopoverSelect'
 import styles from './FormControls.module.css'
 
 type FieldChromeProps = {
@@ -23,9 +25,10 @@ function FieldChrome({
   required,
   children,
   hideLabel,
-}: FieldChromeProps & { children: ReactNode; hideLabel?: boolean }) {
+  as: Element = 'label',
+}: FieldChromeProps & { children: ReactNode; hideLabel?: boolean; as?: 'div' | 'label' }) {
   return (
-    <label className={styles.field}>
+    <Element className={styles.field}>
       <span className={hideLabel ? styles.hiddenLabel : styles.label}>
         {label}
         {required ? <span aria-hidden="true" className={styles.requiredMark}>*</span> : null}
@@ -36,7 +39,15 @@ function FieldChrome({
       ) : hint ? (
         <small className={styles.hint}>{hint}</small>
       ) : null}
-    </label>
+    </Element>
+  )
+}
+
+export function PopoverField({ label, required, hint, error, ...props }: FieldChromeProps & Omit<ComponentProps<typeof PopoverSelect>, 'shape'>) {
+  return (
+    <FieldChrome as="div" label={label} required={required} hint={hint} error={error}>
+      <PopoverSelect label={label} required={required} shape="rounded" {...props} />
+    </FieldChrome>
   )
 }
 
@@ -71,6 +82,28 @@ export function TextField({
         {...props}
       />
     </FieldChrome>
+  )
+}
+
+/** 保留编辑中的空串和小数点，数值范围由表单在提交前校验。 */
+export function NumericField({ decimal = false, value, onValueChange, ...field }: FieldChromeProps & {
+  decimal?: boolean
+  value: string | number
+  placeholder?: string
+  disabled?: boolean
+  onValueChange: (value: string) => void
+}) {
+  return (
+    <TextField
+      {...field}
+      type="text"
+      inputMode={decimal ? 'decimal' : 'numeric'}
+      value={value}
+      onValueChange={text => {
+        const next = text.normalize('NFKC').trim()
+        if ((decimal ? /^\d*\.?\d*$/ : /^\d*$/).test(next)) onValueChange(next)
+      }}
+    />
   )
 }
 
@@ -214,17 +247,20 @@ export function FileField({
   label,
   hint,
   accept,
+  disabled,
   onChange,
 }: {
   label: string
   hint?: string
   accept?: string
+  disabled?: boolean
   onChange: (file: File | null) => void
 }) {
   return (
     <FieldChrome hint={hint} label={label}>
       <input
         accept={accept}
+        disabled={disabled}
         className={`${styles.input} ${styles.fileInput}`}
         onChange={(event) => onChange(event.currentTarget.files?.[0] ?? null)}
         type="file"

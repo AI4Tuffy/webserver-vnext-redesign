@@ -11,8 +11,12 @@ import {
 import styles from './Toolbar.module.css'
 
 /** 标准筛选工具条：把搜索框、切换胶囊与过滤控件贴近结果列表排布。 */
-export function FilterBar({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={className ? `${styles.toolbar} ${className}` : styles.toolbar}>{children}</section>
+export function FilterBar({ children, className, layout }: {
+  children: ReactNode
+  className?: string
+  layout?: 'search'
+}) {
+  return <section data-layout={layout} className={className ? `${styles.toolbar} ${className}` : styles.toolbar}>{children}</section>
 }
 
 export const FilterToolbar = FilterBar

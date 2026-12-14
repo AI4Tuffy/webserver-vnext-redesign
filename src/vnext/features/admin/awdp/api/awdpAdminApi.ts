@@ -19,6 +19,9 @@ export const awdpAdminApi = {
       .filter((item) => item.status === ImageStatus.Ready && item.registryUrl)
       .map((item) => ({ id: item.id, name: item.name, registryUrl: item.registryUrl as string }))
   },
+  async status(gameId: number) {
+    return normalizeAwdpStatus((await api.awdpAdmin.awdpAdminGetStatus(gameId)).data)
+  },
   async snapshot(gameId: number): Promise<AwdpAdminSnapshot> {
     const [services, status, instances, scoreboard, attackLogs, patches] = await Promise.all([
       api.awdpAdmin.awdpAdminGetServices(gameId),

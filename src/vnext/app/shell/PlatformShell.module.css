@@ -112,3 +112,30 @@
     width: 100%;
   }
 }
+
+.returnLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding-inline: 12px;
+  color: var(--yn-color-text-secondary);
+  font-size: var(--yn-font-sm);
+  white-space: nowrap;
+  border-radius: var(--yn-radius-pill);
+}
+
+.returnLink:hover {
+  color: var(--yn-color-text);
+  background: var(--yn-color-surface-stone);
+}
+
+@media (max-width: 520px) {
+  .returnText {
+    display: none;
+  }
+
+  .wordmark {
+    gap: var(--yn-space-1);
+  }
+}

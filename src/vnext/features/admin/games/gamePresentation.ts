@@ -38,6 +38,8 @@ export function gameTypeLabel(type?: GameType) {
   return 'CTF Jeopardy'
 }
 
+export const gameTypeOptions = Object.values(GameType).map(value => ({ value, label: gameTypeLabel(value) }))
+
 export function gameLifecycle(game: Pick<GameInfoModel, 'start' | 'end'>, now = Date.now()): GameLifecycle {
   if (game.start > now) return 'scheduled'
   if (game.end <= now) return 'ended'
@@ -125,11 +127,11 @@ export function validateGameImportFile(file: Pick<File, 'name' | 'size' | 'type'
   return issues
 }
 
-export function challengeTypeLabel(type?: ChallengeType) {
+export function challengeTypeLabel(type?: string) {
   if (type === ChallengeType.DynamicContainer) return '动态容器'
   if (type === ChallengeType.StaticContainer) return '静态容器'
   if (type === ChallengeType.DynamicAttachment) return '动态附件'
-  return '静态附件'
+  return type === ChallengeType.StaticAttachment ? '静态附件' : type || '—'
 }
 
 export function challengeCategoryLabel(category?: ChallengeCategory) {
@@ -141,6 +143,9 @@ export function challengeEnvironmentLabel(environment?: EnvironmentType | null) 
   if (environment === EnvironmentType.WindowsVM) return 'Windows VM'
   return '无环境'
 }
+
+export const challengeCategoryOptions = Object.values(ChallengeCategory).map(value => ({ value, label: challengeCategoryLabel(value) }))
+export const challengeTypeOptions = Object.values(ChallengeType).map(value => ({ value, label: challengeTypeLabel(value) }))
 
 export function isContainerChallenge(type?: ChallengeType) {
   return type === ChallengeType.DynamicContainer || type === ChallengeType.StaticContainer
@@ -165,8 +170,10 @@ export function challengeConfigurationIssues(challenge: ChallengeInfoModel | Cha
   if ('flagTemplate' in challenge && challenge.type === ChallengeType.DynamicContainer && !challenge.flagTemplate?.trim()) {
     issues.push('缺少动态 Flag 模板')
   }
-  if ('attachment' in challenge && challenge.type === ChallengeType.StaticAttachment && !challenge.attachment) {
-    issues.push('缺少题目附件')
+  // 静态附件型也用于纯题面题，只有动态附件题要求每条规则绑定文件。
+  if ('flags' in challenge && challenge.type === ChallengeType.DynamicAttachment &&
+    challenge.flags.some(flag => !flag.attachment)) {
+    issues.push('有判题规则未绑定动态附件')
   }
   return issues
 }

@@ -1,30 +1,6 @@
+.standalonePage {
+  --yn-page-max-width: 1320px;
+  --yn-page-gutter: clamp(16px, 3vw, 40px);
+}
+
 .filters { margin-block: var(--yn-space-5); }
-
-.mobileMenuButton {
-  display: inline-flex;
-  min-height: 36px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-pill);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-text);
-  cursor: pointer;
-  font-size: var(--yn-font-sm);
-  font-weight: 600;
-  transition:
-    background-color var(--yn-motion-fast) ease-in-out,
-    border-color var(--yn-motion-fast) ease-in-out;
-}
-
-.mobileMenuButton:hover {
-  border-color: var(--yn-color-border-strong);
-  background: var(--yn-color-surface-muted);
-}
-
-.mobileMenuButton:focus-visible {
-  outline: 2px solid var(--yn-color-focus);
-  outline-offset: 2px;
-  box-shadow: var(--yn-shadow-focus);
-}

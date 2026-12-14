@@ -1,5 +1,6 @@
 .statusPill {
   display: inline-flex;
+  width: fit-content;
   min-height: 24px;
   align-items: center;
   gap: 5px;

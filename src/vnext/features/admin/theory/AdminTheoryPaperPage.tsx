@@ -7,6 +7,7 @@ import { TextAreaField, TextField } from '../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
+import { useUnsavedChangesWarning } from '../shared/useUnsavedChangesWarning'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import {
   normalizedTheoryPaper,
@@ -22,8 +23,6 @@ import {
   AdminEditorActionBar,
   AdminEditorSection,
   AdminPageHeader,
-  MetricItem,
-  MetricStrip,
   PaginationBar,
   StatusBadge,
 } from '../shared/AdminWorkbench'
@@ -113,12 +112,7 @@ export function AdminTheoryPaperPage() {
   const dirty = Boolean(draft && baseline && JSON.stringify(normalizedTheoryPaper(draft)) !== JSON.stringify(baseline))
   const totalScore = draft ? theoryPaperTotalScore(draft) : 0
 
-  useEffect(() => {
-    if (!dirty) return undefined
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  useUnsavedChangesWarning(dirty)
 
   const setQuestions = (next: TheoryPaperQuestionEditModel[]) => {
     setDraft((current) => current ? { ...current, questions: normalizedTheoryPaper({ ...current, questions: next }).questions } : current)
@@ -213,13 +207,10 @@ export function AdminTheoryPaperPage() {
     <div className={styles.page}>
       <AdminPageHeader
         title="理论试卷"
+        description={paperRequest.paper.isPublished
+          ? paperRequest.paper.publishedAt ? `已发布于 ${formatAdminDate(paperRequest.paper.publishedAt, false)}` : '已发布'
+          : '草稿'}
       />
-      <MetricStrip density="comfortable">
-        <MetricItem detail="当前试卷" label="题目数量" value={questions.length} />
-        <MetricItem detail="不含部分分" label="试卷总分" value={totalScore} />
-        <MetricItem detail={`题库 ${banks.length} 个`} label="可用题目" value={bankQuestions.length} />
-        <MetricItem detail={paperRequest.paper.publishedAt ? formatAdminDate(paperRequest.paper.publishedAt, false) : '尚未发布'} label="发布状态" value={paperRequest.paper.isPublished ? '已发布' : '草稿'} />
-      </MetricStrip>
       {paperRequest.paper.isPublished ? (
         <InlineFeedback>保存会将已发布的试卷转为草稿。有选手提交答卷后无法编辑。</InlineFeedback>
       ) : null}
@@ -234,7 +225,7 @@ export function AdminTheoryPaperPage() {
           </AdminEditorSection>
           <section className={styles.selectedSection}>
             <header>
-              <div><span>PAPER STRUCTURE</span><h2>已选题目</h2></div>
+              <h2>已选题目</h2>
               <div className={styles.bulkScore}>
                 <TextField label="统一分值" min={1} onValueChange={(value) => setUniformScore(Math.max(1, Number(value) || 1))} type="number" value={uniformScore} />
                 <ActionButton disabled={!questions.length} onClick={() => setQuestions(questions.map((question) => ({ ...question, score: uniformScore })))} type="button">应用全部</ActionButton>
@@ -264,7 +255,7 @@ export function AdminTheoryPaperPage() {
           </section>
         </main>
         <aside className={styles.bankColumn}>
-          <header><div><span>QUESTION SOURCE</span><h2>共享题库</h2></div><StatusBadge tone="info">最多 5000 条</StatusBadge></header>
+          <header><h2>共享题库</h2><StatusBadge tone="info">最多 5000 条</StatusBadge></header>
           <TextField label="搜索题目" onValueChange={setKeyword} value={keyword} />
           <div className={styles.filterRow}>
             <label><span>题型</span><SelectControl aria-label="筛选组卷题型" onChange={(event) => setTypeFilter(event.currentTarget.value as TheoryQuestionType | '')} value={typeFilter}><option value="">全部题型</option>{Object.values(TheoryQuestionType).map((type) => <option key={type} value={type}>{theoryQuestionTypeLabel(type)}</option>)}</SelectControl></label>

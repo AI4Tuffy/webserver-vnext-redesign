@@ -20,8 +20,6 @@ import {
   AdminPageHeader,
   DataTable,
   FilterToolbar,
-  MetricItem,
-  MetricStrip,
   PaginationBar,
   StatusBadge,
   ToolbarGroup,
@@ -84,8 +82,6 @@ export function AdminTheoryResultsPage() {
   const pageCount = Math.max(1, Math.ceil(filteredSubmissions.length / PAGE_SIZE))
   const page = Math.min(queryState.page, pageCount)
   const submissionRows = filteredSubmissions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const submittedCount = submissions.filter((item) => item.status === TheoryAnswerSheetStatus.Submitted).length
-  const draftCount = submissions.length - submittedCount
   const paperMaximumScore = paperRequest.paper ? theoryPaperTotalScore(paperRequest.paper) : 0
   const maximumScore = scoreboard.reduce((maximum, item) => Math.max(maximum, item.maxScore ?? 0), paperMaximumScore)
 
@@ -178,12 +174,6 @@ export function AdminTheoryResultsPage() {
         }
         title="理论成绩"
       />
-      <MetricStrip density="comfortable">
-        <MetricItem detail="已审核参赛队伍" label="榜单队伍" value={scoreboard.length} />
-        <MetricItem detail="最终提交不可修改" label="已提交答卷" tone={submittedCount ? 'success' : 'neutral'} value={submittedCount} />
-        <MetricItem detail="尚未计入队伍成绩" label="草稿答卷" tone={draftCount ? 'warning' : 'neutral'} value={draftCount} />
-        <MetricItem detail="一队取成员最高分" label="试卷满分" value={maximumScore || '—'} />
-      </MetricStrip>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       {request.error ? <InlineFeedback tone="danger">{errorMessage(request.error, '理论成绩加载失败。')}</InlineFeedback> : null}
       {paperRequest.error ? <InlineFeedback tone="danger">{errorMessage(paperRequest.error, '试卷满分读取失败。')}</InlineFeedback> : null}
@@ -193,7 +183,7 @@ export function AdminTheoryResultsPage() {
         <>
           <section className={styles.section}>
             <header className={styles.sectionHeader}>
-              <div><span>TEAM SCOREBOARD</span><h2>队伍榜单</h2></div>
+              <h2>队伍榜单</h2>
               <p>每支队伍只计入成员最终提交中的最高分；同分时较早提交优先。</p>
             </header>
             <DataTable
@@ -208,7 +198,7 @@ export function AdminTheoryResultsPage() {
           </section>
           <section className={styles.section}>
             <header className={styles.sectionHeader}>
-              <div><span>ANSWER SHEETS</span><h2>个人答卷摘要</h2></div>
+              <h2>个人答卷摘要</h2>
             </header>
             <FilterToolbar>
               <ToolbarGroup grow>

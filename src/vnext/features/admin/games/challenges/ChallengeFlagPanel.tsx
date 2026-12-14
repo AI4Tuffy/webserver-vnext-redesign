@@ -9,14 +9,16 @@ import {
   FlagScoreMode,
   TaskStatus,
 } from '@Api'
+import { safeResourceHref } from '../../../../shared/urls'
+import { IconButton } from '../../../../shared/Toolbar'
 import { ActionButton, VNextConfirmDialog } from '../../../../shared/Interaction'
 import { gameAdminApi } from '../../api'
 import { StatusBadge } from '../../shared/AdminWorkbench'
+import type { ChallengeEditorFeedback } from './challengeEditorModel'
 import { FlagEditorDialog } from './FlagEditorDialog'
 import { flagCreatePayload, type FlagEditorDraft } from './flagEditorModel'
+import layout from '../../shared/EditorLayout.module.css'
 import styles from './ChallengeEditorPanels.module.css'
-
-export type ChallengeEditorFeedback = (tone: 'success' | 'danger' | 'neutral', message: string) => void
 
 function answerTypeLabel(answerType?: AnswerType) {
   if (answerType === AnswerType.File) return '文件答案'
@@ -98,7 +100,7 @@ export function ChallengeFlagPanel({
   }
 
   return (
-    <div className={styles.panelStack}>
+    <div className={layout.stack}>
       <div className={styles.panelToolbar}>
         <div>
           <strong>{flags.length} 条判题规则</strong>
@@ -132,32 +134,32 @@ export function ChallengeFlagPanel({
                 <StatusBadge tone="info">{answerTypeLabel(item.answerType)}</StatusBadge>
                 <span>{item.scoreMode === FlagScoreMode.FixedScore ? `${item.fixedScore ?? 0} 分` : '继承动态分值'}</span>
                 <span>{item.maxAttempts ? `${item.maxAttempts} 次` : '不限尝试'}</span>
-                {item.attachment?.url ? (
-                  <a href={item.attachment.url} rel="noreferrer" target="_blank">
+                {safeResourceHref(item.attachment?.url) ? (
+                  <a href={item.attachment?.url ?? undefined} rel="noreferrer" target="_blank">
                     附件 <ExternalLink size={13} />
                   </a>
                 ) : null}
               </div>
               <div className={styles.rowActions}>
-                <button
-                  aria-label={`编辑 ${flagLabel(item)}`}
+                <IconButton
+                  label={`编辑 ${flagLabel(item)}`}
                   disabled={pending}
                   onClick={() => {
                     setEditingFlag(item)
                     setDialogOpen(true)
                   }}
-                  type="button"
+                  shape="rounded" size="sm" tone="ghost"
                 >
                   <Edit3 size={15} />
-                </button>
-                <button
-                  aria-label={`删除 ${flagLabel(item)}`}
+                </IconButton>
+                <IconButton
+                  label={`删除 ${flagLabel(item)}`}
                   disabled={pending}
                   onClick={() => setDeletingFlag(item)}
-                  type="button"
+                  data-danger="true" shape="rounded" size="sm" tone="ghost"
                 >
                   <Trash2 size={15} />
-                </button>
+                </IconButton>
               </div>
             </article>
           ))}

@@ -4,15 +4,16 @@ import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
 import { externalEntryHref } from '../../../../shared/urls'
 import { AdminEditorSection, StatusBadge } from '../../shared/AdminWorkbench'
 import { challengeEnvironmentLabel } from '../gamePresentation'
+import type { RuntimeOperation } from './useChallengeRuntime'
 import styles from './AdminChallengeEditorPage.module.css'
 
-export type RuntimeOperation = {
-  kind: 'create' | 'destroy'
-  startedAt: number
-  ticketId?: string
-}
-
-function runtimeStatus(status?: ContainerStatus) {
+function runtimeStatus(instance: ChallengeEditDetailModel['testContainer'], operation: RuntimeOperation | null) {
+  if (operation) {
+    const label = operation.kind === 'create' ? '创建排队中' : '销毁排队中'
+    return { label: operation.queuedAt === undefined ? '提交中' : label, tone: 'info' as const }
+  }
+  if (!instance) return { label: '未创建', tone: 'neutral' as const }
+  const status = instance.status
   if (status === ContainerStatus.Running) return { label: '运行中', tone: 'success' as const }
   if (status === ContainerStatus.Pending) return { label: '部署中', tone: 'info' as const }
   return { label: '已销毁', tone: 'neutral' as const }
@@ -35,7 +36,6 @@ interface AdminChallengeRuntimePanelProps {
   dirty: boolean
   operation: RuntimeOperation | null
   refreshing: boolean
-  containerChallenge: boolean
   draftEnvironment: EnvironmentType
   onCreate: () => Promise<void>
   onDestroy: () => Promise<void>
@@ -47,14 +47,13 @@ export function AdminChallengeRuntimePanel({
   dirty,
   operation,
   refreshing,
-  containerChallenge,
   draftEnvironment,
   onCreate,
   onDestroy,
   onRefresh,
 }: AdminChallengeRuntimePanelProps) {
   const testContainer = challenge.testContainer
-  const status = runtimeStatus(testContainer?.status)
+  const status = runtimeStatus(testContainer, operation)
   const entryHref = externalEntryHref(testContainer?.entry)
 
   return (
@@ -62,19 +61,11 @@ export function AdminChallengeRuntimePanel({
       description="仅 Docker 题目支持创建测试实例。"
       title="测试实例"
     >
-      {draftEnvironment === EnvironmentType.Docker && containerChallenge ? (
+      {draftEnvironment === EnvironmentType.Docker ? (
         <div className={styles.runtimePanel}>
           <div className={styles.runtimeHeader}>
             <div>
-              <StatusBadge pulse={Boolean(operation)} tone={operation ? 'info' : status.tone}>
-                {operation
-                  ? operation.kind === 'create'
-                    ? '创建排队中'
-                    : '销毁排队中'
-                  : testContainer
-                    ? status.label
-                    : '未创建'}
-              </StatusBadge>
+              <StatusBadge pulse={Boolean(operation)} tone={status.tone}>{status.label}</StatusBadge>
               <span>
                 {challengeEnvironmentLabel(challenge.environment)} · {challenge.containerImage}
               </span>
@@ -133,7 +124,7 @@ export function AdminChallengeRuntimePanel({
           ) : null}
           {operation?.ticketId ? <code className={styles.ticket}>QUEUE {operation.ticketId}</code> : null}
         </div>
-      ) : draftEnvironment === EnvironmentType.WindowsVM && containerChallenge ? (
+      ) : draftEnvironment === EnvironmentType.WindowsVM ? (
         <div className={styles.passiveEnvironment}>
           后端尚未提供 Windows VM 管理员测试实例接口。请保存配置后，通过专用测试比赛验证选手实例流程。
         </div>

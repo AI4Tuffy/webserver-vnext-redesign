@@ -1,6 +1,6 @@
 import { Save } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { PasswordField, SelectField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
+import { NumericField, PasswordField, PopoverField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
 import { ActionButton, VNextDrawer } from '../../../../shared/Interaction'
 import type { TeamLabGameAsset } from '../../api/teamlabGameAdminApi'
 import type { GameObjectiveDraft } from './gameObjectiveModel'
@@ -53,17 +53,23 @@ export function GameObjectiveEditorDrawer({
       {draft ? (
         <div className={styles.objectiveForm}>
           <div className={styles.objectiveFormGrid}>
-            <SelectField label="绑定资产" onValueChange={(assetKey) => update({ assetKey })} required value={draft.assetKey}>
-              <option value="">请选择资产</option>
-              {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}
-            </SelectField>
+            <PopoverField
+              label="绑定资产"
+              onChange={assetKey => update({ assetKey })}
+              required
+              value={draft.assetKey}
+              options={[
+                { value: '', label: '请选择资产' },
+                ...assets.map(asset => ({ value: asset.id, label: asset.name })),
+              ]}
+            />
           </div>
           <TextField label="标题" maxLength={128} onValueChange={(title) => update({ title })} required value={draft.title} />
           <TextAreaField label="说明" maxLength={1024} onValueChange={(description) => update({ description: description || null })} value={draft.description ?? ''} />
           <div className={styles.objectiveFormGrid}>
             <TextField label="分类" maxLength={64} onValueChange={(category) => update({ category })} required value={draft.category} />
-            <TextField label="分数" min={0} onValueChange={(value) => update({ score: Number(value) })} required type="number" value={draft.score} />
-            <TextField label="最大提交次数" min={0} onValueChange={(value) => update({ maxAttempts: Number(value) })} required type="number" value={draft.maxAttempts} />
+            <NumericField label="分数" onValueChange={(value) => update({ score: Number(value) })} placeholder="0" value={draft.score || ''} />
+            <NumericField label="最大提交次数" onValueChange={(value) => update({ maxAttempts: Number(value) })} placeholder="0" value={draft.maxAttempts || ''} />
           </div>
 
           <div className={styles.objectiveToggleGroup}>

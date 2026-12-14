@@ -22,9 +22,9 @@ async function fetchAllImages(filters: AdminImageFilters) {
   return items
 }
 
-export function useAdminImages(filters: AdminImageFilters) {
+export function useAdminImages(filters: AdminImageFilters, enabled = true) {
   const result = useSWR(
-    ['vnext:admin:images', filters.search ?? '', filters.imageType ?? 'all', filters.osType ?? 'all'],
+    enabled ? ['vnext:admin:images', filters.search ?? '', filters.imageType ?? 'all', filters.osType ?? 'all'] : null,
     () => fetchAllImages(filters),
     {
       revalidateOnFocus: false,
@@ -38,7 +38,7 @@ export function useAdminImages(filters: AdminImageFilters) {
   return {
     images: result.data,
     error: result.error,
-    isLoading: !result.data && !result.error,
+    isLoading: enabled && !result.data && !result.error,
     isRefreshing: result.isValidating,
     mutate: result.mutate,
   }

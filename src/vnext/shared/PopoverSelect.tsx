@@ -8,11 +8,13 @@ type Props = {
   value: string
   options: readonly Option[]
   onChange: (value: string) => void
+  shape?: 'pill' | 'rounded'
   triggerLabel?: ReactNode
   disabled?: boolean
+  required?: boolean
 }
 
-export function PopoverSelect({ label, value, options, onChange, triggerLabel, disabled }: Props) {
+export function PopoverSelect({ label, value, options, onChange, triggerLabel, disabled, required, shape = 'pill' }: Props) {
   const listId = useId()
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -101,12 +103,14 @@ export function PopoverSelect({ label, value, options, onChange, triggerLabel, d
     }
   }
   return (
-    <div className={styles.root} ref={root}>
+    <div className={styles.root} data-shape={shape} ref={root}>
       <button
         type="button"
+        value={value}
         role="combobox"
         aria-label={label}
         aria-expanded={expanded}
+        aria-required={required}
         aria-controls={expanded ? listId : undefined}
         aria-haspopup="listbox"
         aria-activedescendant={expanded ? listId + '-' + active : undefined}

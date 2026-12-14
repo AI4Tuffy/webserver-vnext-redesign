@@ -4,10 +4,6 @@
   padding: var(--yn-space-7) var(--yn-page-gutter) 72px;
 }
 
-.page > section:nth-of-type(1) {
-  margin-top: var(--yn-space-5);
-}
-
 .userIdentity,
 .identitySummary {
   display: flex;

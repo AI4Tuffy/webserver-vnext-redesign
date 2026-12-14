@@ -48,7 +48,10 @@ describe('DataTable', () => {
     )
 
     const row = screen.getByRole('row', { name: 'worker-01 查看' })
-    fireEvent.click(within(row).getByRole('button', { name: '查看' }))
+    const button = within(row).getByRole('button', { name: '查看' })
+    expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true)
+    expect(fireEvent.keyDown(button, { key: ' ' })).toBe(true)
+    fireEvent.click(button)
 
     expect(onAction).toHaveBeenCalledOnce()
     expect(onRowClick).not.toHaveBeenCalled()

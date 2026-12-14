@@ -64,16 +64,10 @@
   gap: var(--yn-space-4);
 }
 
-.selectedSection > header span,
-.bankColumn > header span {
-  color: var(--yn-color-brand-strong);
-  font-family: var(--yn-font-mono);
-  font-size: var(--yn-font-xs);
-}
-
 .selectedSection h2,
 .bankColumn h2 {
-  margin: 5px 0 0;
+  min-width: 0;
+  margin: 0;
   font-size: var(--yn-font-xl);
 }
 

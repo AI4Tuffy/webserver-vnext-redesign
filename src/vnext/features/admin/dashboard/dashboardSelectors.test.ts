@@ -1,7 +1,7 @@
-import { ImageStatus, ImageType, NodeStatus, OSType } from '@Api'
 import { describe, expect, it } from 'vitest'
-import type { GlobalInstanceInventory, ImageTemplateSummary, NodeSummary } from '../api'
-import { deriveDashboardMetrics } from './dashboardSelectors'
+import { ImageStatus, ImageType, NodeStatus, OSType } from '@Api'
+import type { GlobalInstanceInventory, GlobalInstanceItem, ImageTemplateSummary, NodeSummary } from '../api'
+import { deriveDashboardMetrics, instancesNeedingAttention } from './dashboardSelectors'
 
 describe('dashboard selectors', () => {
   it('uses allocated plus reserved capacity and preserves inventory coverage', () => {
@@ -29,11 +29,27 @@ describe('dashboard selectors', () => {
     expect(deriveDashboardMetrics(nodes, images, inventory)).toMatchObject({
       onlineNodes: 1,
       schedulableNodes: 1,
-      dockerAvailable: 4,
-      vmAvailable: 3,
+      docker: { value: 6, max: 10 },
+      vm: { value: 2, max: 5 },
       activeInstances: 2,
       instanceCoverage: '1/2',
       imageErrors: 1,
     })
   })
+})
+
+it('prioritizes failures and labels expirations within the next 15 minutes', () => {
+  const now = Date.now()
+  const items = [
+    { status: 'Running', expectedStopAt: null },
+    { status: 'Running', expectedStopAt: now + 15 * 60_000 },
+    { status: 'Running', expectedStopAt: now + 15 * 60_000 + 1 },
+    { status: 'Running', expectedStopAt: now },
+    { status: 'Failed', expectedStopAt: now - 1 },
+  ] as GlobalInstanceItem[]
+  expect(instancesNeedingAttention(items, now).map(({ status }) => status.label)).toEqual([
+    '异常',
+    '已到期',
+    '即将到期',
+  ])
 })

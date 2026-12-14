@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 
 export function positiveInteger(value: string | null, fallback: number) {
@@ -28,6 +28,9 @@ export function patchQuery(
 
 export function useAdminQueryState(defaultPageSize = 20) {
   const [params, setParams] = useSearchParams()
+  // 路由提交前的连续输入要叠加，后退或前进后以地址栏为准。
+  const latest = useRef(params)
+  useLayoutEffect(() => { latest.current = params }, [params])
   const page = positiveInteger(params.get('page'), 1)
   const pageSize = positiveInteger(params.get('pageSize'), defaultPageSize)
 
@@ -36,9 +39,10 @@ export function useAdminQueryState(defaultPageSize = 20) {
       patch: Record<string, string | number | null | undefined>,
       options: { replace?: boolean; resetPage?: boolean } = {}
     ) => {
-      setParams(patchQuery(params, patch, options.resetPage ?? true), { replace: options.replace })
+      latest.current = patchQuery(latest.current, patch, options.resetPage ?? true)
+      setParams(latest.current, { replace: options.replace })
     },
-    [params, setParams]
+    [setParams]
   )
 
   const setPage = useCallback(
@@ -49,5 +53,25 @@ export function useAdminQueryState(defaultPageSize = 20) {
     [update]
   )
 
-  return { params, page, pageSize, update, setPage }
+  const getSearch = useCallback(() => {
+    const query = latest.current.toString()
+    return query ? '?' + query : ''
+  }, [])
+
+  return { params, page, pageSize, update, setPage, getSearch }
+}
+
+/** 仅在本地筛选结果到齐后修正越界页码，避免初次加载覆盖深链接。 */
+export function useAdminLocalPage<T>(
+  items: T[] | undefined,
+  { page: requested, update }: ReturnType<typeof useAdminQueryState>,
+  size: number
+) {
+  const pageCount = Math.max(1, Math.ceil((items?.length ?? 0) / size))
+  const page = Math.min(requested, pageCount)
+  const ready = items !== undefined
+  useEffect(() => {
+    if (ready && requested !== page) update({ page: page === 1 ? null : page }, { replace: true })
+  }, [ready, requested, page, update])
+  return { pageCount, page, rows: items?.slice((page - 1) * size, page * size) ?? [] }
 }

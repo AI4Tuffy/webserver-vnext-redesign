@@ -1,3 +1,4 @@
+export { MarkdownEditor } from './MarkdownEditor'
 export { ActionMenu, type ActionMenuItem } from './ActionMenu'
 export { CatalogPagination, CursorPaginationBar, PaginationBar } from './CatalogPagination'
 export {
@@ -10,7 +11,9 @@ export {
 } from './DataView'
 export {
   FileField,
+  NumericField,
   PasswordField,
+  PopoverField,
   SelectControl,
   SelectField,
   TextAreaField,

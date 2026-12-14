@@ -5,7 +5,7 @@ import { TrainingCourseEditModel, TrainingCourseEnrollmentPolicy, TrainingCourse
 import { FileField, SelectField, TextAreaField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
 import { EditorActionBar, EditorSection } from '../../../../shared/Layout'
-import { MarkdownContent } from '../../../../shared/MarkdownContent'
+import { MarkdownEditor } from '../../../../shared/MarkdownEditor'
 import { DataState, PosterImage, StatusPill } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
@@ -243,20 +243,14 @@ export function TrainingCourseEditorPage() {
               rows={4}
               value={draft.summary}
             />
-            <div className={styles.markdownGrid}>
-              <TextAreaField
-                className={styles.source}
-                label="课程介绍 Markdown"
-                onValueChange={(value) => updateDraftField('description', value)}
-                placeholder="## 课程目标"
-                rows={18}
-                value={draft.description}
-              />
-              <article className={styles.preview}>
-                <header className={styles.previewTitle}>实时预览</header>
-                <MarkdownContent source={draft.description || '暂无课程介绍。'} />
-              </article>
-            </div>
+            <MarkdownEditor
+              label="课程介绍 Markdown"
+              onValueChange={(value) => updateDraftField('description', value)}
+              placeholder="## 课程目标"
+              rows={18}
+              value={draft.description}
+              emptyPreview="暂无课程介绍。"
+            />
           </div>
         </EditorSection>
 

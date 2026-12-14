@@ -6,12 +6,13 @@ import { DataState } from './Primitives'
 import styles from './DataView.module.css'
 
 export type ColumnWidth = 'compact' | 'medium' | 'wide'
-export type ColumnVisibility = 'always' | 'desktop' | 'wide'
+export type ColumnVisibility = 'always' | 'tablet' | 'desktop' | 'wide'
 
 export interface DataColumn<T> {
   id: string
   header: ReactNode
   render: (row: T) => ReactNode
+  cellClassName?: string
   width?: ColumnWidth
   visibility?: ColumnVisibility
   align?: 'left' | 'right'
@@ -140,7 +141,7 @@ export function DataTable<T>({
   }
 
   const activateWithKeyboard = (row: T, event: KeyboardEvent<HTMLTableRowElement>) => {
-    if (!onRowClick || (event.key !== 'Enter' && event.key !== ' ')) return
+    if (event.target !== event.currentTarget || !onRowClick || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
     onRowClick(row)
   }
@@ -154,7 +155,7 @@ export function DataTable<T>({
       >
         <caption className={styles.tableCaption}>{caption}</caption>
         <thead>
-          <tr className={styles.tableHeadRow}>
+          <tr>
             {columns.map((column) => (
               <th
                 className={styles.tableHeadCell}
@@ -185,7 +186,7 @@ export function DataTable<T>({
             >
               {columns.map((column) => (
                 <td
-                  className={styles.tableCell}
+                  className={[styles.tableCell, column.cellClassName].filter(Boolean).join(' ')}
                   data-align={column.align}
                   data-visibility={column.visibility ?? 'always'}
                   data-width={column.width ?? 'medium'}

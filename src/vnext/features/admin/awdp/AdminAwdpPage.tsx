@@ -1,13 +1,13 @@
 import { Play, RefreshCw, Square } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useOutletContext, useSearchParams } from 'react-router'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
-import { awdpPhase, patchMeta, phaseMeta } from '../../awdp/awdpDomain'
+import { awdpPhase, phaseMeta } from '../../awdp/awdpDomain'
 import type { GameAdminOutletContext } from '../games/GameAdminShell'
-import { AdminPageHeader, MetricItem, MetricStrip, StatusBadge } from '../shared/AdminWorkbench'
+import { AdminPageHeader, StatusBadge } from '../shared/AdminWorkbench'
 import styles from './AdminAwdp.module.css'
 import { AwdpAttackLogPanel, AwdpPatchLogPanel, AwdpScoreboardPanel } from './AwdpAuditPanels'
 import { AwdpRuntimePanel } from './AwdpRuntimePanel'
@@ -39,17 +39,6 @@ export function AdminAwdpPage() {
     next.set('tab', nextTab)
     setParams(next, { replace: true })
   }
-  const metrics = useMemo(() => {
-    const snapshot = controller.snapshot
-    return {
-      running: snapshot?.instances.filter((item) => item.running).length ?? 0,
-      instances: snapshot?.instances.length ?? 0,
-      completeServices: snapshot?.services.filter((service) => awdpServiceWarnings(service).length === 0).length ?? 0,
-      successfulPatches:
-        snapshot?.patches.filter((patch) => patchMeta(patch.finalStatus).tone === 'success').length ?? 0,
-    }
-  }, [controller.snapshot])
-
   if (controller.loading && !controller.snapshot)
     return <DataState description="正在读取服务、轮次和运行实例。" loading title="AWDP 管理加载中" />
   if (!controller.snapshot)
@@ -62,7 +51,7 @@ export function AdminAwdpPage() {
   const snapshot = controller.snapshot
   const phase = phaseMeta(snapshot.status.status)
   const running = awdpPhase(snapshot.status.status) === 'attack' || awdpPhase(snapshot.status.status) === 'patch'
-  const readyToStart = snapshot.services.length > 0 && metrics.completeServices === snapshot.services.length
+  const readyToStart = snapshot.services.length > 0 && snapshot.services.every(service => awdpServiceWarnings(service).length === 0)
   const executeLifecycle = async () => {
     if (!lifecycleAction) return false
     const success = await controller.setRunning(lifecycleAction === 'start')
@@ -104,35 +93,8 @@ export function AdminAwdpPage() {
           </>
         }
         title="AWDP 管理"
+        description={snapshot.status.currentRound ? `第 ${snapshot.status.currentRound} 轮 · ${phase.label}` : phase.label}
       />
-      <MetricStrip>
-        <MetricItem
-          detail={`第 ${snapshot.status.currentRound} 轮`}
-          label="当前阶段"
-          tone={phase.tone}
-          value={phase.label}
-        />
-        <MetricItem
-          detail={`${metrics.completeServices} 个含 Checker 与 Exp`}
-          label="服务配置"
-          tone={
-            metrics.completeServices === snapshot.services.length && snapshot.services.length ? 'success' : 'warning'
-          }
-          value={`${metrics.completeServices}/${snapshot.services.length}`}
-        />
-        <MetricItem
-          detail="运行 / 全部"
-          label="队伍实例"
-          tone={metrics.running === metrics.instances && metrics.instances ? 'success' : 'neutral'}
-          value={`${metrics.running}/${metrics.instances}`}
-        />
-        <MetricItem
-          detail="漏洞验证成功"
-          label="有效补丁"
-          tone={metrics.successfulPatches ? 'success' : 'neutral'}
-          value={metrics.successfulPatches}
-        />
-      </MetricStrip>
       <div className={styles.liveRow}>
         <StatusBadge
           tone={

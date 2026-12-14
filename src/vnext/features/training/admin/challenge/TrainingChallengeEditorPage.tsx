@@ -10,10 +10,10 @@ import {
   TrainingCourseChallengeCreateModel,
   TrainingCourseImageTemplateModel,
 } from '@Api'
-import { FileField, SelectField, TextAreaField, TextField, ToggleField } from '../../../../shared/FormControls'
+import { FileField, SelectField, TextField, ToggleField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
 import { EditorActionBar, EditorSection } from '../../../../shared/Layout'
-import { MarkdownContent } from '../../../../shared/MarkdownContent'
+import { MarkdownEditor } from '../../../../shared/MarkdownEditor'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
@@ -231,19 +231,13 @@ export function TrainingChallengeEditorPage() {
         </EditorSection>
 
         <EditorSection description="支持 Markdown。" title="题目内容">
-          <div className={styles.markdownGrid}>
-            <TextAreaField
-              className={styles.source}
-              label="题目说明 Markdown"
-              onValueChange={(value) => updateDraftField('content', value)}
-              rows={22}
-              value={draft.content}
-            />
-            <article className={styles.preview}>
-              <header className={styles.previewTitle}>实时预览</header>
-              <MarkdownContent source={draft.content || '暂无题目说明。'} />
-            </article>
-          </div>
+          <MarkdownEditor
+            label="题目说明 Markdown"
+            onValueChange={(value) => updateDraftField('content', value)}
+            rows={22}
+            value={draft.content}
+            emptyPreview="暂无题目说明。"
+          />
         </EditorSection>
 
         <EditorSection description="选择一个本地附件或外部链接。" title="题目附件">

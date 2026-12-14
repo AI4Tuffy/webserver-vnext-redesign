@@ -211,3 +211,136 @@ test('信号手记末章的选做实验可分别读取，采样附件沿用已�
   }
   assert.ok(chapter.challenges[0].hasAttachment)
 })
+
+test('工作台预览要求登录，管理数据只读，沿用原赛事、练习和账户', async (t) => {
+  const { get, guest, member } = await preview(t)
+  for (const path of ['/api/edit/games', '/api/exercise/manage/page', '/api/admin/users', '/api/v1/nodes'])
+    assert.equal((await guest(path)).status, 401, path)
+
+  const [game] = (await get('/api/edit/games')).data
+  const path = '/api/edit/games/' + game.id
+  assert.equal((await get(path)).title, (await get('/api/game/' + game.id)).title)
+  assert.equal((await member(path, 'PUT')).status, 405)
+  assert.deepEqual(await get(path), game)
+  const search = '?Page=1&PageSize=2&Search=时钟'
+  assert.deepEqual(await get('/api/exercise/manage/page' + search), await get('/api/exercise/page' + search))
+  const users = await get('/api/admin/users?role=Admin&count=1')
+  assert.equal(users.data[0].id, (await get('/api/account/profile')).userId)
+  const [group] = await get('/api/admin/student-groups')
+  assert.equal((await get('/api/admin/users?groupId=' + group.id)).total, group.memberCount)
+  const team = (await get('/api/admin/teams')).data[0]
+  const match = await member('/api/admin/teams/search?hint=' + encodeURIComponent(team.name), 'POST')
+  assert.deepEqual((await match.json()).data, [team])
+  assert.equal((await member('/api/admin/teams', 'POST')).status, 405)
+})
+
+test('管理概览与详情的节点容量、筛选结果和游标一致', async (t) => {
+  const { get, member } = await preview(t)
+  const nodes = await get('/api/v1/nodes')
+  assert.ok(nodes.length > 0)
+  for (const node of nodes) {
+    const path = '/api/v1/nodes/' + node.id
+    const resources = await get(path + '/resources?status=active')
+    assert.equal(resources.total, node.currentContainers + node.currentVms)
+    assert.ok(resources.items.every((item) => item.isActive))
+    assert.equal((await member(path, 'DELETE')).status, 405)
+  }
+  for (const [range, length] of [['1h', 60], ['24h', 288], ['7d', 336]]) {
+    const history = await get('/api/v1/nodes/metrics/history?range=' + range)
+    assert.equal(history.points.length, length)
+    assert.equal(history.toUtc - history.fromUtc, history.intervalSeconds * length * 1000)
+  }
+  assert.ok((await get('/api/v1/image-templates')).items.some((image) => image.status === 2))
+  const first = await get('/api/v1/deployment-queue?pageSize=1')
+  assert.ok(first.nextCursor)
+  const second = await get('/api/v1/deployment-queue?pageSize=1&cursor=' + first.nextCursor)
+  assert.notEqual(first.items[0].id, second.items[0].id)
+  const failures = await get('/api/v1/deployment-queue?status=failed')
+  assert.equal(failures.items[0].statusKey, 'failed')
+  const linked = await get('/api/admin/logs?correlationId=' + failures.items[0].id)
+  assert.equal(linked.items[0].workerNodeId, failures.items[0].targetNodeId)
+  const logs = await get('/api/admin/logs?level=Error')
+  assert.ok(logs.items.length && logs.items.every((log) => log.level === 'Error'))
+})
+
+test('管理赛事分页覆盖五种赛制与三个赛程状态，前台仍只展示原有两场', async (t) => {
+  const { get, guest } = await preview(t)
+  const { data, total } = await get('/api/edit/games')
+  assert.equal(total, 5)
+  assert.deepEqual((await get('/api/edit/games?skip=1&count=2')).data, data.slice(1, 3))
+  assert.deepEqual(data.map((game) => game.gameType), ['Jeopardy', 'Theory', 'AWDP', 'Mixed', 'Penetration'])
+  const now = Date.now()
+  assert.ok(data.some((game) => game.hidden && game.start > now))
+  assert.ok(data.some((game) => !game.hidden && game.start <= now && game.end > now))
+  assert.ok(data.some((game) => game.end <= now))
+  assert.equal((await (await guest('/api/game')).json()).total, 1)
+  const catalog = await get('/api/game')
+  assert.equal(catalog.total, 2)
+  assert.deepEqual(catalog.data.filter((game) => data.some((row) => row.id === game.id)).map((game) => game.id), [1])
+  for (const game of data) {
+    assert.deepEqual(await get('/api/edit/games/' + game.id), game)
+    for (const phase of await get('/api/v1/phases/' + game.id)) {
+      assert.equal(phase.gameId, game.id)
+      assert.ok(game.start <= phase.startTime && phase.startTime < phase.endTime && phase.endTime <= game.end)
+    }
+  }
+})
+
+test('各场比赛的管理题目列表均可打开只读详情，附件与选手端一致', async (t) => {
+  const { get, guest, member } = await preview(t)
+  for (const gameId of [1, 4]) {
+    const root = `/api/edit/games/${gameId}/challenges`
+    const rows = await get(root)
+    assert.ok(rows.length)
+    for (const row of rows) {
+      const detail = await get(root + '/' + row.id)
+      assert.equal(detail.id, row.id)
+      assert.equal(detail.title, row.title)
+      assert.equal(detail.originalScore, row.score)
+      assert.ok(detail.content)
+      assert.equal(detail.flags.length, 1)
+      assert.ok(Number.isInteger(detail.acceptedCount))
+    }
+  }
+  const path = '/api/edit/games/1/challenges/3'
+  const detail = await get(path)
+  const player = await get('/api/game/1/challenges/3')
+  assert.deepEqual(detail.hints, player.hints)
+  assert.equal(detail.attachment.url, player.context.url)
+  assert.equal(detail.attachment.fileSize, player.context.fileSize)
+  assert.equal((await guest(path)).status, 401)
+  assert.equal((await member(path, 'PUT')).status, 405)
+  assert.equal((await member('/api/edit/games/4/challenges/3')).status, 404)
+  assert.equal((await member('/api/edit/games/2/challenges/1')).status, 404)
+})
+
+test('管理赛事按场次读取赛程、报名和赛制概况，访客与写请求均被拒绝', async (t) => {
+  const { get, guest, member } = await preview(t)
+  for (const path of [
+    '/api/v1/phases/4', '/api/game/4/participations', '/api/edit/games/4/notices',
+    '/api/edit/games/4/divisions', '/api/edit/games/4/challenges', '/api/admin/theory/games/4/paper',
+    '/api/admin/awdp/games/3/status', '/api/admin/pentest/games/5/teamlab',
+  ]) {
+    assert.equal((await guest(path)).status, 401, path)
+    assert.equal((await member(path, 'POST')).status, 405, path)
+  }
+  const registrations = await get('/api/game/4/participations')
+  assert.deepEqual(registrations.map((row) => row.status), ['Accepted', 'Pending'])
+  const divisions = await get('/api/edit/games/4/divisions')
+  for (const row of registrations) {
+    assert.ok(divisions.some((division) => division.id === row.divisionId))
+    assert.ok(row.registeredMembers.includes(row.team.captainId))
+  }
+  assert.equal((await member('/api/admin/participation/' + registrations[1].id, 'PUT')).status, 405)
+  assert.deepEqual(await get('/api/game/4/participations'), registrations)
+  assert.equal((await member('/api/game/999/participations')).status, 404)
+  const scoreboard = await get('/api/game/1/scoreboard')
+  assert.deepEqual((await get('/api/game/1/participations')).map((row) => row.team.name), scoreboard.items.map((row) => row.name))
+  assert.equal((await get('/api/edit/games/1/challenges')).length, scoreboard.challengeCount)
+  assert.equal((await get('/api/edit/games/4/notices'))[0].time, (await get('/api/v1/phases/4'))[1].startTime)
+  assert.equal((await get('/api/admin/theory/games/2/paper')).isPublished, false)
+  assert.equal((await get('/api/admin/theory/games/4/paper')).isPublished, true)
+  assert.equal((await get('/api/admin/awdp/games/3/status')).status, 'Finished')
+  assert.deepEqual(await get('/api/admin/pentest/games/5/teamlab'), { binding: null, rollout: null })
+  assert.deepEqual(await get('/api/game/5/participations'), [])
+})

@@ -4,8 +4,8 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { studyDaySample } from './demo-seed-content.mjs'
-import { memberOverview } from './demo-seed-dossier.mjs'
+import { questions, studyDaySample } from './demo-seed-content.mjs'
+import { clockworkCaptain, dossierMembers, memberOverview } from './demo-seed-dossier.mjs'
 
 const dataDir = join(dirname(fileURLToPath(import.meta.url)), 'demo-data')
 const load = (name) => JSON.parse(readFileSync(join(dataDir, name), 'utf8'))
@@ -300,6 +300,304 @@ function clockPreview(session, method, action, host, now) {
   return { context: { closeTime: clock.closeTime, instanceEntryStatus: 'Ready', instanceEntry: 'http://' + host + '/api/exercise/' + clockId + '/journal' } }
 }
 
+// 额外四场仅用于管理预览，不加入前台赛事目录。相对开赛时间在启动时固定。
+function adminChallengeDetail(game, challenge, ctf) {
+  const { id, attachment, ...fields } = challenge
+  const bytes = game.attachments.get(id)
+  const acceptedCount = ctf
+    ? game.scoreboard.items.filter((team) => team.solvedChallenges.some((s) => s.id === id)).length
+    : 0
+  return {
+    ...fields, id, acceptedCount, containerImage: '', environment: 'None',
+    submissionLimit: 0, minScoreRate: 0.25, difficulty: 5,
+    attachment: bytes ? {
+      id, type: 'Local', fileSize: bytes.length,
+      url: `/api/game/${game.info.id}/challenges/${id}/attachments/${encodeURIComponent(attachment)}`,
+    } : null,
+    // 与选手端的单条规则对应。演示站没有判题答案。
+    flags: [{ id, orderIndex: 1, answerType: 'Flag', scoreMode: 'InheritDecay' }],
+  }
+}
+
+function adminGameFixtures(game, teams, now) {
+  const hour = day / 24
+  const competitions = [
+    { ...game.info, teamMemberCountLimit: game.info.limit, containerCountLimit: 2 },
+    {
+      id: 2, gameType: 'Theory', title: '会话与身份 · 期末测验', summary: '复习浏览器会话与身份验证。',
+      hidden: true, start: now + day, end: now + day + hour, teamMemberCountLimit: 1,
+    },
+    {
+      id: 3, gameType: 'AWDP', title: '钟楼杯 · 服务维护赛', summary: '分六轮考查服务维护与修复。',
+      hidden: false, start: now - 7 * day, end: now - 7 * day + 3 * hour, teamMemberCountLimit: 4,
+    },
+    {
+      id: 4, gameType: 'Mixed', title: '冬季联赛 · 综合能力赛', summary: '先完成理论测验，再分组解题。',
+      hidden: false, start: now - 2 * hour, end: now + 4 * hour, teamMemberCountLimit: 4, containerCountLimit: 2,
+    },
+    {
+      id: 5, gameType: 'Penetration', title: '园区网络 · 分组演练', summary: '各队使用独立的实验环境。',
+      hidden: true, start: now + 7 * day, end: now + 8 * day, teamMemberCountLimit: 6,
+    },
+  ]
+  const gameResources = new Map()
+  const challenges = game.source.challenges.map((c) => ({ ...c, isEnabled: true, originalScore: c.score }))
+  const rankedTeams = game.scoreboard.items.map(({ id, name }) => ({
+    id, name, members: id === game.ownTeam?.id ? teams[0].members : [
+      { id: 'd3a0f1e2-0000-4000-8000-00000000d0b' + id, userName: name + '队长' },
+    ],
+  }))
+  for (const competition of competitions) {
+    const { id, title, gameType, start, end } = competition
+    const mixed = gameType === 'Mixed'
+    const ctf = gameType === 'Jeopardy'
+    const root = '/api/edit/games/' + id
+    gameResources.set(root, competition)
+    const divisions = mixed ? [{ id: 41, name: '校内组' }, { id: 42, name: '公开组' }] : []
+    const entrants = ctf ? rankedTeams : gameType === 'Penetration' ? [] : teams
+    const registrations = entrants.map(({ id: teamId, name, members }, i) => {
+      const roster = members.map(({ id: userId, userName }) => ({ userId, userName }))
+      const solo = gameType === 'Theory' || teamId === teams[1].id
+      return {
+        id: id * 100 + i, divisionId: divisions[i]?.id ?? null,
+        team: { id: teamId, name, captainId: roster[0].userId, members: roster },
+        registeredMembers: (solo ? roster.slice(0, 1) : roster).map((m) => m.userId),
+        status: (mixed && i === 1) || gameType === 'Theory' ? 'Pending' : 'Accepted',
+      }
+    })
+    gameResources.set('/api/game/' + id + '/participations', registrations)
+    gameResources.set(root + '/divisions', divisions)
+    const contestChallenges = ctf ? challenges : mixed ? challenges.slice(0, 2) : []
+    gameResources.set(root + '/challenges', contestChallenges)
+    for (const challenge of contestChallenges) {
+      gameResources.set(root + '/challenges/' + challenge.id, adminChallengeDetail(game, challenge, ctf))
+    }
+    gameResources.set(root + '/notices', mixed ? [
+      { id: 1, time: start + hour, type: 'Normal', values: ['理论测验已结束，请进入分组解题阶段。'] },
+    ] : [])
+    gameResources.set('/api/v1/phases/' + id, mixed ? [
+      { id: 41, gameId: id, name: '理论测验', startTime: start, endTime: start + hour, ctfEnabled: false },
+      { id: 42, gameId: id, name: '分组解题', startTime: start + hour, endTime: end, ctfEnabled: true },
+    ] : gameType === 'Penetration' ? [] : [
+      { id: id * 10, gameId: id, name: '正式比赛', startTime: start, endTime: end, ctfEnabled: ctf },
+    ])
+    if (mixed || gameType === 'Theory')
+      gameResources.set('/api/admin/theory/games/' + id + '/paper', {
+        id, gameId: id, title: title + '试卷', isPublished: mixed, publishedAt: mixed ? start : null,
+        questions: questions.map((q, order) => ({ ...q, order, sourceQuestionId: q.id, score: 10 })),
+        totalScore: questions.length * 10, updatedAt: now - day,
+      })
+    if (mixed || gameType === 'AWDP')
+      gameResources.set('/api/admin/awdp/games/' + id + '/status', mixed ? { gameId: id, currentRound: 0 } : {
+        gameId: id, status: 'Finished', currentRound: 6, roundStartTime: end - hour / 2,
+        attackPhaseMinutes: 20, patchPhaseMinutes: 10,
+      })
+    if (mixed || gameType === 'Penetration')
+      gameResources.set('/api/admin/pentest/games/' + id + '/teamlab', { binding: null, rollout: null })
+  }
+  return { competitions, gameResources }
+}
+
+// 只在内置演示站提供管理快照。节点用文档示例地址，实例不提供可访问的入口。
+function createAdminPreview(profile, game, now) {
+  const minute = 60_000
+  const images = [
+    ['时钟校对', 0, 160, 0],
+    ['读图实验室', 1, 2048, 0],
+    ['纸带采样', 0, 220, 0],
+    ['档案复核', 1, 3072, 2],
+  ].map(([name, imageType, size, status], i) => ({
+    id: i + 1, name, imageType, osType: 0, fileSize: size * 1024 ** 2, status,
+    description: '本地演示模板', errorMessage: status === 2 ? '镜像校验失败' : null,
+    imageHash: null, uploadedAt: now - (i + 1) * day, registryUrl: null, canManage: false,
+  }))
+
+  function node(id, name, cpuLoad, memoryLoad, containers, vms) {
+    const usedCpuUnits = Math.round(cpuLoad * 80)
+    const usedMemoryMiB = Math.round(memoryLoad * 16384)
+    return {
+      id, name, hostAddress: '192.0.2.' + id, isLocal: id === '1', status: 1, capabilities: 3,
+      cpuLoad, memoryLoad, isSchedulable: true, automaticCapacity: true, agentPort: 8080,
+      currentContainers: containers, allocatedContainers: containers, maxContainers: 12, reservedContainers: 0,
+      currentVms: vms, allocatedVms: vms, maxVms: 4, reservedVms: id === '2' ? 1 : 0,
+      totalCpuUnits: 80, usedCpuUnits, availableCpuUnits: 80 - usedCpuUnits,
+      totalMemoryMiB: 16384, usedMemoryMiB, availableMemoryMiB: 16384 - usedMemoryMiB,
+      usedPorts: containers + vms, totalPorts: 100, portPoolStart: 21000, portPoolEnd: 21099, portPoolMode: 'Static',
+      agentVersion: null, agentBinarySha256: null, agentFeatures: [], agentExecutionLimits: null,
+      capabilityManifestSchemaVersion: 1, capabilityHash: null, capabilityObservedAt: now,
+      teamLabNetworkEnabled: false, teamLabTunnelStatus: 1, teamLabTunnelIp: null, teamLabTunnelLastHandshake: null,
+      teamLabTunnelLastError: null, teamLabTunnelConfigVersion: 0, teamLabFabricIp: null, teamLabFabricStatus: 1,
+      canHostTeamLab: false, canHostTeamLabFabric: false, canHostTeamLabDocker: false, canHostTeamLabVm: false,
+      unschedulableReasons: [], schedulableCapabilities: ['Docker', 'Kvm'],
+      unschedulableByCapability: { docker: null, kvm: null, teamLabNetwork: null, teamLabDocker: null, teamLabVm: null },
+    }
+  }
+  const nodes = [
+    node('1', '演示主控', 0.16, 0.31, 1, 0),
+    node('2', '实验节点 01', 0.62, 0.74, 3, 2),
+    node('3', '实验节点 02', 0.34, 0.49, 2, 1),
+  ]
+  function resources(node) {
+    return Array.from({ length: node.currentContainers + node.currentVms + 1 }, (_, i) => {
+      const kind = i < node.currentContainers ? 'container' : 'vm'
+      const isActive = i < node.currentContainers + node.currentVms
+      const image = images[kind === 'vm' ? 1 : i % 2 === 0 ? 0 : 2].name
+      const owner = dossierMembers[(Number(node.id) + i - 1) % dossierMembers.length]
+      const remaining = Number(node.id) * 7 + i * 18
+      return {
+        id: node.id + '-' + i, name: image + ' · ' + owner.userName, kind, isActive,
+        status: isActive ? 'Running' : 'Stopped', startedAt: now - (isActive ? 120 - remaining : 130) * minute,
+        expectedStopAt: isActive ? now + remaining * minute : null, stoppedAt: isActive ? null : now - 10 * minute,
+        duration: '', image, runtimeId: null, entry: null, ip: null, port: null, gameId: null, gameTitle: null,
+        challengeId: null, challengeTitle: image, challengeCategory: null, teamId: null, teamName: null,
+        userId: owner.id, userName: owner.userName, providerName: null, osType: 'Linux',
+      }
+    })
+  }
+  const tasks = [
+    ['pending', '等待中', 0, 0, images[0], null],
+    ['running', '执行中', 3, 8, images[1], nodes[1]],
+    ['failed', '失败', 5, 18, images[3], nodes[2]],
+    ['completed', '已完成', 4, 17, images[2], nodes[1]],
+  ].map(([statusKey, statusLabel, status, stage, image, target], i) => ({
+    id: 'demo-' + i, statusKey, statusLabel, status, stage, actionLabel: '创建',
+    typeLabel: image.imageType ? '虚拟机' : '容器', requestLabel: '创建环境 · ' + image.name,
+    ownerLabel: dossierMembers[i % dossierMembers.length].userName, gameLabel: null, challengeLabel: image.name,
+    image: image.name, targetNodeId: target?.id ?? null, targetNodeName: target?.name ?? null,
+    targetNodeHost: target?.hostAddress ?? null, targetNodeLabel: target?.name ?? '等待分配',
+    dockerSlots: image.imageType ? 0 : 1, vmSlots: image.imageType ? 1 : 0,
+    queuePosition: target ? 0 : 1, peopleAhead: 0, errorMessage: image.errorMessage,
+    createdAt: now - (i * i + 1) * minute, startedAt: target ? now - i * i * minute : null,
+    completedAt: status >= 4 ? now - (i * i - 1) * minute : null,
+  }))
+  const logs = [
+    ['Information', '读图实验室正在创建虚拟机', 1, 'Started', nodes[1], tasks[1]],
+    ['Error', '档案复核镜像校验失败', 3, 'Failed', nodes[2], tasks[2]],
+    ['Warning', '实验节点 01 内存占用较高', 12, 'Degraded', nodes[1]],
+    ['Error', '纸带采样环境启动超时', 18, 'Failed', nodes[0]],
+  ].map(([level, msg, ago, status, worker, task], i) => ({
+    workerNodeId: worker.id, workerNodeName: worker.name, correlationId: task?.id, deploymentTicketId: task?.id,
+    id: i + 1, time: now - ago * minute, name: 'System', actorKind: 'System', level, msg, status, ip: null,
+  }))
+  const group = {
+    id: 1, name: '观测实验班', description: '数据采样与读图练习', isArchived: false,
+    memberCount: dossierMembers.length, managerCount: 0, updatedAt: now - day,
+  }
+  const admin = { id: profile.userId, userName: profile.userName, bio: profile.bio, realName: profile.realName }
+  const users = [admin, ...dossierMembers, clockworkCaptain].map((user, i) => ({
+    ...user, role: i ? 'Student' : profile.role, emailConfirmed: true, registerTimeUtc: now - 395 * day,
+    lastVisitedUtc: now - i * i * 30 * minute, studentGroups: dossierMembers.includes(user) ? [group] : [],
+  }))
+  const teams = [
+    { id: 875010, name: '墨线工作台', members: [{ ...admin, captain: true }, ...dossierMembers], locked: false },
+    { id: 875011, name: '钟摆实验室', members: [clockworkCaptain, admin], locked: false },
+  ]
+  const { competitions, gameResources } = adminGameFixtures(game, teams, now)
+
+  return (path, query) => {
+    const json = (value) => Response.json(value)
+    const skip = Math.max(0, Number(query.get('skip') ?? 0))
+    const count = Math.max(0, Number(query.get('count') ?? 100))
+    const page = Math.max(1, Number(query.get('page') ?? 1))
+    const pageSize = Math.max(1, Number(query.get('pageSize') ?? 20))
+    const keyword = (query.get('keyword') ?? query.get('hint') ?? '').trim().toLowerCase()
+    const matches = (text) => text.toLowerCase().includes(keyword)
+    const list = (rows) => {
+      const data = rows.slice(skip, skip + count)
+      return json({ data, length: data.length, total: rows.length })
+    }
+    const paged = (rows) => ({
+      page, pageSize, total: rows.length, items: rows.slice((page - 1) * pageSize, page * pageSize),
+    })
+    const cursorPage = (rows, size) => {
+      const offset = Math.max(0, Number(query.get('cursor') ?? skip))
+      const next = offset + size
+      return json({ items: rows.slice(offset, next), nextCursor: next < rows.length ? String(next) : null })
+    }
+
+    if (path === '/api/edit/games') return list(competitions)
+    if (gameResources.has(path)) return json(gameResources.get(path))
+    if (/^\/api\/edit\/games\/\d+\/challenges\/\d+$/.test(path)) return fail(404, '这场比赛中没有该题目。')
+    if (path === '/api/admin/users')
+      return list(users.filter((user) =>
+        (!query.has('role') || query.get('role') === user.role) &&
+        (!query.has('groupId') || user.studentGroups.some((g) => g.id === Number(query.get('groupId')))) &&
+        matches([user.userName, user.realName, user.id].join(' '))
+      ))
+    if (path === '/api/admin/teams' || path === '/api/admin/teams/search')
+      return list(teams.filter((team) => matches(team.name)))
+    if (path === '/api/admin/student-groups') return json(matches(group.name) ? [group] : [])
+    if (path === '/api/admin/student-groups/1')
+      return json({ ...group, members: dossierMembers.map(({ id, userName }) => ({ studentId: id, userName })), managers: [] })
+    if (path === '/api/admin/theory/questions')
+      return json(questions.filter((q) => matches(q.title + q.content)).slice(skip, skip + count))
+    if (path === '/api/admin/config')
+      return json({
+        globalConfig: { title: 'YINYU 本地演示', slogan: '本地演示数据' },
+        accountPolicy: { allowRegister: false, emailConfirmationRequired: false },
+        containerPolicy: { defaultLifetime: 120, extensionDuration: 120, renewalWindow: 10, maxExerciseContainerCountPerUser: 1 },
+        trainingContainerPolicy: { maxContainerCountPerUser: 1 },
+      })
+
+    const heartbeat = (item) => ({ ...item, lastHeartbeat: Date.now() - Number(item.id) * 2000 })
+    if (path === '/api/v1/nodes') return json(nodes.map(heartbeat))
+    if (path === '/api/v1/nodes/metrics/history') {
+      const range = query.get('range')
+      const [intervalSeconds, length] = range === '7d' ? [1800, 336] : range === '24h' ? [300, 288] : [60, 60]
+      const selected = nodes.filter((n) => !query.has('nodeId') || n.id === query.get('nodeId'))
+      if (!selected.length) return fail(404, '节点不存在。')
+      const mean = (key) => selected.reduce((sum, n) => sum + n[key], 0) / selected.length
+      const step = intervalSeconds * 1000
+      const toUtc = Math.floor(Date.now() / step) * step
+      const fromUtc = toUtc - length * step
+      const points = Array.from({ length }, (_, i) => ({
+        timestamp: fromUtc + i * step, nodeCount: selected.length, sampleCount: selected.length * 6,
+        cpuLoad: mean('cpuLoad') + 0.08 * Math.sin(i / 4) + 0.04 * Math.cos(i * 2),
+        memoryLoad: mean('memoryLoad') + 0.05 * Math.sin(i / 8),
+      }))
+      return json({ fromUtc, toUtc, intervalSeconds, points })
+    }
+    const nodePath = /^\/api\/v1\/nodes\/(\d+)(\/resources)?$/.exec(path)
+    if (nodePath) {
+      const item = nodes.find((n) => n.id === nodePath[1])
+      if (!item) return fail(404, '节点不存在。')
+      if (!nodePath[2]) return json(heartbeat(item))
+      const status = query.get('status') ?? 'all'
+      const type = query.get('type') ?? 'all'
+      const rows = resources(item).filter((r) =>
+        (status === 'all' || status === (r.isActive ? 'active' : 'history')) && (type === 'all' || r.kind === type)
+      )
+      return json({
+        ...paged(rows), nodeId: item.id, nodeName: item.name, runningCount: item.currentContainers + item.currentVms,
+        containerCount: item.currentContainers, vmCount: item.currentVms, pentestCount: 0, teamLabCount: 0,
+      })
+    }
+    if (path === '/api/v1/image-templates')
+      return json(paged(images.filter((image) =>
+        (!query.has('imageType') || image.imageType === Number(query.get('imageType'))) &&
+        (!query.has('osType') || image.osType === Number(query.get('osType'))) &&
+        image.name.includes(query.get('search') ?? '')
+      )))
+    if (path === '/api/v1/image-templates/docker-registry')
+      return json({ enabled: false, address: '', namespace: '', maxUploadSizeGb: 0 })
+    const template = images.find((image) => path === '/api/v1/image-templates/' + image.id)
+    if (template) return json(template)
+    if (path === '/api/v1/deployment-queue' || path === '/api/v1/deployment-targets') {
+      const rows = tasks.filter((task) => !query.has('status') || query.get('status') === task.statusKey)
+      return path.endsWith('queue') ? cursorPage(rows, pageSize) : json(paged(rows))
+    }
+    const task = tasks.find((t) => path === '/api/v1/deployment-queue/' + t.id || path === '/api/v1/deployment-targets/' + t.id)
+    if (task) return json(task)
+    if (path === '/api/admin/logs') {
+      const fields = ['level', 'correlationId', 'workerNodeId', 'deploymentTicketId', 'eventCode', 'resourceType', 'resourceId']
+      return cursorPage(logs.filter((log) =>
+        fields.every((key) => !query.get(key) || query.get(key) === 'All' || query.get(key) === log[key])
+      ), count)
+    }
+    return null
+  }
+}
+
 export function createDemoApi() {
   const practice = load('practice.json').map((row) => ({
     ...row,
@@ -323,6 +621,7 @@ export function createDemoApi() {
   const progress = { enrolled: new Set(courses.map((c) => c.id)), completed: new Map(), opened: new Map() }
 
   const now = Date.now()
+  const adminPreview = createAdminPreview(profile, game, now)
   const overview = memberOverview([15, 8, 10, 24, 9, 4, 12, 3], 3, now)
   // The contribution calendar and training overview share the same dated study sessions.
   const today = new Date(now + 8 * 3600000).toISOString().slice(0, 10)
@@ -419,7 +718,7 @@ export function createDemoApi() {
       lastStudiedAt,
       teachers: [{ realName: '研习编辑部', userName: '研习编辑部', role: 'Owner' }],
       chapters,
-      resources: canLearn ? course.resources.map(({ bytes, ...r }) => r) : [],
+      resources: canLearn ? course.resources.map(({ bytes: _bytes, ...r }) => r) : [],
       challenges: chapters.flatMap((ch) => ch.challenges),
     }
   }
@@ -447,6 +746,14 @@ export function createDemoApi() {
     const method = req.method
     const path = url.pathname.replace(/\/$/, '')
     const json = (value) => Response.json(value)
+
+    if (/^\/api\/(?:admin|edit|v1)\//.test(path) || /^\/api\/game\/\d+\/participations$/.test(path)) {
+      if (!signedIn) return fail(401, '请先登录。')
+      // 生成的战队搜索接口使用 POST，只有查询参数，不会修改数据。
+      if (method !== 'GET' && !(method === 'POST' && path === '/api/admin/teams/search'))
+        return fail(405, '本地演示管理数据仅供浏览。')
+      return adminPreview(path, url.searchParams)
+    }
 
     if (path === '/api/config')
       return json({
@@ -529,7 +836,7 @@ export function createDemoApi() {
       if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(count) || count < 1)
         return fail(400, '无效的分页参数。')
       return json({
-        items: records.slice(offset, offset + count).map(({ continuable, ...item }) => item),
+        items: records.slice(offset, offset + count).map(({ continuable: _continuable, ...item }) => item),
         nextCursor: offset + count < records.length ? String(offset + count) : null,
       })
     }
@@ -603,7 +910,7 @@ export function createDemoApi() {
 
     // 练习
     if (path === '/api/exercise' && method === 'GET') return signedIn ? json(practice.map(exerciseInfo)) : fail(401, '请先登录。')
-    if (path === '/api/exercise/page' && method === 'GET') {
+    if ((path === '/api/exercise/page' || path === '/api/exercise/manage/page') && method === 'GET') {
       if (!signedIn) return fail(401, '请先登录。')
       const q = (name) => url.searchParams.get(name) ?? url.searchParams.get(name.toLowerCase())
       const page = Math.max(1, Number(q('Page') ?? 1)),
@@ -671,7 +978,7 @@ export function createDemoApi() {
     if (path === base && method === 'GET') {
       if (!signedIn) return fail(401, '请先登录。')
       return json(courses.map((c) => {
-        const { chapters, resources, challenges, ...summary } = courseView(c, true)
+        const { chapters: _chapters, resources: _resources, challenges: _challenges, ...summary } = courseView(c, true)
         return summary
       }))
     }

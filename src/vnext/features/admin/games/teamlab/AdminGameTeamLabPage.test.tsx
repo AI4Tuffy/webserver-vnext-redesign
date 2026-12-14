@@ -46,6 +46,7 @@ describe('AdminGameTeamLabPage', () => {
     expect(screen.getByRole('heading', { name: '比赛环境' })).toBeInTheDocument()
     expect(screen.getByText('企业网络 v3')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '得分目标' })).toBeInTheDocument()
+    expect(screen.getByText('共 1 个环境 · 已就绪 1')).toBeInTheDocument()
     expect(screen.getByText('Alpha')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('row', { name: /Alpha/ }))
     expect(screen.getByRole('link', { name: '打开环境' })).toHaveAttribute('href', '/admin/teamlab?runtime=runtime-1')

@@ -6,14 +6,16 @@ import styles from './SpecStrip.module.css'
 export function SpecStrip({
   children,
   density = 'compact',
+  ruled = true,
   className,
 }: {
   children: ReactNode
   density?: 'compact' | 'comfortable'
+  ruled?: boolean
   className?: string
 }) {
   return (
-    <section className={className ? `${styles.specStrip} ${className}` : styles.specStrip} data-density={density}>
+    <section className={className ? `${styles.specStrip} ${className}` : styles.specStrip} data-density={density} data-ruled={ruled}>
       {children}
     </section>
   )

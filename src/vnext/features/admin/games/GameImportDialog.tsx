@@ -5,6 +5,7 @@ import { ActionButton, InlineFeedback, VNextDialog } from '../../../shared/Inter
 import { errorMessage } from '../../../shared/errors'
 import { gameAdminApi } from '../api'
 import { validateGameImportFile } from './gamePresentation'
+import layout from '../shared/EditorLayout.module.css'
 import styles from './GameDialogs.module.css'
 
 function fileSize(value: number) {
@@ -61,8 +62,8 @@ export function GameImportDialog({
 
   return (
     <VNextDialog
-      description="当前服务器会直接执行导入；确认前请核对文件来自可信的赛事导出包。"
-      eyebrow="GAME PACKAGE"
+      closeDisabled={saving}
+      description="导入会立即生效，请确认比赛包来源可信。"
       footer={
         <>
           <ActionButton disabled={saving} onClick={onClose} type="button">取消</ActionButton>
@@ -75,9 +76,9 @@ export function GameImportDialog({
       open={open}
       title="导入比赛"
     >
-      <div className={styles.stack}>
+      <div className={layout.stack}>
         {failure ? <InlineFeedback tone="danger">{failure}</InlineFeedback> : null}
-        <FileField accept=".zip,application/zip,application/x-zip-compressed" label="比赛 ZIP 包" onChange={setFile} />
+        <FileField disabled={saving} accept=".zip,application/zip,application/x-zip-compressed" label="比赛 ZIP 包" onChange={setFile} />
         {file ? (
           <dl className={styles.summaryGrid}>
             <div><dt>文件名</dt><dd>{file.name}</dd></div>

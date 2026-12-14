@@ -14,8 +14,6 @@ import {
   DataTable,
   DetailDrawer,
   FilterToolbar,
-  MetricItem,
-  MetricStrip,
   PaginationBar,
   StatusBadge,
   ToolbarGroup,
@@ -136,12 +134,6 @@ export function AdminTeamsPage() {
   }, [query, queryState])
 
   const source = teamsRequest.page?.items ?? []
-  const metrics = useMemo(() => ({
-    open: source.filter((team) => !team.locked).length,
-    locked: source.filter((team) => team.locked).length,
-    members: source.reduce((total, team) => total + (team.members?.length ?? 0), 0),
-  }), [source])
-
   const columns: AdminDataColumn<TeamInfoModel>[] = [
     { id: 'team', header: '战队', width: 'wide', render: (team) => <TeamIdentity team={team} /> },
     { id: 'status', header: '状态', width: 'compact', render: (team) => <StatusBadge tone={team.locked ? 'danger' : 'success'}>{team.locked ? '已锁定' : '开放'}</StatusBadge> },
@@ -155,12 +147,6 @@ export function AdminTeamsPage() {
   return (
     <div className={styles.page}>
       <AdminPageHeader title="战队管理" />
-      <MetricStrip>
-        <MetricItem detail={keyword ? '搜索结果' : '服务器记录'} label="战队总数" value={teamsRequest.page?.total ?? 0} />
-        <MetricItem detail="当前加载页" label="开放" tone={metrics.open ? 'success' : 'neutral'} value={metrics.open} />
-        <MetricItem detail="当前加载页" label="锁定" tone={metrics.locked ? 'danger' : 'neutral'} value={metrics.locked} />
-        <MetricItem detail="当前加载页" label="成员" value={metrics.members} />
-      </MetricStrip>
       <FilterToolbar>
         <ToolbarGroup grow>
           <SearchInput shape="rounded" label="搜索战队" onValueChange={setQuery} placeholder="输入战队名称" value={query} />
