@@ -1,6 +1,6 @@
 import { Clipboard, ImagePlus, Save, Trash2, Upload } from 'lucide-react'
 import { FormEvent, useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router'
+import { useOutletContext } from 'react-router'
 import { GameInfoModel, GameType } from '@Api'
 import { NumericField, PopoverField, TextAreaField, TextField, ToggleField } from '../../../shared/FormControls'
 import { FilePickerButton, PageShell } from '../../../shared'
@@ -66,8 +66,7 @@ function normalizedGame(game: GameInfoModel): GameInfoModel {
 }
 
 export function AdminGameInfoPage() {
-  const navigate = useNavigate()
-  const { game, mutateGame } = useOutletContext<GameAdminOutletContext>()
+  const { game, mutateGame, returnToList } = useOutletContext<GameAdminOutletContext>()
   const teamLabOnly = game.gameType === GameType.Penetration
   // 海报独立上传后会刷新比赛。只保留本地编辑过的字段，不覆盖新的海报地址。
   const [changes, setChanges] = useState<Partial<GameInfoModel>>({})
@@ -85,7 +84,7 @@ export function AdminGameInfoPage() {
   const payload = normalizedGame(applyGameTimeInputs(draft, timeInputs))
   const dirty = JSON.stringify(payload) !== JSON.stringify(normalizedGame(game))
 
-  useUnsavedChangesWarning(dirty)
+  const release = useUnsavedChangesWarning(dirty || Boolean(posterFile))
 
   const update = <Key extends keyof GameInfoModel>(field: Key, value: GameInfoModel[Key]) => {
     setChanges((current) => ({ ...current, [field]: value }))
@@ -160,7 +159,8 @@ export function AdminGameInfoPage() {
     setFeedback(null)
     try {
       await gameAdminApi.remove(game.id)
-      navigate('/admin/games', { replace: true })
+      release()
+      returnToList()
       return true
     } catch (requestError) {
       setFeedback({ tone: 'danger', message: errorMessage(requestError, '比赛删除失败。') })

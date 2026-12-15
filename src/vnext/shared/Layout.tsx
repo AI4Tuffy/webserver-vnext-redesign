@@ -1,5 +1,27 @@
+import { ArrowLeft } from 'lucide-react'
 import { type ReactNode } from 'react'
+import type { LinkProps } from 'react-router'
+import { ActionButton, ActionLink } from './Actions'
 import styles from './Layout.module.css'
+
+type PageBackProps = Pick<LinkProps, 'to' | 'state' | 'replace'> & {
+  label: string
+  embedded?: boolean
+  disabled?: boolean
+}
+
+export function PageBackNav({ label, embedded, disabled, ...link }: PageBackProps) {
+  const appearance = { icon: <ArrowLeft aria-hidden size={16} />, shape: 'pill', size: 'sm' } as const
+  return (
+    <nav aria-label="返回上级页面" className={embedded ? undefined : styles.backBar}>
+      {disabled ? (
+        <ActionButton {...appearance} disabled>{label}</ActionButton>
+      ) : (
+        <ActionLink {...appearance} {...link}>{label}</ActionLink>
+      )}
+    </nav>
+  )
+}
 
 export type PageShellVariant = 'standard' | 'reading' | 'wide' | 'studio'
 export type PageShellGap = 'none' | 'md' | 'lg'

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useLocation, useSearchParams } from 'react-router'
 
 export function positiveInteger(value: string | null, fallback: number) {
   const parsed = Number(value)
@@ -27,6 +27,7 @@ export function patchQuery(
 }
 
 export function useAdminQueryState(defaultPageSize = 20) {
+  const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   // 路由提交前的连续输入要叠加，后退或前进后以地址栏为准。
   const latest = useRef(params)
@@ -40,9 +41,9 @@ export function useAdminQueryState(defaultPageSize = 20) {
       options: { replace?: boolean; resetPage?: boolean } = {}
     ) => {
       latest.current = patchQuery(latest.current, patch, options.resetPage ?? true)
-      setParams(latest.current, { replace: options.replace })
+      setParams(latest.current, { replace: options.replace, state })
     },
-    [setParams]
+    [setParams, state]
   )
 
   const setPage = useCallback(

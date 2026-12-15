@@ -41,7 +41,7 @@
   outline-offset: 2px;
 }
 
-.actionButton[aria-busy='true'] {
+.actionButton[aria-busy='true']:disabled {
   cursor: progress;
   opacity: 0.85;
 }
@@ -116,6 +116,16 @@
   color: var(--yn-color-text-secondary);
 }
 
+.refresh[data-refreshing]:not(:disabled) {
+  cursor: pointer;
+  background: var(--yn-color-surface-stone);
+}
+
+.refreshSpin {
+  animation: action-spin calc(var(--yn-motion-fast) * 2) linear infinite;
+  color: var(--yn-color-focus);
+}
+
 .feedback {
   padding: 12px 14px;
   border: 1px solid var(--yn-color-border);
@@ -150,7 +160,8 @@
     transform: none;
   }
 
-  .actionSpinner {
+  .actionSpinner,
+  .refreshSpin {
     animation: none;
   }
 }

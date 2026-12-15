@@ -93,12 +93,6 @@
   }
 }
 
-.backBar {
-  width: min(var(--yn-page-max-width), 100%);
-  margin: 0 auto;
-  padding: clamp(16px, 2vw, 28px) var(--yn-page-gutter) 0;
-}
-
 @media (max-width: 1000px) {
   .topBar {
     grid-template-areas: 'brand tools' 'modules modules';

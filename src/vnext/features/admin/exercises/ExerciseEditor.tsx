@@ -1,12 +1,13 @@
-import { ArrowLeft, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ChallengeCategory, ChallengeType, Difficulty } from '@Api'
 import {
   ActionButton, DataState, EditorActionBar, EditorSection, InlineFeedback, NumericField, PageShell,
-  PopoverField, TextField, ToggleField, VNextConfirmDialog,
+  PageBackNav, PopoverField, TextField, ToggleField,
 } from '../../../shared'
 import { errorMessage } from '../../../shared/errors'
 import { AdminPageHeader } from '../shared/AdminWorkbench'
+import { useAdminListBack } from '../shared/useAdminListNavigation'
 import { useUnsavedChangesWarning } from '../shared/useUnsavedChangesWarning'
 import layout from '../shared/EditorLayout.module.css'
 import { ChallengeEnvironment } from '../questions/ChallengeEnvironment'
@@ -18,7 +19,7 @@ import { exerciseAdminApi, uploadExerciseAsset } from './exerciseAdminApi'
 import { difficultyOptions, exerciseDraft, exercisePayload, validateExercise, type ExerciseDraft } from './exerciseModel'
 import { ExerciseResources } from './ExerciseResources'
 
-type Props = { id: number | null; onBack: () => void; onSaved: () => void }
+type Props = { id: number | null; listSearch: string; onSaved: () => void }
 
 function ExerciseBasics({ draft, update }: { draft: ExerciseDraft; update: (patch: Partial<ExerciseDraft>) => void }) {
   return (
@@ -43,15 +44,15 @@ function ExerciseBasics({ draft, update }: { draft: ExerciseDraft; update: (patc
   )
 }
 
-export function ExerciseEditor({ id, onBack, onSaved }: Props) {
+export function ExerciseEditor({ id, listSearch, onSaved }: Props) {
+  const { back, returnToList } = useAdminListBack('/admin/exercises', listSearch)
   const [draft, setDraft] = useState<ExerciseDraft | null>(() => id ? null : exerciseDraft())
   const [title, setTitle] = useState('')
   const [failure, setFailure] = useState('')
   const [retry, setRetry] = useState(0)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
-  const [discard, setDiscard] = useState(false)
-  useUnsavedChangesWarning(dirty)
+  const release = useUnsavedChangesWarning(dirty)
 
   useEffect(() => {
     if (!id) return
@@ -91,7 +92,9 @@ export function ExerciseEditor({ id, onBack, onSaved }: Props) {
       const payload = await exercisePayload(draft, uploadExerciseAsset)
       if (id) await exerciseAdminApi.update(id, payload)
       else await exerciseAdminApi.create(payload)
+      release()
       onSaved()
+      returnToList()
     } catch (err) {
       setFailure(errorMessage(err, '练习题保存失败。'))
       setSaving(false)
@@ -101,9 +104,8 @@ export function ExerciseEditor({ id, onBack, onSaved }: Props) {
 
   return (
     <PageShell>
-      <AdminPageHeader title={title || (id ? '编辑练习题' : '创建练习题')} actions={
-        <ActionButton icon={<ArrowLeft size={16} />} disabled={saving} onClick={() => dirty ? setDiscard(true) : onBack()}>返回题库</ActionButton>
-      } />
+      <PageBackNav embedded {...back} replace disabled={saving} label="返回题库" />
+      <AdminPageHeader title={title || (id ? '编辑练习题' : '创建练习题')} />
       {!draft ? failure ? (
         <DataState title="练习题加载失败" description={failure}
           action={<ActionButton onClick={() => setRetry(retry + 1)}>重新加载</ActionButton>} />
@@ -122,8 +124,6 @@ export function ExerciseEditor({ id, onBack, onSaved }: Props) {
               {saving ? '正在保存' : '保存题目'}
             </ActionButton>
           </EditorActionBar>
-          <VNextConfirmDialog open={discard} onClose={() => setDiscard(false)} title="放弃更改？"
-            message="返回题库将丢弃未保存的题目和附件。" confirmLabel="放弃更改" onConfirm={onBack} />
         </>
       )}
     </PageShell>

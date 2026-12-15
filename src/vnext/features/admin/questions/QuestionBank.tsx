@@ -1,8 +1,8 @@
-import { RefreshCw, FilterX } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { FilterX } from 'lucide-react'
+import { useState, type ReactNode, type Ref } from 'react'
 import {
   ActionButton, CatalogPagination, DataState, DataTable, FilterBar, IconButton, InlineFeedback,
-  KnowledgeSearch, type KnowledgePoint, PageShell, PopoverSelect, ToolbarGroup, VNextConfirmDialog, type DataColumn,
+  KnowledgeSearch, type KnowledgePoint, PageShell, PopoverSelect, RefreshButton, ToolbarGroup, VNextConfirmDialog, type DataColumn,
 } from '../../../shared'
 import { errorMessage } from '../../../shared/errors'
 import { EditDeleteActions } from '../shared/TableActions'
@@ -35,15 +35,14 @@ export function QuestionBank({
   const keyword = params.get('q') ?? ''
   const tag = params.get('tag') ?? ''
   const active = keyword || tag || filters.some(({ key }) => params.get(key))
-  const retry = () => void refresh()
   const toolbar = (
     <ToolbarGroup>
-          <IconButton disabled={!active} label="重置筛选" tone="ghost" onClick={() =>
-            update(Object.fromEntries(['q', 'tag', ...filters.map(f => f.key)].map(key => [key, null])))
-          }><FilterX size={16} /></IconButton>
-          <IconButton label="刷新" tone="ghost" disabled={refreshing} onClick={retry}><RefreshCw size={16} /></IconButton>
-          {actions}
-        </ToolbarGroup>
+      <IconButton disabled={!active} label="重置筛选" tone="ghost" onClick={() =>
+        update(Object.fromEntries(['q', 'tag', ...filters.map(f => f.key)].map(key => [key, null])))
+      }><FilterX size={16} /></IconButton>
+      <RefreshButton iconOnly disabled={refreshing} onRefresh={refresh} />
+      {actions}
+    </ToolbarGroup>
   )
   const Wrapper = embedded ? 'div' : PageShell
   return (
@@ -79,16 +78,17 @@ export function QuestionBank({
         </>
       ) : error ? (
         <DataState title={title + '加载失败'} description={errorMessage(error, '请稍后重试。')}
-          action={<ActionButton onClick={retry}>重新加载</ActionButton>} />
+          action={<ActionButton onClick={() => refresh()}>重新加载</ActionButton>} />
       ) : <DataState loading title={title + '加载中'} description="正在读取题目。" />}
     </Wrapper>
   )
 }
 
 export function QuestionTable<T extends Question>({
-  rows, columns, caption, edit, remove, deletionNote, confirmTitle, page, total, query,
+  rows, columns, caption, rowRef, edit, remove, deletionNote, confirmTitle, page, total, query,
 }: {
   rows: T[]
+  rowRef?: (row: T) => Ref<HTMLTableRowElement> | undefined
   columns: DataColumn<T>[]
   caption: string
   edit: (item: T) => void
@@ -113,7 +113,7 @@ export function QuestionTable<T extends Question>({
 
   return (
     <div>
-      <DataTable caption={caption} columns={[...columns, actions]} rows={rows} rowKey={item => item.id ?? item.title}
+      <DataTable rowRef={rowRef} caption={caption} columns={[...columns, actions]} rows={rows} rowKey={item => item.id ?? item.title}
         onRowClick={edit} emptyTitle="没有匹配题目" emptyDescription="试试其他关键词或筛选条件。" />
       <CatalogPagination page={page} pageSize={pageSize} total={total} onPageChange={query.setPage}
         onPageSizeChange={size => update({ pageSize: size })} />

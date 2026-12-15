@@ -5,6 +5,7 @@ import { EditorSection, NumericField, ToggleField, ToolbarGroup, StatusBadge } f
 import { ActionButton, InlineFeedback } from '../../../shared/Interaction'
 import { errorMessage } from '../../../shared/errors'
 import type { NodeSummary } from '../api'
+import { useUnsavedChangesWarning } from '../shared/useUnsavedChangesWarning'
 import layout from '../shared/EditorLayout.module.css'
 import { hasNodeCapability } from './useAdminNodes'
 
@@ -94,6 +95,8 @@ export function NodeCapacitySettings({
     validation.value.maxVms === node.maxVms &&
     validation.value.isSchedulable === node.isSchedulable &&
     validation.value.automaticCapacity === node.automaticCapacity
+
+  useUnsavedChangesWarning(!unchanged)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import { responseStatus } from '../../../api-client/swr'
 import { useCurrentAccount } from '../../features/account/useCurrentAccount'
+import { AdminLeaveGuard } from '../../features/admin/shared/useUnsavedChangesWarning'
 import { AdminSection } from '../../features/admin/shell/AdminSection'
 import { adminNavigation } from '../../features/admin/shell/adminNavigation'
 import { ActionButton, ActionLink, DataState, PageShell, segmentedItemClassName } from '../../shared'
@@ -44,9 +45,11 @@ export function AdminShell() {
     .filter(group => group.items.length)
   const active = navigation.find(group => group.items.some(item => isModuleActive(pathname, item.route)))
   const content = (
-    <Suspense fallback={<VNextRouteLoading />}>
-      <Outlet key={pathname.match(/^\/admin\/(?:games|courses)\/\d+(?=\/|$)/)?.[0] ?? pathname} />
-    </Suspense>
+    <AdminLeaveGuard>
+      <Suspense fallback={<VNextRouteLoading />}>
+        <Outlet key={pathname.match(/^\/admin\/(?:games|courses)\/\d+(?=\/|$)/)?.[0] ?? pathname} />
+      </Suspense>
+    </AdminLeaveGuard>
   )
   return (
     <div className={styles.shell}>

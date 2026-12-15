@@ -8,7 +8,8 @@ import type { ExerciseInfoDto } from '../../practice/api/practiceApi'
 import { QuestionBank, QuestionTable } from '../questions/QuestionBank'
 import styles from '../questions/QuestionBank.module.css'
 import { challengeCategoryOptions, challengeTypeLabel } from '../questions/challengeOptions'
-import { usePageCorrection } from '../shared/useAdminQueryState'
+import { useAdminListNavigation } from '../shared/useAdminListNavigation'
+import { patchQuery, usePageCorrection } from '../shared/useAdminQueryState'
 import { useQuestionQuery } from '../questions/useQuestionQuery'
 import { ExerciseEditor } from './ExerciseEditor'
 import { difficultyOptions, difficultyLabel } from './exerciseModel'
@@ -34,7 +35,8 @@ const columns: DataColumn<ExerciseInfoDto>[] = [
 
 export function AdminExercisesPage() {
   const query = useQuestionQuery()
-  const { params, page, pageSize, update } = query
+  const list = useAdminListNavigation('exercises', query.getSearch)
+  const { params, page, pageSize } = query
   const edit = params.get('edit')
   const [feedback, setFeedback] = useState('')
   const filters = {
@@ -48,15 +50,16 @@ export function AdminExercisesPage() {
   usePageCorrection(query, actualPage)
   useVNextPageTitle(edit ? '练习题设置' : '练习题库')
 
-  const showEditor = (id: number | 'new' | null) => {
-    update({ edit: id, section: null }, { resetPage: false, replace: true })
+  const showEditor = (id: number | 'new') => {
+    const search = patchQuery(params, { edit: id, section: null }, false).toString()
+    list.open({ search }, id)
     window.scrollTo({ top: 0 })
   }
   if (edit === 'new' || (Number.isSafeInteger(Number(edit)) && Number(edit) > 0)) {
-    return <ExerciseEditor key={edit} id={edit === 'new' ? null : Number(edit)} onBack={() => showEditor(null)}
+    return <ExerciseEditor key={edit} id={edit === 'new' ? null : Number(edit)}
+      listSearch={patchQuery(params, { edit: null, section: null }, false).toString()}
       onSaved={() => {
         setFeedback('练习题已保存。')
-        showEditor(null)
         void request.mutate()
       }} />
   }
@@ -76,6 +79,7 @@ export function AdminExercisesPage() {
       {feedback && <InlineFeedback tone="success">{feedback}</InlineFeedback>}
       {data && <QuestionTable caption="公共练习题管理列表" rows={data.items} columns={columns}
         query={query} page={actualPage ?? page} total={data.total}
+        rowRef={row => list.rowRef(row.id)}
         edit={row => { setFeedback(''); showEditor(row.id) }}
         deletionNote="删除会同时清理该题目的实例、提交记录和独立附件。"
         remove={async id => {

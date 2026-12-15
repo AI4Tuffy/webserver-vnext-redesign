@@ -1,6 +1,6 @@
-import { ArrowUpRight, Menu } from 'lucide-react'
-import { Fragment, useState, type ReactNode } from 'react'
-import { Link, matchPath, useLocation, useNavigate } from 'react-router'
+import { ArrowLeft, ArrowUpRight, Menu } from 'lucide-react'
+import { Fragment, useState, type MouseEvent, type ReactNode } from 'react'
+import { Link, type LinkProps, matchPath, useLocation, useNavigate } from 'react-router'
 import { ActionButton, SegmentedControl, segmentedItemClassName, VNextDrawer, type DrawerRequestClose } from '../../../shared'
 import { isPlainClick } from '../../../shared/navigationTransition'
 import type { AdminLink } from './adminNavigation'
@@ -12,18 +12,32 @@ interface AdminSectionProps {
   navigationLabel?: string
   workspaceClassName?: string
   groups: { label?: string; items: AdminLink[] }[]
-  context?: ReactNode
+  back?: Pick<LinkProps, 'to' | 'state'> & { label: string }
   children: ReactNode
 }
 
-export function AdminSection({ title, mobileLabel = title, navigationLabel = title, groups, context, children, workspaceClassName }: AdminSectionProps) {
+export function AdminSection({ title, mobileLabel = title, navigationLabel = title, groups, back, children, workspaceClassName }: AdminSectionProps) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const { pathname } = useLocation()
 
+  // 移动端先关闭抽屉，避免离开确认和菜单同时占用焦点。
+  const follow = (close: DrawerRequestClose | undefined, to: LinkProps['to'], state?: unknown) =>
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (!close || !isPlainClick(event)) return
+      event.preventDefault()
+      close(() => navigate(to, { state }))
+    }
+
   const navigation = (close?: DrawerRequestClose) => (
     <nav aria-label={navigationLabel} className={styles.menu}>
-      {context}
+      {back && (
+        <Link className={styles.backLink} to={back.to} state={back.state}
+          onClick={follow(close, back.to, back.state)}
+        >
+          <ArrowLeft aria-hidden size={15} />{back.label}
+        </Link>
+      )}
       {groups.length > 0 && <SegmentedControl aria-label={title} role="group" className={styles.links} orientation="vertical" keepVertical>
         {groups.map(({ label, items }) => (
           <Fragment key={label ?? title}>
@@ -34,11 +48,7 @@ export function AdminSection({ title, mobileLabel = title, navigationLabel = tit
                 aria-current={(current ?? [route, ...aliases].some(path => matchPath({ path, end: false }, pathname))) ? 'page' : undefined}
                 className={segmentedItemClassName}
                 to={route}
-                onClick={event => {
-                  if (!close || !isPlainClick(event)) return
-                  event.preventDefault()
-                  close(() => navigate(route))
-                }}
+                onClick={follow(close, route)}
               >
                 <Icon aria-hidden size={17} strokeWidth={1.7} />
                 {name}
@@ -57,7 +67,7 @@ export function AdminSection({ title, mobileLabel = title, navigationLabel = tit
   return (
     <div className={styles.section}>
       <aside className={styles.sidebar}>
-        {!context && <div className={styles.title}>{title}</div>}
+        {!back && <div className={styles.title}>{title}</div>}
         {navigation()}
       </aside>
       <div className={styles.mobile}>

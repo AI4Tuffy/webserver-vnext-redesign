@@ -1,6 +1,5 @@
 import { Archive, CalendarDays, ChevronRight, CirclePlay, Clock, Plus, Upload } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useState } from 'react'
 import { GameType } from '@Api'
 import {
   ActionButton, DataState, DataTable, FilterBar, PageShell, PopoverSelect,
@@ -11,6 +10,7 @@ import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { AdminListState, AdminPageHeader } from '../shared/AdminWorkbench'
 import layout from '../shared/AdminWorkbench.module.css'
 import { TableIdentity } from '../shared/TableIdentity'
+import { useAdminListNavigation } from '../shared/useAdminListNavigation'
 import { patchQuery, useAdminLocalPage, useAdminQueryState } from '../shared/useAdminQueryState'
 import { AdminSection } from '../shell/AdminSection'
 import { GameCreateDialog } from './GameCreateDialog'
@@ -57,16 +57,11 @@ const columns: DataColumn<GameRow>[] = [
   { id: 'open', header: null, width: 'compact', render: () => <ChevronRight aria-hidden size={16} /> },
 ]
 
-// 只记住刚打开的那一行。浏览器后退和单场内的返回链接都能定位到同一次列表访问。
-let lastVisit: { key: string; id: number; top: number } | undefined
-
 export function AdminGamesPage() {
   useVNextPageTitle('赛事管理')
-  const navigate = useNavigate()
-  const { key, state } = useLocation()
-  const selected = useRef<HTMLTableRowElement>(null)
   const queryState = useAdminQueryState(PAGE_SIZE)
-  const { params, update, setPage, getSearch } = queryState
+  const list = useAdminListNavigation('games', queryState.getSearch)
+  const { params, update, setPage } = queryState
   const [dialog, setDialog] = useState<'create' | 'import' | null>(null)
   const request = useAdminGames()
   const games = request.data
@@ -96,18 +91,7 @@ export function AdminGamesPage() {
     }
   })
 
-  useLayoutEffect(() => {
-    if (!games || !lastVisit) return
-    if ((lastVisit.key === key || lastVisit.key === state?.gameListKey) && selected.current) {
-      window.scrollTo({ top: lastVisit.top, behavior: 'instant' })
-      selected.current.focus({ preventScroll: true })
-    }
-    lastVisit = undefined
-  }, [games, key, state])
-
-  const openGame = (id: number) => navigate(`/admin/games/${id}/overview`, {
-    state: { gameSearch: getSearch(), gameListKey: key },
-  })
+  const openGame = (id: number) => list.open(`/admin/games/${id}/overview`, id)
   const openNewGame = (id: number) => {
     setDialog(null)
     void request.mutate(undefined, { revalidate: false })
@@ -144,11 +128,8 @@ export function AdminGamesPage() {
           {rows.length ? (
             <DataTable
               caption="赛事管理列表" columns={columns} rows={rows} rowKey={game => game.id}
-              rowRef={game => game.id === lastVisit?.id ? selected : undefined}
-              onRowClick={game => {
-                lastVisit = { key, id: game.id, top: window.scrollY }
-                openGame(game.id)
-              }}
+              rowRef={game => list.rowRef(game.id)}
+              onRowClick={game => openGame(game.id)}
             />
           ) : games?.length ? (
             <DataState

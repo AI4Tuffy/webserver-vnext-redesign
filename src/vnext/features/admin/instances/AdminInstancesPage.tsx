@@ -1,7 +1,7 @@
-import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import {
   ActionButton,
+  RefreshButton,
   DataState,
   FilterBar,
   InlineFeedback,
@@ -65,9 +65,7 @@ export function AdminInstancesPage() {
               section={history ? 'history' : 'active'}
               onChange={(status) => query.update({ attention: null, status: status === 'active' ? null : status })}
             />
-            <ActionButton icon={<RefreshCw size={16} />} onClick={refresh}>
-              刷新资源
-            </ActionButton>
+            <RefreshButton label="刷新资源" onRefresh={refresh} />
           </>
         }
       />

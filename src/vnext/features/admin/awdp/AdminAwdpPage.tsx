@@ -1,7 +1,7 @@
-import { Play, RefreshCw, Square } from 'lucide-react'
+import { Play, Square } from 'lucide-react'
 import { useState } from 'react'
 import { useOutletContext } from 'react-router'
-import { ActionButton, DataState, PageShell, FilterBar, IconButton, InlineFeedback, PopoverSelect, StatusBadge, ToolbarGroup, VNextConfirmDialog } from '../../../shared'
+import { ActionButton, DataState, PageShell, FilterBar, RefreshButton, InlineFeedback, PopoverSelect, StatusBadge, ToolbarGroup, VNextConfirmDialog } from '../../../shared'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { phaseMeta } from '../../awdp/awdpDomain'
@@ -38,7 +38,7 @@ export function AdminAwdpPage() {
         {status.data && <StatusBadge tone={phase.tone}>
           {status.data.currentRound ? '第 ' + status.data.currentRound + ' 轮 · ' : ''}{phase.label}
         </StatusBadge>}
-        <IconButton label="刷新" disabled={controller.refreshing} tone="ghost" onClick={controller.refresh}><RefreshCw size={16} /></IconButton>
+        <RefreshButton iconOnly disabled={controller.refreshing} onRefresh={controller.refresh} />
       </ToolbarGroup>} />
       <FilterBar>
         <AdminSections label="AWDP 分区" section={section} sections={awdpTabs} onChange={select} />

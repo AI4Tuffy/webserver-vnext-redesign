@@ -1,9 +1,8 @@
-import { ArrowLeft } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useCurrentAccount } from '../../features/account/useCurrentAccount'
 import { trainingPageFor } from '../../features/training/bookMotion'
-import { ActionLink } from '../../shared/Interaction'
+import { PageBackNav } from '../../shared/Layout'
 import { segmentedItemClassName } from '../../shared/SegmentedControl'
 import { SiteHeader } from './SiteHeader'
 import styles from './PlatformShell.module.css'
@@ -62,11 +61,7 @@ export function PlatformShell() {
       <main className={styles.main} id="yn-main" tabIndex={-1}>
         <div className={styles.routeFrame} key={routeFrameKey}>
           {parentRoute && backTo && !practice ? (
-            <nav aria-label="返回上级页面" className={styles.backBar}>
-              <ActionLink icon={<ArrowLeft aria-hidden="true" size={16} />} shape="pill" size="sm" to={backTo}>
-                {parentRoute.label}
-              </ActionLink>
-            </nav>
+            <PageBackNav to={backTo} label={parentRoute.label} />
           ) : null}
           <Outlet />
         </div>

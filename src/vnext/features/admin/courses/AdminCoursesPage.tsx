@@ -1,5 +1,4 @@
 import { ChevronRight, Plus } from 'lucide-react'
-import { useNavigate } from 'react-router'
 import {
   ActionButton,
   ActionLink,
@@ -18,14 +17,15 @@ import { courseTeacherNames } from '../../training/training'
 import { AdminPageHeader } from '../shared/AdminWorkbench'
 import styles from '../shared/AdminWorkbench.module.css'
 import { TableIdentity } from '../shared/TableIdentity'
+import { useAdminListNavigation } from '../shared/useAdminListNavigation'
 import { useAdminLocalPage, useAdminQueryState } from '../shared/useAdminQueryState'
 import { CourseStatus, courseStates } from './CourseStatus'
 
 export default function AdminCoursesPage() {
   useVNextPageTitle('课程管理')
   const request = useTrainingAdminCourses()
-  const navigate = useNavigate()
   const query = useAdminQueryState()
+  const list = useAdminListNavigation('courses', query.getSearch)
   const { params, update } = query
   const search = params.get('q') ?? ''
   const status = courseStates.find((s) => s.value === params.get('status'))?.value
@@ -44,7 +44,7 @@ export default function AdminCoursesPage() {
       <AdminPageHeader
         title="课程管理"
         actions={
-          <ActionLink icon={<Plus size={16} />} tone="primary" to="new">
+          <ActionLink icon={<Plus size={16} />} tone="primary" to="new" state={list.origin}>
             新建课程
           </ActionLink>
         }
@@ -81,7 +81,8 @@ export default function AdminCoursesPage() {
             rowKey={(c) => c.destination}
             emptyTitle="没有符合条件的课程"
             emptyDescription="可调整筛选条件或新建课程。"
-            onRowClick={(course) => navigate(course.destination, { state: { courseSearch: query.getSearch() } })}
+            rowRef={course => list.rowRef(course.id)}
+            onRowClick={course => list.open(course.destination, course.id)}
             columns={[
               {
                 id: 'course',

@@ -1,4 +1,4 @@
-import { Calculator, RefreshCw } from 'lucide-react'
+import { Calculator } from 'lucide-react'
 import { useState } from 'react'
 import { useOutletContext } from 'react-router'
 import {
@@ -7,7 +7,7 @@ import {
   TheoryScoreboardItemModel,
 } from '@Api'
 import {
-  ActionButton, DataState, EditorSection, FilterBar, InlineFeedback, PageShell, PopoverSelect, SearchInput, VNextConfirmDialog,
+  ActionButton, DataState, EditorSection, FilterBar, InlineFeedback, PageShell, RefreshButton, PopoverSelect, SearchInput, VNextConfirmDialog,
 } from '../../../shared'
 import { hasGameSection } from '../games/gameSections'
 import { TableIdentity } from '../shared/TableIdentity'
@@ -145,7 +145,7 @@ export function AdminTheoryResultsPage() {
       <AdminPageHeader
         actions={
           <>
-            <ActionButton disabled={request.isRefreshing || paperRequest.isRefreshing || recalculating} icon={<RefreshCw size={16} />} onClick={() => refresh()} type="button">刷新</ActionButton>
+            <RefreshButton disabled={request.isRefreshing || paperRequest.isRefreshing || recalculating} onRefresh={refresh} />
             <ActionButton disabled={recalculating} icon={<Calculator size={16} />} onClick={() => setRecalculateOpen(true)} tone="primary" type="button">重新判分</ActionButton>
           </>
         }

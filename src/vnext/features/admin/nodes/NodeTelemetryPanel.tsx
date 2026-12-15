@@ -1,5 +1,4 @@
-import { RefreshCw } from 'lucide-react'
-import { IconButton, InlineFeedback } from '../../../shared'
+import { RefreshButton, InlineFeedback } from '../../../shared'
 import type { NodeSummary } from '../api'
 import { AdminSections } from '../shared/AdminSections'
 import { MonitoringPanel } from '../shared/MonitoringPanel'
@@ -45,15 +44,7 @@ export function NodeTelemetryPanel({
       {history.error ? (
         <InlineFeedback tone="danger">
           <span>历史负载读取失败，请重试。</span>
-          <IconButton
-            label="刷新趋势"
-            size="sm"
-            tone="ghost"
-            onClick={() => history.mutate()}
-            disabled={history.isValidating}
-          >
-            <RefreshCw size={15} />
-          </IconButton>
+          <RefreshButton iconOnly label="刷新趋势" size="sm" disabled={history.isValidating} onRefresh={() => history.mutate()} />
         </InlineFeedback>
       ) : history.isLoading ? (
         <p className={styles.emptyHistory} role="status">

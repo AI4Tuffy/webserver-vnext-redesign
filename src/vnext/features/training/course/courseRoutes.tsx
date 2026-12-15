@@ -6,6 +6,7 @@ export type ManagedCourse = TrainingCourseModel & { id: number }
 export interface CourseContext {
   course: ManagedCourse
   refresh: () => Promise<unknown>
+  returnToList: () => void
 }
 
 export const courseRoot = (id: number) => '/admin/courses/' + id

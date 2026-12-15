@@ -1,8 +1,9 @@
-import { Eye, ListPlus, RefreshCw, RotateCw } from 'lucide-react'
+import { Eye, ListPlus, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActionButton,
+  RefreshButton,
   CursorPaginationBar,
   DataState,
   DataTable,
@@ -205,9 +206,7 @@ export function AdminLogsPage() {
                 {text('reconnect')}
               </ActionButton>
             ) : null}
-            <ActionButton icon={<RefreshCw size={16} />} onClick={() => logsRequest.mutate()} type="button">
-              {text('refresh')}
-            </ActionButton>
+            <RefreshButton label={text('refresh')} onRefresh={() => logsRequest.mutate()} />
           </>
         }
         title={text('title')}

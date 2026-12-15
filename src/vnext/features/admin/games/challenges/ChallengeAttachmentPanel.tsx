@@ -6,6 +6,7 @@ import { FileField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
 import { isHttpUrl, safeResourceHref } from '../../../../shared/urls'
 import { gameAdminApi } from '../../api'
+import { useUnsavedChangesWarning } from '../../shared/useUnsavedChangesWarning'
 import layout from '../../shared/EditorLayout.module.css'
 import { formatBytes } from '../../shared/adminFormat'
 import styles from './ChallengeEditorPanels.module.css'
@@ -37,6 +38,7 @@ export function ChallengeAttachmentPanel({
   const [remoteUrl, setRemoteUrl] = useState('')
   const [pending, setPending] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
+  useUnsavedChangesWarning(Boolean(file || remoteUrl.trim()))
 
   if (challenge.type === ChallengeType.DynamicAttachment) {
     return (

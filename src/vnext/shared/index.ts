@@ -27,6 +27,7 @@ export {
   ActionLink,
   DetailDrawer,
   InlineFeedback,
+  RefreshButton,
   VNextConfirmDialog,
   VNextDialog,
   VNextDrawer,
@@ -38,6 +39,7 @@ export {
 export {
   EditorActionBar,
   EditorSection,
+  PageBackNav,
   PageShell,
   SplitWorkspace,
   SurfaceCard,

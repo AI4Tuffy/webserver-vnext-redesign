@@ -95,22 +95,8 @@
 }
 
 .stageLive > button {
-  display: grid;
-  width: 38px;
-  height: 38px;
   grid-column: 2;
   grid-row: 2 / span 2;
-  place-items: center;
-  border: 1px solid var(--yn-color-border);
-  border-radius: var(--yn-radius-md);
-  background: var(--yn-color-surface);
-  color: var(--yn-color-muted);
-  cursor: pointer;
-}
-
-.stageLive > button:hover:not(:disabled) {
-  border-color: var(--yn-color-border-strong);
-  color: var(--yn-color-text);
 }
 
 .connection {

@@ -1,6 +1,6 @@
-import { Monitor, Play, RefreshCw, Server, Trash2 } from 'lucide-react'
+import { Monitor, Play, Server, Trash2 } from 'lucide-react'
 import { ContainerEntryStatus } from '@Api'
-import { ActionButton } from '../../shared/Interaction'
+import { ActionButton, RefreshButton } from '../../shared/Interaction'
 import activity from './InstanceActivity.module.css'
 import styles from './InstanceControl.module.css'
 import type { InstancePanelProps, RuntimeInstanceController } from './types'
@@ -89,9 +89,7 @@ export function InstanceSetup({ controller, presentation }: InstancePanelProps) 
           </ActionButton>
         )}
         {canRefresh && (
-          <ActionButton icon={<RefreshCw size={15} />} onClick={controller.refresh} shape="pill" type="button">
-            刷新状态
-          </ActionButton>
+          <RefreshButton label="刷新状态" shape="pill" onRefresh={controller.refresh} />
         )}
         {!waiting && failedEntry && (
           <ActionButton

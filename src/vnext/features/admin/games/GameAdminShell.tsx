@@ -1,9 +1,10 @@
-import { ArrowLeft, FolderOpen, LayoutDashboard, Megaphone, Settings2, Trophy, Users } from 'lucide-react'
+import { FolderOpen, LayoutDashboard, Megaphone, Settings2, Trophy, Users } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router'
+import { NavLink, Outlet, useLocation, useParams } from 'react-router'
 import type { GameInfoModel } from '@Api'
 import { DataState, InlineFeedback, SegmentedControl, segmentedItemClassName, ToolbarGroup } from '../../../shared'
 import { GameReadError } from './GameReadError'
+import { useAdminListBack } from '../shared/useAdminListNavigation'
 import { AdminSection } from '../shell/AdminSection'
 import shell from '../shell/AdminSection.module.css'
 import styles from './GameAdminShell.module.css'
@@ -16,17 +17,15 @@ import { useAdminGameParticipations } from './useGameOperations'
 export interface GameAdminOutletContext {
   game: GameInfoModel
   mutateGame: () => Promise<unknown>
+  returnToList: () => void
   now: number
 }
 
 export function GameAdminShell() {
   const { gameId } = useParams()
-  const { pathname, state } = useLocation()
-  // 切换单场比赛的子页面时保留进入它的列表条件。
-  const [origin] = useState(() => ({
-    search: typeof state?.gameSearch === 'string' ? state.gameSearch : '',
-    gameListKey: state?.gameListKey,
-  }))
+  const { pathname } = useLocation()
+  const { back: link, returnToList } = useAdminListBack('/admin/games')
+  const back = { ...link, label: '返回赛事列表' }
   const id = Number(gameId)
   const { game, error, mutate } = useAdminGame(id)
   const teams = useAdminGameParticipations(game ? id : 0)
@@ -37,16 +36,9 @@ export function GameAdminShell() {
     return () => window.clearInterval(timer)
   }, [])
 
-  const back = (
-    <div className={shell.identity}>
-      <Link className={shell.backLink} to={{ pathname: '/admin/games', search: origin.search }} state={{ gameListKey: origin.gameListKey }}>
-        <ArrowLeft aria-hidden size={15} />返回赛事列表
-      </Link>
-    </div>
-  )
   if (!game) {
     return (
-      <AdminSection title="赛务菜单" context={back} groups={[]}>
+      <AdminSection title="赛务菜单" back={back} groups={[]}>
         {!Number.isInteger(id) || id <= 0 ? (
           <DataState description="比赛编号不是有效数字。" title="比赛参数错误" />
         ) : error ? (
@@ -88,7 +80,7 @@ export function GameAdminShell() {
       navigationLabel={game.title || `比赛 #${id}`}
       groups={groups}
       workspaceClassName={shell.detailWorkspace}
-      context={back}
+      back={back}
     >
       {path !== base + 'overview' && (
         <div className={styles.heading}>
@@ -108,7 +100,7 @@ export function GameAdminShell() {
       )}
       {error && <InlineFeedback tone="danger">比赛信息刷新失败，当前显示上次读取的配置。</InlineFeedback>}
       <Suspense fallback={<DataState loading title="正在加载页面" />}>
-        <Outlet key={pathname} context={{ game, mutateGame: mutate, now }} />
+        <Outlet key={pathname} context={{ game, mutateGame: mutate, now, returnToList } satisfies GameAdminOutletContext} />
       </Suspense>
     </AdminSection>
   )

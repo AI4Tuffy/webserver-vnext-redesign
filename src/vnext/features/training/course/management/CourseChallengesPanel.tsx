@@ -1,6 +1,5 @@
 import { Link2, Plus, Unlink } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import type { TrainingCourseChallengeModel as Lab } from '@Api'
 import {
   ActionButton,
@@ -16,6 +15,7 @@ import { EditDeleteActions } from '../../../admin/shared/TableActions'
 import { TableIdentity } from '../../../admin/shared/TableIdentity'
 import { trainingAdminApi } from '../../api/trainingAdminApi'
 import { courseLabs } from '../../training'
+import { useAdminListNavigation } from '../../../admin/shared/useAdminListNavigation'
 import { courseRoot, type ManagedCourse } from '../courseRoutes'
 
 export function CourseChallengesPanel({
@@ -28,7 +28,7 @@ export function CourseChallengesPanel({
   chapterId?: number
 }) {
   const id = course.id
-  const navigate = useNavigate()
+  const list = useAdminListNavigation('labs')
   const [target, setTarget] = useState<Lab | null>(null)
   const [failure, setFailure] = useState('')
   const [picker, setPicker] = useState(false)
@@ -42,7 +42,7 @@ export function CourseChallengesPanel({
       !item.chapterId && [item.title, item.displayTitle].join(' ').toLowerCase().includes(query.trim().toLowerCase())
   )
   function edit(item: Lab) {
-    if (item.exerciseChallengeId) navigate(base + item.exerciseChallengeId + search)
+    if (item.exerciseChallengeId) list.open(base + item.exerciseChallengeId + search, item.exerciseChallengeId)
   }
   const name = (item: Lab) => item.displayTitle || item.title || '未命名实操题'
   const identity = (item: Lab) => <TableIdentity title={name(item)} detail={item.category} />
@@ -55,7 +55,7 @@ export function CourseChallengesPanel({
             关联实操题
           </ActionButton>
         )}
-        <ActionLink tone="primary" icon={<Plus size={16} />} to={base + 'new' + search}>
+        <ActionLink tone="primary" icon={<Plus size={16} />} state={list.origin} to={base + 'new' + search}>
           新建实操题
         </ActionLink>
       </ToolbarGroup>
@@ -65,6 +65,7 @@ export function CourseChallengesPanel({
         rowKey={(item) => item.exerciseChallengeId!}
         emptyTitle={chapterId ? '本章尚未关联实验' : '暂无实操题'}
         emptyDescription="可在课程中创建实操题，并选择绑定章节。"
+        rowRef={item => list.rowRef(item.exerciseChallengeId)}
         onRowClick={edit}
         columns={[
           { id: 'name', header: '实操题', render: identity },

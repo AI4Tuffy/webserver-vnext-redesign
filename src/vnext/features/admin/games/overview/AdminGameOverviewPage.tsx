@@ -1,7 +1,7 @@
-import { ArrowRight, RefreshCw } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useOutletContext } from 'react-router'
 import { ParticipationStatus } from '@Api'
-import { ActionButton, ActionLink, HairlineList, InlineFeedback, PageShell, SectionHeader, SurfaceCard, ToolbarGroup } from '../../../../shared'
+import { RefreshButton, ActionLink, HairlineList, InlineFeedback, PageShell, SectionHeader, SurfaceCard, ToolbarGroup } from '../../../../shared'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { formatAdminDate } from '../../shared/adminFormat'
 import { AdminPageHeader } from '../../shared/AdminWorkbench'
@@ -73,10 +73,7 @@ export default function AdminGameOverviewPage() {
         titleAccessory={<ToolbarGroup><GameStatus status={lifecycle} hidden={game.hidden} /></ToolbarGroup>}
         description={`${gameTypeLabel(game.gameType)} · ${start} 至 ${end}`}
         actions={
-          <ActionButton
-            icon={<RefreshCw aria-hidden size={15} />} onClick={() => data.refresh(mutateGame)}
-            loadingLabel="刷新中…" size="sm"
-          >刷新总览</ActionButton>
+          <RefreshButton label="刷新总览" size="sm" onRefresh={() => data.refresh(mutateGame)} />
         }
       />
       {lifecycle === 'running' && <LiveProgress base={base} progress={progress} now={now} end={game.end} />}

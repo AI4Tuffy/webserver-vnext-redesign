@@ -1,7 +1,7 @@
-import { ArrowLeft, Save, Trash2 } from 'lucide-react'
+import { Save, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
-import { useNavigate, useOutletContext, useParams } from 'react-router'
-import { ActionMenu, PageShell, ToolbarGroup } from '../../../../shared'
+import { useOutletContext, useParams } from 'react-router'
+import { ActionMenu, PageBackNav, PageShell, ToolbarGroup } from '../../../../shared'
 import { ChallengeBasics, ChallengeScoring } from './ChallengeFields'
 import { AdminSections } from '../../shared/AdminSections'
 import { ChallengeStatement } from '../../questions/QuestionFields'
@@ -10,6 +10,7 @@ import { ChallengeEnvironment } from '../../questions/ChallengeEnvironment'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
 import { DataState } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
+import { useAdminListBack } from '../../shared/useAdminListNavigation'
 import { useUnsavedChangesWarning } from '../../shared/useUnsavedChangesWarning'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { gameAdminApi } from '../../api'
@@ -33,7 +34,6 @@ import {
 } from './challengeEditorModel'
 
 export function AdminChallengeEditorPage() {
-  const navigate = useNavigate()
   const { challengeId } = useParams()
   const { game } = useOutletContext<GameAdminOutletContext>()
   const gameId = game.id as number
@@ -61,7 +61,9 @@ export function AdminChallengeEditorPage() {
 
   const dirty = Boolean(draft && baseline && JSON.stringify(draft) !== JSON.stringify(baseline))
 
-  useUnsavedChangesWarning(dirty)
+  const release = useUnsavedChangesWarning(dirty)
+  const { back, returnToList } = useAdminListBack(`/admin/games/${gameId}/challenges`)
+  const backNav = <PageBackNav embedded {...back} label="返回题目列表" disabled={saving || deleting} />
 
   const update = (patch: Partial<ChallengeEditorDraft>) => {
     setDraft(current => current && { ...current, ...patch })
@@ -100,7 +102,8 @@ export function AdminChallengeEditorPage() {
     setDeleting(true)
     try {
       await gameAdminApi.removeChallenge(gameId, challenge.id)
-      navigate(`/admin/games/${gameId}/challenges`, { replace: true })
+      release()
+      returnToList()
       return true
     } catch (requestError) {
       setFeedback({ tone: 'danger', message: errorMessage(requestError, '题目删除失败。') })
@@ -110,12 +113,16 @@ export function AdminChallengeEditorPage() {
     }
   }
 
-  if (!Number.isInteger(id) || id <= 0) return <DataState description="题目编号不是有效数字。" title="题目参数错误" />
-  if (!challenge || !draft) {
-    return challengeRequest.error ? (
-      <GameReadError title="题目工作台" error={challengeRequest.error} retry={() => challengeRequest.mutate()} />
-    ) : (
-      <DataState description="正在读取题目配置。" loading title="题目工作台加载中" />
+  const invalid = !Number.isInteger(id) || id <= 0
+  if (!challenge || !draft || invalid) {
+    return (
+      <PageShell>
+        {backNav}
+        {invalid ? <DataState description="题目编号不是有效数字。" title="题目参数错误" />
+          : challengeRequest.error ? (
+            <GameReadError title="题目工作台" error={challengeRequest.error} retry={() => challengeRequest.mutate()} />
+          ) : <DataState description="正在读取题目配置。" loading title="题目工作台加载中" />}
+      </PageShell>
     )
   }
 
@@ -125,27 +132,19 @@ export function AdminChallengeEditorPage() {
 
   return (
     <PageShell>
+      {backNav}
       <AdminPageHeader
         actions={
-          <>
-            <ActionButton
-              icon={<ArrowLeft size={16} />}
-              onClick={() => navigate(`/admin/games/${gameId}/challenges`)}
-              type="button"
-            >
-              返回题目列表
-            </ActionButton>
-            <ActionMenu
-              label="更多题目操作"
-              items={[{
-                label: '删除题目',
-                icon: <Trash2 size={16} />,
-                danger: true,
-                disabled: deleting || saving || Boolean(testContainer) || Boolean(operation),
-                onSelect: () => setDeleteOpen(true),
-              }]}
-            />
-          </>
+          <ActionMenu
+            label="更多题目操作"
+            items={[{
+              label: '删除题目',
+              icon: <Trash2 size={16} />,
+              danger: true,
+              disabled: deleting || saving || Boolean(testContainer) || Boolean(operation),
+              onSelect: () => setDeleteOpen(true),
+            }]}
+          />
         }
         title={challenge.title}
       />

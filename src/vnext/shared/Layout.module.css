@@ -1,3 +1,9 @@
+.backBar {
+  width: min(var(--yn-page-max-width), 100%);
+  margin: 0 auto;
+  padding: clamp(16px, 2vw, 28px) var(--yn-page-gutter) 0;
+}
+
 .pageShell {
   display: flex;
   width: 100%;
@@ -147,7 +153,8 @@
   line-height: 1.6;
 }
 
-.editorActions {
+.editorActions,
+.editorButtons {
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
@@ -186,11 +193,7 @@
 }
 
 .editorButtons {
-  display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--yn-space-2);
 }
 
 @media (max-width: 960px) {

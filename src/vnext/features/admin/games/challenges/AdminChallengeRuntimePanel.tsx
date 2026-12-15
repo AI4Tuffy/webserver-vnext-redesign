@@ -1,6 +1,6 @@
-import { ExternalLink, Play, RefreshCw, Square } from 'lucide-react'
+import { ExternalLink, Play, Square } from 'lucide-react'
 import { ChallengeEditDetailModel, ContainerStatus, EnvironmentType } from '@Api'
-import { ToolbarGroup } from '../../../../shared'
+import { RefreshButton, ToolbarGroup } from '../../../../shared'
 import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
 import { externalEntryHref } from '../../../../shared/urls'
 import { challengeEnvironmentLabel } from '../../questions/challengeOptions'
@@ -80,14 +80,7 @@ export function AdminChallengeRuntimePanel({
               >
                 销毁实例
               </ActionButton>
-              <ActionButton
-                disabled={refreshing}
-                icon={<RefreshCw size={16} />}
-                onClick={() => onRefresh()}
-                type="button"
-              >
-                刷新状态
-              </ActionButton>
+              <RefreshButton label="刷新状态" disabled={refreshing} onRefresh={onRefresh} />
             </ToolbarGroup>
           </div>
           {dirty ? <InlineFeedback tone="danger">请先保存运行环境更改，再创建测试实例。</InlineFeedback> : null}

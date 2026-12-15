@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { createMemoryRouter, RouterProvider, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameType } from '@Api'
 import { GameAdminShell } from '../../features/admin/games/GameAdminShell'
@@ -22,21 +22,20 @@ function Login() {
 }
 
 function renderShell(path: string) {
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <VNextThemeProvider>
-        <Routes>
-          <Route path="admin" element={<AdminShell />}>
-            <Route path="games/:gameId" element={<GameAdminShell />}>
-              <Route path="*" element={<h1>管理内容</h1>} />
-            </Route>
+  const router = createMemoryRouter([{ path: '*', element: (
+    <VNextThemeProvider>
+      <Routes>
+        <Route path="admin" element={<AdminShell />}>
+          <Route path="games/:gameId" element={<GameAdminShell />}>
             <Route path="*" element={<h1>管理内容</h1>} />
           </Route>
-          <Route path="account/login" element={<Login />} />
-        </Routes>
-      </VNextThemeProvider>
-    </MemoryRouter>
-  )
+          <Route path="*" element={<h1>管理内容</h1>} />
+        </Route>
+        <Route path="account/login" element={<Login />} />
+      </Routes>
+    </VNextThemeProvider>
+  ) }], { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
 }
 
 describe('AdminShell', () => {

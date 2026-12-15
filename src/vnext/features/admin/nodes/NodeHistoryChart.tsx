@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { CartesianGrid, Dot, Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { NodeMetricHistory } from '../api/nodeMetricHistoryApi'
 import styles from './NodeTelemetryPanel.module.css'
@@ -35,7 +36,7 @@ function IsolatedSampleDot({
   return <Dot cx={cx} cy={cy} r={2.5} fill={stroke} />
 }
 
-export function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
+export const NodeHistoryChart = memo(function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
   const { fromUtc: start, toUtc: end } = history
   const points = history.points.map((point) => ({
     time: point.timestamp,
@@ -43,6 +44,8 @@ export function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
     memory: point.memoryLoad === null ? null : point.memoryLoad * 100,
     nodeCount: point.nodeCount,
   }))
+  // 连续曲线无需为每个采样点挂载一个返回 null 的标记。
+  const checkIsolatedDots = points.length === 1 || points.some(point => point.cpu === null || point.memory === null)
   const dailyTicks = end - start > 24 * 60 * 60 * 1000
   const intervals = dailyTicks ? 7 : 6
   return (
@@ -104,7 +107,7 @@ export function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
             fillOpacity={0.08}
             strokeWidth={2}
             type="linear"
-            dot={<IsolatedSampleDot />}
+            dot={checkIsolatedDots && <IsolatedSampleDot />}
             activeDot={{ r: 3 }}
             connectNulls={false}
             isAnimationActive={false}
@@ -118,7 +121,7 @@ export function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
             strokeWidth={2}
             strokeDasharray="6 3"
             type="linear"
-            dot={<IsolatedSampleDot />}
+            dot={checkIsolatedDots && <IsolatedSampleDot />}
             activeDot={{ r: 3 }}
             connectNulls={false}
             isAnimationActive={false}
@@ -127,4 +130,4 @@ export function NodeHistoryChart({ history }: { history: NodeMetricHistory }) {
       </ResponsiveContainer>
     </div>
   )
-}
+})

@@ -15,6 +15,7 @@ function mount(now: number, gameType = GameType.Jeopardy) {
   const context: GameAdminOutletContext = {
     game: { id: 42, title: '测试比赛', gameType, start: 100, end: 200, hidden: true },
     now,
+    returnToList: vi.fn(),
     mutateGame: vi.fn().mockResolvedValue(undefined),
   }
   render(

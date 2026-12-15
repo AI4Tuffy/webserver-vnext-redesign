@@ -3,6 +3,7 @@ import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameType, type GameInfoModel } from '@Api'
+import { useAdminListBack } from '../shared/useAdminListNavigation'
 import { AdminGamesPage } from './AdminGamesPage'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), importGame: vi.fn() }))
@@ -18,11 +19,12 @@ function choose(label: string, name: string) {
 }
 
 function Overview() {
-  const { pathname, state } = useLocation()
+  const { pathname } = useLocation()
+  const { back } = useAdminListBack('/admin/games')
   return (
     <>
-      <div>{pathname} {state?.gameSearch}</div>
-      <Link to={'/admin/games' + state.gameSearch} state={state}>返回赛事列表</Link>
+      <div>{pathname} {back.to.search}</div>
+      <Link {...back}>返回赛事列表</Link>
     </>
   )
 }

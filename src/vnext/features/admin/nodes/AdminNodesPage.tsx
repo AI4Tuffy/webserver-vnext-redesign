@@ -1,6 +1,5 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 import { NodeCapability, NodeStatus } from '@Api'
 import {
   ActionButton,
@@ -17,6 +16,7 @@ import type { NodeSummary } from '../api'
 import table from '../shared/AdminTable.module.css'
 import { AdminListState, AdminPageHeader } from '../shared/AdminWorkbench'
 import { TableIdentity } from '../shared/TableIdentity'
+import { useAdminListNavigation } from '../shared/useAdminListNavigation'
 import { useAdminLocalPage, useAdminQueryState } from '../shared/useAdminQueryState'
 import styles from './AdminNodesPage.module.css'
 import { NodeRegistrationDialog } from './NodeRegistrationDialog'
@@ -108,8 +108,8 @@ const columns: DataColumn<NodeSummary>[] = [
 
 export function AdminNodesPage() {
   useVNextPageTitle('节点管理')
-  const navigate = useNavigate()
   const query = useAdminQueryState(PAGE_SIZE)
+  const list = useAdminListNavigation('nodes', query.getSearch)
   const [registerOpen, setRegisterOpen] = useState(false)
   const { nodes, error, mutate } = useAdminNodes()
   const search = query.params.get('q') ?? ''
@@ -166,7 +166,8 @@ export function AdminNodesPage() {
           columns={columns}
           rows={page.rows}
           rowKey={(node) => node.id}
-          onRowClick={(node) => navigate('/admin/nodes/' + encodeURIComponent(node.id))}
+          rowRef={node => list.rowRef(node.id)}
+          onRowClick={node => list.open('/admin/nodes/' + encodeURIComponent(node.id), node.id)}
           emptyTitle="没有符合条件的节点"
           emptyDescription="调整名称、状态或能力筛选后重试。"
         />

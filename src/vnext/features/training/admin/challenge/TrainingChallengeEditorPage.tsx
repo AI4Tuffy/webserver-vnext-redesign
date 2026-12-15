@@ -1,6 +1,6 @@
 import { Save } from 'lucide-react'
 import { FormEvent, useMemo, useState } from 'react'
-import { useOutletContext, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useOutletContext, useParams, useSearchParams } from 'react-router'
 import {
   ChallengeCategory,
   ChallengeType,
@@ -17,6 +17,7 @@ import { DataState, StatusPill } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import layout from '../../../admin/shared/EditorLayout.module.css'
+import { useAdminListBack } from '../../../admin/shared/useAdminListNavigation'
 import { useUnsavedChangesWarning } from '../../../admin/shared/useUnsavedChangesWarning'
 import { runtimeTemplateAvailable } from '../../../challenge-runtime/imageTemplateCapabilities'
 import {
@@ -55,7 +56,6 @@ const emptyDraft = (): TrainingCourseChallengeCreateModel => ({
 
 export function TrainingChallengeEditorPage() {
   const { challengeId } = useParams()
-  const navigate = useNavigate()
   const { course, refresh } = useOutletContext<CourseContext>()
   const courseNumber = course.id
   const challengeNumber = Number(challengeId)
@@ -64,7 +64,7 @@ export function TrainingChallengeEditorPage() {
   const detail = detailRequest.data
   const [params] = useSearchParams()
   const bound = course?.chapters?.find((ch) => ch.id === Number(params.get('chapter')))?.id
-  const back = courseRoot(courseNumber) + (bound ? '/chapters/' + bound + '?section=labs' : '/bank')
+  const { back, returnToList } = useAdminListBack(courseRoot(courseNumber) + (bound ? '/chapters/' + bound : '/bank'), bound ? '?section=labs' : '')
   const [edited, setDraft] = useState<TrainingCourseChallengeCreateModel | null>(null)
   const draft = edited ?? {
     ...emptyDraft(),
@@ -79,7 +79,7 @@ export function TrainingChallengeEditorPage() {
 
   useVNextPageTitle(editing ? `编辑 ${detail?.title || '课程题目'}` : '创建课程题目')
 
-  useUnsavedChangesWarning(Boolean(edited || attachmentFile))
+  const release = useUnsavedChangesWarning(Boolean(edited || attachmentFile))
 
   const templatesRequest = useTrainingAdminImageTemplates(
     courseNumber,
@@ -158,7 +158,8 @@ export function TrainingChallengeEditorPage() {
         await trainingAdminApi.createChallenge(courseNumber, payload)
       }
       await refresh()
-      navigate(back, { replace: true })
+      release()
+      returnToList()
     } catch (requestError) {
       setFeedback({ tone: 'danger', message: errorMessage(requestError, '课程题目保存失败。') })
     } finally {
@@ -166,19 +167,21 @@ export function TrainingChallengeEditorPage() {
     }
   }
 
-  if (challengeId !== undefined && !editing) return <DataState title="编号无效" />
-  if (editing && !detail) {
-    if (!detailRequest.error) {
-      return <DataState loading title="题目编辑器加载中" />
-    }
-    return <DataState description="课程或题目不存在，或当前账户没有访问权限。" title="无法打开题目编辑器" />
+  const backNav = { ...back, disabled: saving, label: bound ? '返回章节实验' : '返回课程题库' }
+  let unavailable
+  if (challengeId !== undefined && !editing) unavailable = <DataState title="编号无效" />
+  else if (editing && !detail) {
+    unavailable = detailRequest.error
+      ? <DataState description="课程或题目不存在，或当前账户没有访问权限。" title="无法打开题目编辑器" />
+      : <DataState loading title="题目编辑器加载中" />
+  } else if (!course.canEdit) {
+    unavailable = <DataState description="只有课程教师和管理员可以维护课程题目。" title="没有题目编辑权限" />
   }
-  if (!course.canEdit)
-    return <DataState description="只有课程教师和管理员可以维护课程题目。" title="没有题目编辑权限" />
+  if (unavailable) return <TrainingEditorShell back={backNav}>{unavailable}</TrainingEditorShell>
 
   return (
     <TrainingEditorShell
-      back={{ to: back, label: bound ? '返回章节实验' : '返回课程题库' }}
+      back={backNav}
       meta={detail?.hasSubmittedAnswers ? <StatusPill tone="warning">已有学员提交记录</StatusPill> : null}
       title={editing ? '编辑课程题目' : '创建课程题目'}
     >

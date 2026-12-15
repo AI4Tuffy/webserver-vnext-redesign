@@ -1,7 +1,7 @@
-import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   ActionButton,
+  RefreshButton,
   CursorPaginationBar,
   DataState,
   DataTable,
@@ -158,9 +158,7 @@ export function AdminQueuePage() {
     <PageShell>
       <AdminPageHeader
         actions={
-          <ActionButton icon={<RefreshCw size={16} />} onClick={() => queueRequest.mutate()} type="button">
-            刷新状态
-          </ActionButton>
+          <RefreshButton label="刷新状态" onRefresh={() => queueRequest.mutate()} />
         }
         title="部署队列"
       />

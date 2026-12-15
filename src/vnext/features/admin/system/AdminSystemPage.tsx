@@ -18,6 +18,7 @@ import {
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { commonAdminApi } from '../api'
+import { useUnsavedChangesWarning } from '../shared/useUnsavedChangesWarning'
 import { AdminEditorSection, AdminPageHeader } from '../shared/AdminWorkbench'
 import layout from '../shared/EditorLayout.module.css'
 import styles from './AdminSystemPage.module.css'
@@ -91,6 +92,8 @@ export function AdminSystemPage() {
     }),
     [accountDraft, containerDraft, globalDraft, request.config]
   )
+
+  useUnsavedChangesWarning(Boolean(logoFile) || trainingQuota.dirty || Object.values(dirty).some(Boolean))
 
   const saveSection = async (
     section: SaveTarget,

@@ -1,7 +1,7 @@
-import { Database, HardDriveUpload, PackagePlus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { Database, HardDriveUpload, PackagePlus, Trash2, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { TrainingCourseImageTemplateModel } from '@Api'
-import { DataTable, ToolbarGroup } from '../../../../shared'
+import { DataTable, RefreshButton, ToolbarGroup } from '../../../../shared'
 import { ActionButton, InlineFeedback } from '../../../../shared/Interaction'
 import { DataState, StatusPill } from '../../../../shared/Primitives'
 import { FilterBar, IconButton, SearchInput } from '../../../../shared/Toolbar'
@@ -80,16 +80,7 @@ export function CourseEnvironmentPanel({ course }: { course: ManagedCourse }) {
         ) : (
           <span>未检测到可用的镜像仓库，注册和上传 Docker 镜像可能失败。</span>
         )}
-        <ActionButton
-          icon={<RefreshCw size={15} />}
-          onClick={() => {
-            void templatesRequest.mutate()
-            void registry.mutate()
-          }}
-          type="button"
-        >
-          刷新
-        </ActionButton>
+        <RefreshButton onRefresh={() => Promise.all([templatesRequest.mutate(), registry.mutate()])} />
       </div>
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       <FilterBar>

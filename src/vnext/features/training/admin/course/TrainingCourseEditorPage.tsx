@@ -1,7 +1,7 @@
 import { ToolbarGroup } from '../../../../shared'
 import { Archive, Save, Send, Trash2, Undo2 } from 'lucide-react'
 import { FormEvent, useMemo, useState } from 'react'
-import { useOutletContext, useNavigate, useParams } from 'react-router'
+import { useLocation, useOutletContext, useNavigate, useParams } from 'react-router'
 import { TrainingCourseEditModel, TrainingCourseEnrollmentPolicy, TrainingCourseStatus } from '@Api'
 import { FileField, PopoverField, TextAreaField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
@@ -10,6 +10,8 @@ import { MarkdownEditor } from '../../../../shared/MarkdownEditor'
 import { DataState, PosterImage } from '../../../../shared/Primitives'
 import { errorMessage } from '../../../../shared/errors'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
+import { useAdminListBack } from '../../../admin/shared/useAdminListNavigation'
+import { useUnsavedChangesWarning } from '../../../admin/shared/useUnsavedChangesWarning'
 import { useCurrentAccount } from '../../../account/useCurrentAccount'
 import { AdminDangerRow } from '../../../admin/shared/AdminWorkbench'
 import { AdminSections, useAdminSection } from '../../../admin/shared/AdminSections'
@@ -36,6 +38,7 @@ const sections = [
 
 export function TrainingCourseEditorPage() {
   const { courseId } = useParams()
+  const { state } = useLocation()
   const navigate = useNavigate()
   const { section, select } = useAdminSection(sections, 'basic')
   const account = useCurrentAccount()
@@ -75,6 +78,11 @@ export function TrainingCourseEditorPage() {
     [tagsText]
   )
 
+  const { back } = useAdminListBack('/admin/courses')
+  const [baseline, setBaseline] = useState(draft)
+  const dirty = Boolean(coverFile) || JSON.stringify({ ...draft, tags: parsedTags }) !== JSON.stringify(baseline)
+  const release = useUnsavedChangesWarning(dirty)
+
   const updateDraftField = <Key extends keyof TrainingCourseEditModel>(
     field: Key,
     value: TrainingCourseEditModel[Key]
@@ -109,12 +117,14 @@ export function TrainingCourseEditorPage() {
         await trainingAdminApi.updateCourse(id, payload)
         await context?.refresh()
         setDraft(payload)
+        setBaseline(payload)
         setCoverFile(null)
         setFeedback({ tone: 'success', message: '课程信息已保存。' })
       } else {
         const created = await trainingAdminApi.createCourse(payload)
         if (!created?.id) throw new Error('课程已创建，但服务器没有返回课程编号。')
-        navigate(courseRoot(created.id) + '/chapters', { replace: true })
+        release()
+        navigate(courseRoot(created.id) + '/chapters', { replace: true, state })
       }
     } catch (requestError) {
       setFeedback({ tone: 'danger', message: errorMessage(requestError, '课程保存失败。') })
@@ -141,20 +151,26 @@ export function TrainingCourseEditorPage() {
   }
 
   const deleteCourse = async () => {
-    if (!course?.id || !course.canDelete || changingStatus) return
+    if (!context || !course?.id || !course.canDelete || changingStatus) return
     setChangingStatus(true)
     setFeedback(null)
     try {
       await trainingAdminApi.deleteCourse(course.id)
-      navigate('/admin/courses', { replace: true })
+      release()
+      context.returnToList()
     } catch (requestError) {
       setFeedback({ tone: 'danger', message: errorMessage(requestError, '课程删除失败。') })
       setChangingStatus(false)
     }
   }
 
+  const backNav = editing ? undefined : { ...back, disabled: saving, label: '返回课程列表' }
   if (!editing && !account.isTeacher && !account.error) {
-    return <DataState description="只有教师、管理员和超级管理员可以创建课程。" title="没有课程创建权限" />
+    return (
+      <TrainingEditorShell back={backNav}>
+        <DataState description="只有教师、管理员和超级管理员可以创建课程。" title="没有课程创建权限" />
+      </TrainingEditorShell>
+    )
   }
   if (editing && (!course || !course.canEdit)) {
     return <DataState description="课程不存在，或当前账户没有编辑该课程的权限。" title="无法编辑课程" />
@@ -165,7 +181,7 @@ export function TrainingCourseEditorPage() {
       actions={
         editing && <AdminSections label="课程设置分区" section={section} sections={sections} onChange={select} />
       }
-      back={editing ? undefined : { to: '/admin/courses', label: '返回课程列表' }}
+      back={backNav}
       title={editing ? '课程设置' : '创建课程'}
     >
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}

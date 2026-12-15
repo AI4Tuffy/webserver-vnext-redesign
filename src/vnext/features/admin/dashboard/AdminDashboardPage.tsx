@@ -1,6 +1,5 @@
-import { RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { ActionButton, ActionLink, HairlineItem, HairlineList, InlineFeedback, PageShell } from '../../../shared'
+import { RefreshButton, ActionLink, HairlineItem, HairlineList, InlineFeedback, PageShell } from '../../../shared'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { NodeTelemetryPanel } from '../nodes/NodeTelemetryPanel'
 import { AdminPageHeader } from '../shared/AdminWorkbench'
@@ -60,14 +59,7 @@ export function AdminDashboardPage() {
             <ActionLink tone="ghost" to="/admin/logs?level=Error">
               查看日志
             </ActionLink>
-            <ActionButton
-              icon={<RefreshCw aria-hidden="true" size={16} />}
-              loadingLabel="刷新中…"
-              onClick={dashboard.refresh}
-              type="button"
-            >
-              刷新概览
-            </ActionButton>
+            <RefreshButton label="刷新概览" onRefresh={dashboard.refresh} />
           </>
         }
       />

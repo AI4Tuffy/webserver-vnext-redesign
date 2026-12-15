@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ImageType } from '@Api'
 import {
   ActionButton,
-  ActionLink,
+  PageBackNav,
   DataTable,
   FilterBar,
   InlineFeedback,
@@ -100,11 +100,7 @@ export function AdminImagesPage() {
   return (
     <PageShell>
       {returnTo?.startsWith('/admin/teamlab/') && (
-        <div>
-          <ActionLink to={returnTo} size="sm">
-            返回运行环境
-          </ActionLink>
-        </div>
+        <PageBackNav embedded to={returnTo} label="返回运行环境" />
       )}
       <AdminPageHeader
         title="环境模板"

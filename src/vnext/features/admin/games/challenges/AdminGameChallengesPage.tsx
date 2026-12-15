@@ -1,6 +1,6 @@
 import { Pencil, Plus, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router'
+import { useOutletContext } from 'react-router'
 import { ChallengeCategory, ChallengeInfoModel, ChallengeType } from '@Api'
 import { hasGameSection } from '../gameSections'
 import { FilterBar, IconButton, ActionButton, DataState, InlineFeedback, PageShell, VNextConfirmDialog, PopoverSelect, SearchInput } from '../../../../shared'
@@ -16,6 +16,7 @@ import {
   StatusBadge,
 } from '../../shared/AdminWorkbench'
 import { formatAdminDate } from '../../shared/adminFormat'
+import { useAdminListNavigation } from '../../shared/useAdminListNavigation'
 import { useAdminLocalPage, useAdminQueryState } from '../../shared/useAdminQueryState'
 import { GameReadError } from '../GameReadError'
 import type { GameAdminOutletContext } from '../GameAdminShell'
@@ -31,10 +32,13 @@ function challengeSearchText(challenge: ChallengeInfoModel) {
 }
 
 export function AdminGameChallengesPage() {
-  const navigate = useNavigate()
   const { game } = useOutletContext<GameAdminOutletContext>()
   const gameId = game.id as number
   const queryState = useAdminQueryState(PAGE_SIZE)
+  const list = useAdminListNavigation('challenges', queryState.getSearch)
+  const openChallenge = (id?: number) => {
+    if (id) list.open(`/admin/games/${gameId}/challenges/${id}`, id)
+  }
   const [createOpen, setCreateOpen] = useState(false)
   const [flushOpen, setFlushOpen] = useState(false)
   const [pendingIds, setPendingIds] = useState<Set<number>>(() => new Set())
@@ -116,7 +120,7 @@ export function AdminGameChallengesPage() {
       header: '操作',
       width: 'compact',
       align: 'right',
-      render: (challenge) => <IconButton label={`编辑 ${challenge.title}`} size="sm" shape="rounded" tone="ghost" onClick={() => navigate(`/admin/games/${gameId}/challenges/${challenge.id}`)}><Pencil size={16} /></IconButton>,
+      render: (challenge) => <IconButton label={`编辑 ${challenge.title}`} size="sm" shape="rounded" tone="ghost" onClick={() => openChallenge(challenge.id)}><Pencil size={16} /></IconButton>,
     },
   ]
 
@@ -164,7 +168,8 @@ export function AdminGameChallengesPage() {
             columns={columns}
             emptyDescription="当前条件下没有可展示的题目。"
             emptyTitle="没有匹配题目"
-            onRowClick={challenge => navigate(`/admin/games/${gameId}/challenges/${challenge.id}`)}
+            onRowClick={challenge => openChallenge(challenge.id)}
+            rowRef={challenge => list.rowRef(challenge.id)}
             rowKey={challenge => challenge.id ?? challenge.title}
             rows={rows}
           />
@@ -177,7 +182,7 @@ export function AdminGameChallengesPage() {
         onClose={() => setCreateOpen(false)}
         onCreated={challengeId => {
           setCreateOpen(false)
-          navigate(`/admin/games/${gameId}/challenges/${challengeId}`)
+          openChallenge(challengeId)
         }}
       />
       <VNextConfirmDialog message="下次打开积分榜时将重新计算排名。" onClose={() => setFlushOpen(false)} onConfirm={flush} open={flushOpen} title="刷新积分榜缓存？" />

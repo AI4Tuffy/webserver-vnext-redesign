@@ -1,7 +1,8 @@
 import { ChevronRight, ClipboardList, FlaskConical, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { ActionLink, DataTable, StatusBadge, ToolbarGroup, type DataColumn } from '../../../../shared'
+import { useAdminListNavigation } from '../../../admin/shared/useAdminListNavigation'
 import { AdminPageHeader } from '../../../admin/shared/AdminWorkbench'
 import { chapterOutline, courseLabs } from '../../training'
 import { courseRoot, type ManagedCourse } from '../courseRoutes'
@@ -16,7 +17,7 @@ export function CourseChapters({
   quizzes: boolean
   switcher: ReactNode
 }) {
-  const navigate = useNavigate()
+  const list = useAdminListNavigation('chapters')
   const base = courseRoot(course.id) + '/chapters/'
   const rows = chapterOutline(course)
   const counts = new Map<number, number>()
@@ -32,7 +33,7 @@ export function CourseChapters({
       header: '章节名称',
       cellClassName: styles.name,
       render: (row) => (
-        <Link className={styles.chapter} to={open(row)}>
+        <Link {...list.link(row.id)} className={styles.chapter} to={open(row)}>
           <span className={row.number.includes('.') ? styles.child : styles.ribbon} data-draft={!row.isPublished}>
             {row.number.padStart(2, '0')}
           </span>
@@ -50,7 +51,7 @@ export function CourseChapters({
             ? row.theoryPaper.questionCount + ' 题 · ' + (row.theoryPaper.totalScore ?? '—') + ' 分'
             : '—'
         return (
-          <Link className={styles.entry} to={base + row.id + '?section=labs'} aria-label={row.title + ' 章节实验'}>
+          <Link {...list.link(row.id)} className={styles.entry} to={base + row.id + '?section=labs'} aria-label={row.title + ' 章节实验'}>
             {count ? (
               <FlaskConical className={styles.entryIcon} size={15} />
             ) : (
@@ -69,7 +70,7 @@ export function CourseChapters({
         const paper = row.theoryPaper
         if (quizzes) return paper?.passRate != null ? paper.passRate + '%' : '—'
         return (
-          <Link className={styles.entry} to={quizUrl(row.id)} aria-label={row.title + ' 课后测验'}>
+          <Link {...list.link(row.id)} className={styles.entry} to={quizUrl(row.id)} aria-label={row.title + ' 课后测验'}>
             {paper?.questionCount ? (
               <ClipboardList className={styles.entryIcon} size={15} />
             ) : (
@@ -109,7 +110,7 @@ export function CourseChapters({
           <ToolbarGroup>
             {switcher}
             {!quizzes && (
-              <ActionLink icon={<Plus size={16} />} to={base + 'new'} tone="primary">
+              <ActionLink icon={<Plus size={16} />} state={list.origin} to={base + 'new'} tone="primary">
                 添加章节
               </ActionLink>
             )}
@@ -121,7 +122,8 @@ export function CourseChapters({
         columns={columns}
         rows={rows}
         rowKey={(row) => row.id}
-        onRowClick={(row) => navigate(open(row))}
+        rowRef={row => list.rowRef(row.id)}
+        onRowClick={row => list.open(open(row), row.id)}
         emptyTitle="暂无章节"
         emptyDescription="添加章节后即可编写讲义、关联实验和组卷。"
       />

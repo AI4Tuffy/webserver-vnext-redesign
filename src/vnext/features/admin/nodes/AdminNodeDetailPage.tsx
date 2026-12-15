@@ -1,8 +1,8 @@
-import { ArrowLeft, RefreshCw, Trash2 } from 'lucide-react'
+import { RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useSWRConfig } from 'swr'
-import { ActionLink, PageShell, ToolbarGroup, EditorSection } from '../../../shared'
+import { EditorSection, PageBackNav, PageShell, RefreshButton, ToolbarGroup } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -13,6 +13,7 @@ import { AdminSections } from '../shared/AdminSections'
 import { AdminPageHeader, ResourceMeter, StatusBadge } from '../shared/AdminWorkbench'
 import layout from '../shared/EditorLayout.module.css'
 import { MonitoringRow } from '../shared/MonitoringPanel'
+import { useAdminListBack } from '../shared/useAdminListNavigation'
 import { useAdminQueryState } from '../shared/useAdminQueryState'
 import { NodeCapacitySettings, type NodeCapacitySettingsValue } from './NodeCapacitySettings'
 import { NodeResourceTab } from './NodeResourceTab'
@@ -35,10 +36,19 @@ function actionMessage(value: Record<string, unknown>) {
 }
 
 export function AdminNodeDetailPage() {
+  const { back, returnToList } = useAdminListBack('/admin/nodes')
+  return (
+    <>
+      <PageBackNav {...back} label="返回节点列表" />
+      <NodeDetail onRemoved={returnToList} />
+    </>
+  )
+}
+
+function NodeDetail({ onRemoved }: { onRemoved: () => void }) {
   const { nodeId } = useParams()
   const query = useAdminQueryState()
   const history = useNodeMetricHistory(nodeId)
-  const navigate = useNavigate()
   const swr = useSWRConfig()
   const { node, error, isLoading, isRefreshing, mutate } = useAdminNode(nodeId)
   const [working, setWorking] = useState<string | null>(null)
@@ -94,7 +104,7 @@ export function AdminNodeDetailPage() {
     try {
       await nodeAdminApi.deregister(node.id)
       await swr.mutate('vnext:admin:nodes')
-      navigate('/admin/nodes', { replace: true })
+      onRemoved()
       return true
     } catch (deleteError) {
       setFeedback({ tone: 'danger', message: errorMessage(deleteError, '节点注销失败。') })
@@ -112,24 +122,10 @@ export function AdminNodeDetailPage() {
 
   return (
     <PageShell gap="none">
-      <ToolbarGroup>
-        <ActionLink tone="ghost" size="sm" to="/admin/nodes">
-          <ArrowLeft size={16} />
-          返回节点列表
-        </ActionLink>
-      </ToolbarGroup>
       <AdminPageHeader
         actions={
           <>
-            <ActionButton
-              loading={isRefreshing}
-              disabled={isRefreshing}
-              icon={<RefreshCw size={16} />}
-              onClick={refresh}
-              type="button"
-            >
-              {isRefreshing ? '正在刷新…' : '刷新节点'}
-            </ActionButton>
+            <RefreshButton label="刷新节点" disabled={isRefreshing} onRefresh={refresh} />
             <ActionButton
               loading={working === 'schedule'}
               disabled={Boolean(working)}
@@ -164,9 +160,9 @@ export function AdminNodeDetailPage() {
           onChange={(tab) => query.update({ tab: tab === 'resources' ? null : tab, type: null, status: null })}
         />
         {activeTab === 'resources' ? <NodeResourceTab nodeId={node.id} onMutated={refresh} /> : null}
-        {activeTab === 'capacity' ? (
+        <div hidden={activeTab !== 'capacity'}>
           <NodeCapacitySettings disabled={Boolean(working)} node={node} onSave={saveCapacity} />
-        ) : null}
+        </div>
         {activeTab === 'network' ? (
           <EditorSection title="网络与端口">
             <dl className={layout.facts}>

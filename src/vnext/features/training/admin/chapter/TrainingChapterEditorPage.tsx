@@ -1,6 +1,6 @@
 import { Save, Trash2 } from 'lucide-react'
 import { FormEvent, useState } from 'react'
-import { useOutletContext, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useOutletContext, useParams, useSearchParams } from 'react-router'
 import {
   TrainingArticleContentType,
   TrainingCourseChapterEditModel,
@@ -17,6 +17,7 @@ import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { AdminSections, useAdminSection } from '../../../admin/shared/AdminSections'
 import { AdminDangerRow } from '../../../admin/shared/AdminWorkbench'
 import layout from '../../../admin/shared/EditorLayout.module.css'
+import { useAdminListBack } from '../../../admin/shared/useAdminListNavigation'
 import { useUnsavedChangesWarning } from '../../../admin/shared/useUnsavedChangesWarning'
 import { trainingAdminApi, uploadTrainingAsset, useTrainingAdminChapter } from '../../api/trainingAdminApi'
 import { courseRoot, type CourseContext } from '../../course/courseRoutes'
@@ -56,7 +57,6 @@ const tabs = [
 
 export function TrainingChapterEditorPage() {
   const { chapterId } = useParams()
-  const navigate = useNavigate()
   const { course, refresh } = useOutletContext<CourseContext>()
   const courseNumber = course.id
   const chapterNumber = Number(chapterId)
@@ -84,10 +84,13 @@ export function TrainingChapterEditorPage() {
 
   useVNextPageTitle(editing ? `编辑 ${chapter?.title || '章节'}` : '添加章节')
 
-  useUnsavedChangesWarning(Boolean(edited || videoFile))
+  const release = useUnsavedChangesWarning(Boolean(edited || videoFile))
 
-  const back = courseRoot(courseNumber) + '/chapters' + (params.get('from') === 'quizzes' ? '?tab=quizzes' : '')
-  const returnToCourse = () => navigate(back)
+  const { back, returnToList } = useAdminListBack(courseRoot(courseNumber) + '/chapters', params.get('from') === 'quizzes' ? '?tab=quizzes' : '')
+  const returnToCourse = () => {
+    release()
+    returnToList()
+  }
 
   const policy = draft.completionPolicy ?? {}
   function updatePolicy(changes: Partial<typeof policy>) {
@@ -151,16 +154,17 @@ export function TrainingChapterEditorPage() {
     }
   }
 
-  if (chapterId !== undefined && !editing) return <DataState title="编号无效" />
-  if (editing && !chapter) {
-    if (!chapterRequest.error) {
-      return <DataState loading title="编辑器加载中" />
-    }
-    return <DataState description="课程或章节不存在，或当前账户没有访问权限。" title="无法打开章节编辑器" />
+  const backNav = { ...back, disabled: saving, label: '返回章节编排' }
+  let unavailable
+  if (chapterId !== undefined && !editing) unavailable = <DataState title="编号无效" />
+  else if (editing && !chapter) {
+    unavailable = chapterRequest.error
+      ? <DataState description="课程或章节不存在，或当前账户没有访问权限。" title="无法打开章节编辑器" />
+      : <DataState loading title="编辑器加载中" />
+  } else if (!course.canEdit) {
+    unavailable = <DataState description="只有课程授课教师、课程创建者和管理员可以维护章节。" title="没有章节编辑权限" />
   }
-  if (!course.canEdit) {
-    return <DataState description="只有课程授课教师、课程创建者和管理员可以维护章节。" title="没有章节编辑权限" />
-  }
+  if (unavailable) return <TrainingEditorShell back={backNav}>{unavailable}</TrainingEditorShell>
 
   const outline = chapterOutline(course)
   const number = outline.find((item) => item.id === chapterNumber)?.number
@@ -169,7 +173,7 @@ export function TrainingChapterEditorPage() {
   return (
     <TrainingEditorShell
       meta={!draft.isPublished && <StatusPill tone="warning">教师草稿</StatusPill>}
-      back={{ to: back, label: '返回章节编排' }}
+      back={backNav}
       title={editing ? chapter?.title || '编辑章节' : '添加章节'}
       actions={
         <AdminSections

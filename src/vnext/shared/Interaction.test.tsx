@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ActionButton, VNextConfirmDialog, VNextDrawer } from './Interaction'
+import { ActionButton, RefreshButton, VNextConfirmDialog, VNextDrawer } from './Interaction'
 
 describe('ActionButton', () => {
   it('locks an asynchronous action until it settles and preserves its accessible name', async () => {
@@ -50,6 +50,66 @@ describe('ActionButton', () => {
     await userEvent.setup().keyboard('{Enter}')
     expect(submit).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: '保存' })).toBeEnabled()
+  })
+})
+
+describe('RefreshButton', () => {
+  // 没有 AnimationEvent 构造器时，React 在 jsdom 中监听带前缀的事件。
+  const finishTurn = (arrow: Element) => fireEvent(arrow, new Event(
+    'AnimationEvent' in window ? 'animationiteration' : 'webkitAnimationIteration', { bubbles: true }
+  ))
+
+  it('快速请求立即解锁，箭头独立转完，文案和焦点保持不变', async () => {
+    const refresh = vi.fn().mockResolvedValue(undefined)
+    render(<RefreshButton label="刷新总览" onRefresh={refresh} />)
+    const button = screen.getByRole('button', { name: '刷新总览' })
+    const arrow = button.firstElementChild!
+    button.focus()
+    await act(async () => fireEvent.click(button))
+    expect(button).not.toHaveAttribute('aria-busy')
+    expect(button).not.toHaveAttribute('aria-disabled')
+    expect(button).toHaveAttribute('data-refreshing')
+    expect(button).toHaveAccessibleName('刷新总览')
+    expect(button.firstElementChild).toBe(arrow)
+    expect(button).toHaveFocus()
+    await act(async () => fireEvent.click(button))
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(refresh).toHaveBeenCalledWith()
+    finishTurn(arrow)
+    expect(button).not.toHaveAttribute('data-refreshing')
+  })
+
+  it('旋转期间启用减少动效时，反馈不会一直停留', () => {
+    const media = new EventTarget() as MediaQueryList
+    const preference = vi.spyOn(window, 'matchMedia').mockReturnValue(media)
+    try {
+      render(<RefreshButton onRefresh={vi.fn()} />)
+      const button = screen.getByRole('button', { name: '刷新' })
+      fireEvent.click(button)
+      expect(button).toHaveAttribute('data-refreshing')
+      act(() => { media.dispatchEvent(new Event('change')) })
+      expect(button).not.toHaveAttribute('data-refreshing')
+    } finally {
+      preference.mockRestore()
+    }
+  })
+
+  it('图标按钮仅在请求期间拦截重复提交，失败立即显示并允许重试', async () => {
+    let reject!: () => void
+    const refresh = vi.fn().mockImplementationOnce(() => new Promise((_, fail) => { reject = fail }))
+    render(<RefreshButton iconOnly onRefresh={refresh} />)
+    const button = screen.getByRole('button', { name: '刷新' })
+    fireEvent.click(button)
+    finishTurn(button.firstElementChild!)
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    fireEvent.click(button)
+    expect(refresh).toHaveBeenCalledOnce()
+    await act(async () => reject())
+    expect(button).not.toHaveAttribute('aria-busy')
+    expect(screen.getByRole('alert')).toBeVisible()
+    fireEvent.click(button)
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

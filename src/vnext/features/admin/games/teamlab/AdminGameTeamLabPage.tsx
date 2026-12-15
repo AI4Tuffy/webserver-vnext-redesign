@@ -1,7 +1,6 @@
-import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useOutletContext } from 'react-router'
-import { ActionButton, DataState, IconButton, InlineFeedback, PageShell, StatusBadge, ToolbarGroup } from '../../../../shared'
+import { ActionButton, DataState, RefreshButton, InlineFeedback, PageShell, StatusBadge, ToolbarGroup } from '../../../../shared'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { useUnsavedChangesWarning } from '../../shared/useUnsavedChangesWarning'
 import { AdminSections, useAdminSection } from '../../shared/AdminSections'
@@ -88,7 +87,7 @@ export function AdminGameTeamLabPage() {
     <PageShell>
       <AdminPageHeader title="渗透演练" actions={<ToolbarGroup>
         {meta && <StatusBadge pulse={meta.active} tone={meta.tone}>{meta.label}</StatusBadge>}
-        <IconButton label="刷新" disabled={busy || data.isRefreshing} tone="ghost" onClick={data.refresh}><RefreshCw size={16} /></IconButton>
+        <RefreshButton iconOnly disabled={busy || data.isRefreshing} onRefresh={data.refresh} />
       </ToolbarGroup>} />
       <AdminSections label="渗透演练分区" sections={tabs} section={section} onChange={select} />
       {Boolean(data.stateError) && <InlineFeedback tone="danger">演练状态刷新失败，请刷新后再操作。</InlineFeedback>}
