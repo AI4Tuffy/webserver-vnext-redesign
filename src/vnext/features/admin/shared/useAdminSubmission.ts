@@ -17,5 +17,5 @@ export function useAdminSubmission() {
       setSaving(false)
     }
   }
-  return { saving, failure, submit }
+  return { saving, failure, submit, clearFailure: () => setFailure('') }
 }

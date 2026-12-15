@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 import type { NodeResourceItem } from '../api'
-import styles from './NodeResourceTab.module.css'
+import styles from './AdminTable.module.css'
 
 export function NodeResourceEntry({
   resource,
@@ -27,7 +27,7 @@ export function NodeResourceEntry({
     return <span>入口暂不可用</span>
   }
   return (
-    <span className={styles.mono}>
+    <span className={styles.address}>
       {resource.ip || '—'}
       {resource.port ? `:${resource.port}` : ''}
     </span>

@@ -10,8 +10,8 @@ vi.mock('../api', () => ({
   nodeAdminApi: { list: vi.fn().mockResolvedValue([]) },
   imageTemplateAdminApi: { list: async () => ({ items: [], total: 0 }) },
   instanceAdminApi: {
-    inventory: async () => ({ source: 'node-resources', items: [], loadedNodes: 0, totalNodes: 0 }),
-    legacyInventory: async () => ({ source: 'legacy-containers', items: [], loadedNodes: 0, totalNodes: 0 }),
+    inventory: async () => ({ source: 'node-resources', items: [], loadedNodeIds: [], totalNodes: 0 }),
+    legacyInventory: async () => ({ source: 'legacy-containers', items: [], loadedNodeIds: [], totalNodes: 0 }),
   },
   deploymentQueueAdminApi: { list: async () => ({ items: [] }) },
   adminLogApi: { list: async () => ({ items: [] }) },

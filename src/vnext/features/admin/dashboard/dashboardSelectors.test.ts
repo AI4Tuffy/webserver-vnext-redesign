@@ -22,7 +22,7 @@ describe('dashboard selectors', () => {
     ] as ImageTemplateSummary[]
     const inventory = {
       items: [{}, {}],
-      loadedNodes: 1,
+      loadedNodeIds: ['node-1'],
       totalNodes: 2,
     } as GlobalInstanceInventory
 

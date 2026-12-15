@@ -19,9 +19,9 @@ import { useCurrentAccount } from '../../account/useCurrentAccount'
 import { MemberAvatar } from '../../teams/TeamAvatar'
 import { commonAdminApi } from '../api'
 import { AdminListState, AdminPageHeader } from '../shared/AdminWorkbench'
-import styles from '../shared/Organization.module.css'
+import styles from '../shared/AdminTable.module.css'
+import { TableDate, TableText } from '../shared/TableCells'
 import { TableIdentity } from '../shared/TableIdentity'
-import { formatAdminDate } from '../shared/adminFormat'
 import { positiveInteger, useAdminQueryState, useAdminSearch, useAdminServerPage } from '../shared/useAdminQueryState'
 import { useAdminStudentGroups } from '../student-groups/useAdminStudentGroups'
 import { PasswordResultDialog, UserCreateDialog, UserDetailDrawer } from './UserEditors'
@@ -60,20 +60,13 @@ const columns: DataColumn<UserInfoModel>[] = [
     header: '学员组',
     visibility: 'wide',
     cellClassName: styles.detail,
-    render: (user) => {
-      const names = user.studentGroups?.map((g) => g.name).join('、')
-      return (
-        <span className={styles.truncate} title={names}>
-          {names || '—'}
-        </span>
-      )
-    },
+    render: (user) => <TableText value={user.studentGroups?.map((g) => g.name).join('、')} />,
   },
   {
     id: 'visited',
     header: '最后访问',
     visibility: 'desktop',
-    render: (user) => <time className={styles.date}>{formatAdminDate(user.lastVisitedUtc, false)}</time>,
+    render: (user) => <TableDate value={user.lastVisitedUtc} />,
   },
   {
     id: 'status',

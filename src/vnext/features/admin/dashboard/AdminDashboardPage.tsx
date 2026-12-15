@@ -17,7 +17,7 @@ import {
 } from '../../../shared'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import type { AdminLogEntry, DeploymentTask, GlobalInstanceInventory } from '../api'
-import { instanceContextLabel, instanceKindLabel } from '../instances/instancePresentation'
+import { instanceContextLabel, instanceKindLabel, resourceKey } from '../instances/instancePresentation'
 import { adminLogActor, adminLogTitle } from '../logs/adminLogPresentation'
 import { deploymentStageLabel, deploymentStatusMeta } from '../queue/deploymentQueuePresentation'
 import { AdminPageHeader } from '../shared/AdminWorkbench'
@@ -68,7 +68,7 @@ function Metrics({ dashboard }: { dashboard: Dashboard }) {
           inventory &&
           (inventory.source === 'legacy-containers'
             ? '仅统计传统容器'
-            : inventory.loadedNodes < inventory.totalNodes
+            : inventory.loadedNodeIds.length < inventory.totalNodes
               ? `已读取 ${metrics.instanceCoverage} 个节点`
               : null)
         }
@@ -100,7 +100,7 @@ function InstanceAlerts({ inventory }: { inventory: GlobalInstanceInventory }) {
       <HairlineList dimSiblings={false}>
         {risks.slice(0, 3).map(({ instance, status }) => (
           <HairlineItem
-            key={`${instance.nodeId}:${instance.kind}:${instance.id}`}
+            key={resourceKey(instance)}
             to={
               inventory.source === 'legacy-containers'
                 ? '/admin/instances'

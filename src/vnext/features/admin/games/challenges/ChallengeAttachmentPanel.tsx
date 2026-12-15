@@ -6,15 +6,9 @@ import { FileField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, VNextConfirmDialog } from '../../../../shared/Interaction'
 import { gameAdminApi } from '../../api'
 import type { ChallengeEditorFeedback } from './challengeEditorModel'
+import { formatBytes } from '../../shared/adminFormat'
 import layout from '../../shared/EditorLayout.module.css'
 import styles from './ChallengeEditorPanels.module.css'
-
-function formatFileSize(value?: number | null) {
-  if (!value) return '大小未知'
-  const units = ['B', 'KB', 'MB', 'GB']
-  const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1)
-  return `${(value / 1024 ** index).toFixed(index > 1 ? 1 : 0)} ${units[index]}`
-}
 
 function attachmentName(url?: string | null) {
   if (!url) return '题目附件'
@@ -118,7 +112,7 @@ export function ChallengeAttachmentPanel({
           <div>
             <span>{attachment.type === FileType.Remote ? '外部附件' : '本地附件'}</span>
             <strong>{attachmentName(attachment.url)}</strong>
-            <small>{formatFileSize(attachment.fileSize)}</small>
+            <small>{attachment.fileSize ? formatBytes(attachment.fileSize) : '大小未知'}</small>
           </div>
           <div className={styles.panelActions}>
             <ActionButton icon={<Download size={16} />} disabled={!downloadUrl} onClick={() => downloadUrl && window.open(downloadUrl, '_blank', 'noopener,noreferrer')} type="button">

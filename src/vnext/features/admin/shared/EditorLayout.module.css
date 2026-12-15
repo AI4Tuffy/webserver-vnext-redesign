@@ -54,3 +54,22 @@
   align-items: end;
   gap: var(--yn-space-2);
 }
+
+.facts {
+  composes: pair;
+  margin: 0;
+}
+
+.fact {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fact[data-wide] {
+  grid-column: 1 / -1;
+}
+
+.factValue {
+  margin: var(--yn-space-1) 0 0;
+  font-variant-numeric: tabular-nums;
+}

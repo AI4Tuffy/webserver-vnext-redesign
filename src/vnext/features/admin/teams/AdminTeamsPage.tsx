@@ -22,7 +22,8 @@ import { MemberAvatar, TeamAvatar } from '../../teams/TeamAvatar'
 import { commonAdminApi } from '../api'
 import { AdminListState, AdminPageHeader } from '../shared/AdminWorkbench'
 import layout from '../shared/EditorLayout.module.css'
-import styles from '../shared/Organization.module.css'
+import styles from '../shared/AdminTable.module.css'
+import { TableText } from '../shared/TableCells'
 import { TableIdentity } from '../shared/TableIdentity'
 import { useAdminQueryState, useAdminSearch, useAdminServerPage } from '../shared/useAdminQueryState'
 import { useAdminSubmission } from '../shared/useAdminSubmission'
@@ -55,11 +56,7 @@ const columns: DataColumn<TeamInfoModel>[] = [
     header: '简介',
     visibility: 'desktop',
     cellClassName: styles.name,
-    render: (team) => (
-      <span className={styles.truncate} title={team.bio ?? ''}>
-        {team.bio || '—'}
-      </span>
-    ),
+    render: (team) => <TableText value={team.bio} />,
   },
   {
     id: 'status',

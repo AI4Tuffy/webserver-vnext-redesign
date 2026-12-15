@@ -9,7 +9,7 @@ import { deriveDashboardMetrics } from './dashboardSelectors'
 export function useAdminDashboard() {
   const nodes = useAdminNodes()
   const history = useNodeMetricHistory()
-  const images = useAdminImages({})
+  const images = useAdminImages()
   const queue = useDeploymentQueue({ page: 1, pageSize: 20, cursor: null })
   const instances = useAdminInstances(nodes.nodes, nodes.error, { status: 'active' })
   const logs = useAdminLogs({ level: 'Error', count: 50, offset: 0, cursor: null })

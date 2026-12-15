@@ -11,66 +11,10 @@
   font-size: var(--yn-font-xs);
 }
 
-.resourceName {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-}
-
-.resourceName strong,
-.resourceName small,
-.context,
-.entry {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.resourceName strong {
-  color: var(--yn-color-text);
-}
-
-.resourceName small,
 .mono {
   color: var(--yn-color-muted);
   font-family: var(--yn-font-mono);
   font-size: var(--yn-font-xs);
-}
-
-.context {
-  display: block;
-}
-
-.entry {
-  display: inline-flex;
-  max-width: 100%;
-  align-items: center;
-  gap: 6px;
-  color: var(--yn-color-info);
-  font-family: var(--yn-font-mono);
-  font-size: var(--yn-font-xs);
-}
-
-.entry svg {
-  flex: 0 0 auto;
-}
-
-.iconButton {
-  display: inline-grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 1px solid transparent;
-  border-radius: var(--yn-radius-md);
-  background: transparent;
-  color: var(--yn-color-muted);
-  cursor: pointer;
-}
-
-.iconButton:hover {
-  border-color: var(--yn-color-border);
-  background: var(--yn-color-surface-muted);
-  color: var(--yn-color-text);
 }
 
 .detailGrid {

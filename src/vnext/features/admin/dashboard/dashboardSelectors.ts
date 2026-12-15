@@ -21,7 +21,7 @@ export function deriveDashboardMetrics(
       max: nodeList.reduce((sum, node) => sum + node.maxVms, 0),
     },
     activeInstances: inventory?.items.length ?? 0,
-    instanceCoverage: inventory ? `${inventory.loadedNodes}/${inventory.totalNodes}` : '—',
+    instanceCoverage: inventory ? `${inventory.loadedNodeIds.length}/${inventory.totalNodes}` : '—',
     imageErrors: (images ?? []).filter((image) => image.status === ImageStatus.Error).length,
   }
 }

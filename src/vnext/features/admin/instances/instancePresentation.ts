@@ -40,3 +40,23 @@ export function instanceEntryLabel(instance: GlobalInstanceItem) {
 export function canDestroyInstance(instance: GlobalInstanceItem) {
   return instance.isActive && (instance.kind === 'container' || instance.kind === 'vm')
 }
+
+export function resourceKey(item: GlobalInstanceItem) {
+  return item.nodeId + ':' + item.kind + ':' + item.id
+}
+
+export function matchesInstance(item: GlobalInstanceItem, keyword: string, type: string) {
+  if (type && item.kind !== type) return false
+  return (
+    !keyword ||
+    [
+      item.id,
+      item.name,
+      instanceOwnerLabel(item),
+      instanceContextLabel(item),
+      item.nodeName,
+      item.image,
+      instanceEntryLabel(item),
+    ].some((value) => value?.toLowerCase().includes(keyword))
+  )
+}

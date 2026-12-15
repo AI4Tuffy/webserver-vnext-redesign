@@ -16,9 +16,9 @@ import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { commonAdminApi } from '../api'
 import { AdminSections } from '../shared/AdminSections'
 import { AdminListState, AdminPageHeader } from '../shared/AdminWorkbench'
-import styles from '../shared/Organization.module.css'
+import styles from '../shared/AdminTable.module.css'
+import { TableDate } from '../shared/TableCells'
 import { TableIdentity } from '../shared/TableIdentity'
-import { formatAdminDate } from '../shared/adminFormat'
 import { useAdminLocalPage, useAdminQueryState, useAdminSearch } from '../shared/useAdminQueryState'
 import { StudentGroupCreateDialog, StudentGroupDetailDrawer } from './StudentGroupEditors'
 import { useAdminStudentGroups } from './useAdminStudentGroups'
@@ -46,7 +46,7 @@ const columns: DataColumn<StudentGroupBriefModel>[] = [
     id: 'updated',
     header: '更新时间',
     visibility: 'desktop',
-    render: (group) => <time className={styles.date}>{formatAdminDate(group.updatedAt, false)}</time>,
+    render: (group) => <TableDate value={group.updatedAt} />,
   },
   {
     id: 'status',

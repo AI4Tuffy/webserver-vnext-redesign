@@ -8,7 +8,7 @@ const environments = [EnvironmentType.Docker, EnvironmentType.WindowsVM]
 const environmentOptions = environments.map(value => ({ value, label: challengeEnvironmentLabel(value) }))
 
 export function useChallengeTemplates(environment: EnvironmentType, enabled = true) {
-  const { images, error, isLoading, mutate } = useAdminImages({}, enabled && environment !== EnvironmentType.None)
+  const { images, error, isLoading, mutate } = useAdminImages(enabled && environment !== EnvironmentType.None)
   return {
     available: (images ?? []).filter(image => templateAvailableForEnvironment(image, environment)),
     error,

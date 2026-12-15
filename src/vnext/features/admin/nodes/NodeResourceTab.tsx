@@ -1,6 +1,6 @@
 import { Eye, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { SelectControl } from '../../../shared'
+import { IconButton, SelectControl } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { DataState } from '../../../shared/Primitives'
 import { errorMessage } from '../../../shared/errors'
@@ -19,18 +19,13 @@ import {
 import { useAdminQueryState } from '../shared/useAdminQueryState'
 import styles from './NodeResourceTab.module.css'
 import { useNodeResources } from './useAdminNodes'
-import { NodeResourceEntry } from './NodeResourceEntry'
-import { instanceStatusMeta } from '../instances/instancePresentation'
+import tableStyles from '../shared/AdminTable.module.css'
+import { TableIdentity } from '../shared/TableIdentity'
+import { TableText } from '../shared/TableCells'
+import { NodeResourceEntry } from '../shared/NodeResourceEntry'
+import { instanceKindLabel, instanceStatusMeta } from '../instances/instancePresentation'
 
 const PAGE_SIZE = 12
-
-function kindLabel(kind: string) {
-  if (kind === 'container') return 'Docker'
-  if (kind === 'vm') return 'VM'
-  if (kind === 'pentest') return '渗透环境'
-  if (kind === 'teamlab') return 'TeamLab'
-  return kind
-}
 
 function contextLabel(resource: NodeResourceItem) {
   return (
@@ -59,14 +54,12 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
     {
       id: 'resource',
       header: '资源',
-      width: 'wide',
+      cellClassName: tableStyles.name,
       render: (resource) => (
-        <div className={styles.resourceName}>
-          <strong>{resource.name}</strong>
-          <small>
-            {kindLabel(resource.kind)} · {resource.providerName || resource.runtimeId || resource.id}
-          </small>
-        </div>
+        <TableIdentity
+          title={resource.name}
+          detail={instanceKindLabel(resource.kind) + ' · ' + (resource.providerName || resource.runtimeId || resource.id)}
+        />
       ),
     },
     {
@@ -74,7 +67,7 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
       header: '业务上下文',
       width: 'wide',
       visibility: 'desktop',
-      render: (resource) => <span className={styles.context}>{contextLabel(resource)}</span>,
+      render: (resource) => <TableText value={contextLabel(resource)} />,
     },
     {
       id: 'status',
@@ -104,14 +97,9 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
       width: 'compact',
       align: 'right',
       render: (resource) => (
-        <button
-          aria-label={`查看 ${resource.name}`}
-          className={styles.iconButton}
-          onClick={() => setSelected(resource)}
-          type="button"
-        >
+        <IconButton label={'查看 ' + resource.name} size="sm" shape="rounded" tone="ghost" onClick={() => setSelected(resource)}>
           <Eye size={16} />
-        </button>
+        </IconButton>
       ),
     },
   ]
@@ -210,7 +198,7 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
       )}
 
       <DetailDrawer
-        description={selected ? `${kindLabel(selected.kind)} · ${selected.status}` : undefined}
+        description={selected ? `${instanceKindLabel(selected.kind)} · ${selected.status}` : undefined}
         footer={
           selected?.isActive && (selected.kind === 'container' || selected.kind === 'vm') ? (
             <ActionButton
@@ -231,7 +219,7 @@ export function NodeResourceTab({ nodeId, onMutated }: { nodeId: string; onMutat
           <dl className={styles.detailGrid}>
             <div>
               <dt>资源类型</dt>
-              <dd>{kindLabel(selected.kind)}</dd>
+              <dd>{instanceKindLabel(selected.kind)}</dd>
             </div>
             <div>
               <dt>运行状态</dt>
