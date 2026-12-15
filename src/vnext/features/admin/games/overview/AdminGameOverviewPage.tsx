@@ -1,114 +1,128 @@
 import { ArrowRight, RefreshCw } from 'lucide-react'
 import { useOutletContext } from 'react-router'
-import { GameType, ParticipationStatus } from '@Api'
-import { ActionButton, ActionLink, HairlineList, PageShell, SectionHeader } from '../../../../shared'
+import { ParticipationStatus } from '@Api'
+import { ActionButton, ActionLink, HairlineList, InlineFeedback, PageShell, SectionHeader, SurfaceCard, ToolbarGroup } from '../../../../shared'
 import { useVNextPageTitle } from '../../../../shared/useVNextPageTitle'
 import { formatAdminDate } from '../../shared/adminFormat'
 import { AdminPageHeader } from '../../shared/AdminWorkbench'
+import layout from '../../shared/EditorLayout.module.css'
 import type { GameAdminOutletContext } from '../GameAdminShell'
+import { GameStatus } from '../GameStatus'
 import { noticeSummary } from '../gameOperationsPresentation'
+import { formatGameSchedule, gameTypeLabel } from '../gamePresentation'
+import { phaseDurationLabel } from '../phases/phaseModel'
 import { GameDeskRow } from './GameDeskRow'
 import { useGameOverview } from './useGameOverview'
 import styles from './GameDesk.module.css'
 
 type Overview = ReturnType<typeof useGameOverview>
-const pendingRoute = `review?status=${ParticipationStatus.Pending}`
-const headings = { scheduled: '筹备进度', running: '赛中事务', ended: '赛后核对' }
 
-function nextTask(game: GameAdminOutletContext['game'], data: Overview) {
-  if (data.lifecycle === 'ended') {
-    return { caption: '比赛已结束', title: '成绩与赛后资料', action: '查看资料', route: 'results' }
-  }
-  if (data.lifecycle === 'scheduled') {
-    if (data.pending) {
-      return { caption: '赛前核对', title: `${data.pending} 支队伍待审核`, action: '处理报名', route: pendingRoute }
-    }
-    return game.hidden
-      ? { caption: '赛前核对', title: '比赛尚未公开', action: '检查设置', route: 'info' }
-      : { caption: '赛前核对', title: '比赛已公开', action: '查看报名', route: 'review' }
-  }
-  const awdp = data.content.find(item => item.id === 'awdp')
-  if (game.gameType === GameType.AWDP && awdp) {
-    const title = awdp.request.error ? '轮次读取失败' : awdp.request.isLoading ? '读取中…' : awdp.summary
-    return { caption: '当前轮次', title, action: '查看轮次', route: 'awdp-services?tab=runtime' }
-  }
-  if (data.active) {
-    return { caption: '当前阶段', title: data.active.name, action: '查看赛程', route: 'phases' }
-  }
-  return { caption: '比赛进行中', title: `${formatAdminDate(game.end, false)} 结束`, action: '查看赛程', route: 'phases' }
+function LiveProgress({ progress, now, end, base }: {
+  progress: Overview['progress']; now: number; end: number; base: string
+}) {
+  const { request, title, label, route, action } = progress
+  const duration = end - now < 60_000 ? '不足 1 分钟' : phaseDurationLabel({ startTime: now, endTime: end })
+  const showTime = !request.error && !request.isLoading && !title
+  return (
+    <SurfaceCard tone="stone" padding="sm">
+      <SectionHeader
+        title={
+          <>
+            <span className={styles.caption}>{showTime ? '剩余时间' : label}</span>
+            {request.error ? '读取失败' : request.isLoading ? '正在读取…' : title || duration}
+          </>
+        }
+        route={base + route} routeLabel={action}
+      />
+    </SurfaceCard>
+  )
+}
+
+function PendingTeams({ teams, accepted, base }: Pick<Overview, 'teams' | 'accepted'> & { base: string }) {
+  if (teams.error) return <InlineFeedback tone="danger">报名信息读取失败，请刷新总览重试。</InlineFeedback>
+  if (!teams.pending) return null
+  return (
+    <section className={styles.block}>
+      <SectionHeader title="待处理" />
+      <div className={styles.task}>
+        <div>
+          <strong>{teams.pending} 支队伍待审核</strong>
+          <div className={styles.detail}>已通过 {accepted} 支队伍</div>
+        </div>
+        <ActionLink tone="primary" to={base + 'review?status=' + ParticipationStatus.Pending}>
+          处理报名<ArrowRight aria-hidden size={16} />
+        </ActionLink>
+      </div>
+    </section>
+  )
 }
 
 export default function AdminGameOverviewPage() {
   const { game, now, mutateGame } = useOutletContext<GameAdminOutletContext>()
   const data = useGameOverview(game, now)
-  const { lifecycle, teams, pending, accepted, notices, latest, content } = data
+  const { lifecycle, teams, accepted, notices, latest, preparation, progress } = data
   const base = `/admin/games/${game.id}/`
-  const task = nextTask(game, data)
-  const reviewPending = pending && task.route !== pendingRoute
-  const time = `${formatAdminDate(game.start, false)} – ${formatAdminDate(game.end, false)}`
-  const teamSummary = teams.participations?.length ? `已通过 ${accepted} 支 · 待审核 ${pending} 支` : '暂无报名队伍'
+  const { start, end } = formatGameSchedule(game, true)
   useVNextPageTitle(`${game.title} · 赛务总览`)
 
   return (
     <PageShell className={styles.page}>
       <AdminPageHeader
-        title="赛务总览"
-        description={time}
+        eyebrow="赛务总览"
+        title={game.title}
+        titleAccessory={<ToolbarGroup><GameStatus status={lifecycle} hidden={game.hidden} /></ToolbarGroup>}
+        description={`${gameTypeLabel(game.gameType)} · ${start} 至 ${end}`}
         actions={
           <ActionButton
-            icon={<RefreshCw aria-hidden size={15} />}
-            onClick={() => data.refresh(mutateGame)}
-            loadingLabel="刷新中…"
-            size="sm"
-            type="button"
+            icon={<RefreshCw aria-hidden size={15} />} onClick={() => data.refresh(mutateGame)}
+            loadingLabel="刷新中…" size="sm"
           >刷新总览</ActionButton>
         }
       />
-      <section className={styles.banner}>
-        <div>
-          <div className={styles.caption}>{task.caption}</div>
-          <div className={styles.headline}>{task.title}</div>
-        </div>
-        <ActionLink tone="primary" to={base + task.route}>{task.action}<ArrowRight aria-hidden size={16} /></ActionLink>
-      </section>
-      <section className={styles.block}>
-        <SectionHeader title={headings[lifecycle]} />
-        <HairlineList dimSiblings={false}>
-          <GameDeskRow
-            title="参赛队伍" summary={teamSummary} request={teams}
-            action={reviewPending ? '处理报名' : '查看队伍'} to={base + (reviewPending ? pendingRoute : 'review')}
-          />
-          {lifecycle === 'ended' ? (
+      {lifecycle === 'running' && <LiveProgress base={base} progress={progress} now={now} end={game.end} />}
+      {lifecycle !== 'ended' && <PendingTeams base={base} teams={teams} accepted={accepted} />}
+      {lifecycle === 'scheduled' && (
+        <section className={styles.block}>
+          <SectionHeader title="赛前检查" />
+          <HairlineList dimSiblings={false}>
             <GameDeskRow
-              title="赛后练习" summary={game.practiceMode ? '允许已报名选手继续练习' : '未开放'}
+              title="比赛发布" summary={game.hidden ? '尚未公开' : '已公开'}
               action="检查设置" to={base + 'info'}
             />
-          ) : (
-            <GameDeskRow
-              title="比赛公告" summary={latest ? noticeSummary(latest, 56) : '尚未发布公告'} request={notices}
-              action="管理公告" to={base + 'notices'}
-            />
-          )}
-          {!data.active && lifecycle !== 'ended' && (
-            <GameDeskRow
-              title="比赛阶段" request={data.phases} action="查看赛程" to={base + 'phases'}
-              summary={data.phases.phases?.length ? `共 ${data.phases.phases.length} 个阶段` : '未划分阶段'}
-            />
-          )}
-        </HairlineList>
-      </section>
-      <section className={styles.block}>
-        <SectionHeader title="比赛内容" />
-        <HairlineList dimSiblings={false}>
-          {content.map(item => (
-            <GameDeskRow
-              key={item.id} title={item.label} summary={item.summary} request={item.request}
-              action={item.id === 'awdp' ? '服务配置' : '进入管理'}
-              to={base + item.route}
-            />
-          ))}
-        </HairlineList>
-      </section>
+            {preparation.map(item => (
+              <GameDeskRow
+                key={item.id} title={item.label} summary={item.summary} request={item.request}
+                action={item.action} to={base + item.route}
+              />
+            ))}
+          </HairlineList>
+        </section>
+      )}
+      {lifecycle === 'running' && (notices.error ? (
+        <InlineFeedback tone="danger">最新公告读取失败，请刷新总览重试。</InlineFeedback>
+      ) : latest && (
+        <section className={layout.stack}>
+          <SectionHeader title="最新公告" route={base + 'notices'} routeLabel="管理公告" />
+          <div>
+            {noticeSummary(latest)}
+            <div className={styles.detail}>{formatAdminDate(latest.time, false)}</div>
+          </div>
+        </section>
+      ))}
+      {lifecycle === 'ended' && (
+        <>
+          <SurfaceCard tone="stone" padding="sm">
+            <SectionHeader title="成绩与资料" description="核对成绩和参赛名单，导出比赛包" route={base + 'results'} routeLabel="查看资料" />
+          </SurfaceCard>
+          <section className={styles.block}>
+            <SectionHeader title="赛后设置" route={base + 'info'} routeLabel="检查设置" />
+            <div className={styles.detail}>
+              {game.practiceMode ? '已开放赛后练习' : '未开放赛后练习'}
+              {game.writeupRequired && ` · Writeup 提交截止于 ${formatAdminDate(game.writeupDeadline, false)}`}
+            </div>
+          </section>
+        </>
+      )}
     </PageShell>
   )
 }

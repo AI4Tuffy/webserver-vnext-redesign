@@ -82,7 +82,7 @@ export function GameCreateDialog({
       }
       onClose={onClose}
       open={open}
-      title="创建比赛"
+      title="新建比赛"
     >
       {open && (
         <form className={layout.stack} id={formId} onSubmit={create}>

@@ -1,164 +1,167 @@
-import { ChevronRight, Plus, Upload } from 'lucide-react'
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Archive, CalendarDays, ChevronRight, CirclePlay, Clock, Plus, Upload } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { GameType } from '@Api'
 import {
-  ActionButton, DataState, DataTable, FilterBar, PageShell, PaginationBar, SearchInput,
-  PopoverSelect, StatusBadge, ToolbarGroup, type DataColumn,
+  ActionButton, DataState, DataTable, FilterBar, PageShell, PopoverSelect,
+  SearchInput, ToolbarGroup, type DataColumn,
 } from '../../../shared'
 import { errorMessage } from '../../../shared/errors'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
-import { AdminPageHeader } from '../shared/AdminWorkbench'
-import { formatAdminDate } from '../shared/adminFormat'
-import { useAdminLocalPage, useAdminQueryState } from '../shared/useAdminQueryState'
+import { AdminListState, AdminPageHeader } from '../shared/AdminWorkbench'
+import layout from '../shared/AdminWorkbench.module.css'
+import { TableIdentity } from '../shared/TableIdentity'
+import { patchQuery, useAdminLocalPage, useAdminQueryState } from '../shared/useAdminQueryState'
+import { AdminSection } from '../shell/AdminSection'
 import { GameCreateDialog } from './GameCreateDialog'
 import { GameImportDialog } from './GameImportDialog'
-import { gameLifecycleMeta, gameTypeLabel, gameTypeOptions } from './gamePresentation'
+import { GameStatus } from './GameStatus'
+import { formatGameSchedule, gameLifecycleMeta, gameTypeLabel, gameTypeOptions } from './gamePresentation'
 import { useAdminGames } from './useAdminGames'
 import styles from './AdminGamesPage.module.css'
 
 const PAGE_SIZE = 30
-type GameRow = NonNullable<ReturnType<typeof useAdminGames>['games']>[number]
+type GameRow = NonNullable<ReturnType<typeof useAdminGames>['data']>[number]
+const views = [
+  { status: '', label: '全部赛事', icon: CalendarDays },
+  { status: 'running', label: gameLifecycleMeta('running').label, icon: CirclePlay },
+  { status: 'scheduled', label: gameLifecycleMeta('scheduled').label, icon: Clock },
+  { status: 'ended', label: gameLifecycleMeta('ended').label, icon: Archive },
+] as const
+
+function GameTime({ game, compact }: { game: GameRow; compact?: boolean }) {
+  const { start, end } = formatGameSchedule(game, compact)
+  return (
+    <span className={styles.time}>
+      <time>{start}</time><time className={styles.end}>至 {end}</time>
+    </span>
+  )
+}
 
 const columns: DataColumn<GameRow>[] = [
   {
-    id: 'game',
-    header: '比赛',
-    cellClassName: styles.gameColumn,
+    id: 'game', header: '比赛', cellClassName: layout.primaryColumn,
     render: game => (
-      <div className={styles.gameIdentity}>
-        <strong className={styles.name} title={game.title}>{game.title}</strong>
-        <span className={styles.meta}>
-          #{game.id} · {game.hidden ? '隐藏' : '公开'}
-          <span className={styles.mobileType}> · {gameTypeLabel(game.gameType)}</span>
-        </span>
-      </div>
+      <>
+        <TableIdentity
+          title={game.title}
+          detail={<>#{game.id} · {game.hidden ? '隐藏' : '公开'}<span className={styles.mobileType}> · {gameTypeLabel(game.gameType)}</span></>}
+        />
+        <span className={styles.mobileTime}><GameTime game={game} compact /></span>
+      </>
     ),
   },
-  {
-    id: 'type',
-    header: '赛制',
-    visibility: 'tablet',
-    render: game => gameTypeLabel(game.gameType),
-  },
-  {
-    id: 'time',
-    header: '比赛时间',
-    visibility: 'desktop',
-    render: game => (
-      <div className={styles.timeCell}>
-        <time>{formatAdminDate(game.start, false)}</time>
-        <span className={styles.meta}>至 {formatAdminDate(game.end, false)}</span>
-      </div>
-    ),
-  },
-  {
-    id: 'status',
-    header: '状态',
-    width: 'compact',
-    render: game => {
-      const meta = gameLifecycleMeta(game.status)
-      return <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
-    },
-  },
-  {
-    id: 'open',
-    header: null,
-    width: 'compact',
-    render: () => <ChevronRight aria-hidden className={styles.arrow} size={16} />,
-  },
+  { id: 'type', header: '赛制', visibility: 'tablet', render: game => gameTypeLabel(game.gameType) },
+  { id: 'time', header: '比赛时间', visibility: 'desktop', render: game => <GameTime game={game} /> },
+  { id: 'status', header: '状态', render: game => <GameStatus status={game.status} /> },
+  { id: 'open', header: null, width: 'compact', render: () => <ChevronRight aria-hidden size={16} /> },
 ]
 
+// 只记住刚打开的那一行。浏览器后退和单场内的返回链接都能定位到同一次列表访问。
+let lastVisit: { key: string; id: number; top: number } | undefined
+
 export function AdminGamesPage() {
+  useVNextPageTitle('赛事管理')
   const navigate = useNavigate()
+  const { key, state } = useLocation()
+  const selected = useRef<HTMLTableRowElement>(null)
   const queryState = useAdminQueryState(PAGE_SIZE)
   const { params, update, setPage, getSearch } = queryState
   const [dialog, setDialog] = useState<'create' | 'import' | null>(null)
-  const { games, error, isLoading, mutate } = useAdminGames()
+  const request = useAdminGames()
+  const games = request.data
   const query = params.get('q') ?? ''
   const type = params.get('type')
-  const status = params.get('status')
+  const current = views.find(view => view.status === params.get('status')) ?? views[0]
   const visibility = params.get('visibility')
   const keyword = query.trim().toLocaleLowerCase('zh-CN')
-  const matches = games?.filter(game =>
-    (!type || (game.gameType ?? GameType.Jeopardy) === type)
-    && (!status || game.status === status)
-    && (!visibility || (game.hidden ? 'hidden' : 'public') === visibility)
-    && (!keyword || `${game.title} ${game.summary ?? ''} #${game.id}`.toLocaleLowerCase('zh-CN').includes(keyword))
-  )
-  const { page, pageCount, rows } = useAdminLocalPage(matches, queryState, PAGE_SIZE)
+  const buckets: Record<typeof views[number]['status'], GameRow[]> = { '': [], running: [], scheduled: [], ended: [] }
+  for (const game of games ?? []) {
+    if (type && (game.gameType ?? GameType.Jeopardy) !== type) continue
+    if (visibility && (game.hidden ? 'hidden' : 'public') !== visibility) continue
+    if (keyword && !`${game.title} ${game.summary ?? ''} #${game.id}`.toLocaleLowerCase('zh-CN').includes(keyword)) continue
+    buckets[''].push(game)
+    buckets[game.status].push(game)
+  }
+  const { page, pageCount, rows } = useAdminLocalPage(games && buckets[current.status], queryState, PAGE_SIZE)
+  const items = views.map(view => {
+    const next = patchQuery(params, { status: view.status }).toString()
+    return {
+      label: view.label,
+      icon: view.icon,
+      route: '/admin/games' + (next ? '?' + next : ''),
+      current: current === view,
+      count: games && buckets[view.status].length,
+      countKind: 'total' as const,
+    }
+  })
 
-  useVNextPageTitle('赛事管理')
+  useLayoutEffect(() => {
+    if (!games || !lastVisit) return
+    if ((lastVisit.key === key || lastVisit.key === state?.gameListKey) && selected.current) {
+      window.scrollTo({ top: lastVisit.top, behavior: 'instant' })
+      selected.current.focus({ preventScroll: true })
+    }
+    lastVisit = undefined
+  }, [games, key, state])
 
-  const openGame = (id: number) => navigate(`/admin/games/${id}/overview`, { state: { gameSearch: getSearch() } })
+  const openGame = (id: number) => navigate(`/admin/games/${id}/overview`, {
+    state: { gameSearch: getSearch(), gameListKey: key },
+  })
   const openNewGame = (id: number) => {
     setDialog(null)
-    void mutate(undefined, { revalidate: false })
+    void request.mutate(undefined, { revalidate: false })
     openGame(id)
   }
 
   return (
-    <PageShell className={styles.page}>
-      <AdminPageHeader title="赛事管理" actions={
-        <ToolbarGroup>
-          <ActionButton icon={<Upload aria-hidden size={16} />} onClick={() => setDialog('import')} type="button">导入比赛</ActionButton>
-          <ActionButton icon={<Plus aria-hidden size={16} />} onClick={() => setDialog('create')} tone="primary" type="button">创建比赛</ActionButton>
-        </ToolbarGroup>
-      } />
-      <FilterBar layout="search">
-        <SearchInput
-          shape="rounded"
-          label="搜索比赛"
-          onValueChange={q => update({ q }, { replace: true })}
-          placeholder="搜索名称、摘要或编号"
-          value={query}
-        />
-        <PopoverSelect
-          label="筛选赛制" shape="rounded" value={type ?? ''} onChange={type => update({ type })}
-          options={[{ value: '', label: '赛制' }, ...gameTypeOptions]}
-        />
-        <PopoverSelect
-          label="筛选比赛状态" shape="rounded" value={status ?? ''} onChange={status => update({ status })}
-          options={[
-            { value: '', label: '状态' }, { value: 'running', label: '进行中' },
-            { value: 'scheduled', label: '未开始' }, { value: 'ended', label: '已结束' },
-          ]}
-        />
-        <PopoverSelect
-          label="筛选可见性" shape="rounded" value={visibility ?? ''} onChange={visibility => update({ visibility })}
-          options={[{ value: '', label: '可见性' }, { value: 'public', label: '公开' }, { value: 'hidden', label: '隐藏' }]}
-        />
-      </FilterBar>
-      {error ? (
-        <DataState
-          title="赛事列表加载失败"
-          description={errorMessage(error, '请稍后重试。')}
-          action={<ActionButton onClick={() => mutate()} type="button">重新加载</ActionButton>}
-        />
-      ) : isLoading ? (
-        <DataState description="正在读取赛事信息。" loading title="赛事列表加载中" />
-      ) : matches?.length ? (
-        <div>
-          <DataTable
-            caption="赛事管理列表"
-            columns={columns}
-            onRowClick={game => openGame(game.id)}
-            rowKey={game => game.id}
-            rows={rows}
+    <AdminSection title="赛事目录" mobileLabel={current.label} groups={[{ items }]}>
+      <PageShell>
+        <AdminPageHeader title="赛事管理" actions={
+          <ToolbarGroup>
+            <ActionButton icon={<Upload aria-hidden size={16} />} onClick={() => setDialog('import')}>导入比赛</ActionButton>
+            <ActionButton icon={<Plus aria-hidden size={16} />} onClick={() => setDialog('create')} tone="primary">新建比赛</ActionButton>
+          </ToolbarGroup>
+        } />
+        <FilterBar layout="search">
+          <SearchInput
+            shape="rounded" label="搜索比赛" onValueChange={q => update({ q }, { replace: true })}
+            placeholder="搜索名称、摘要或编号" value={query}
           />
-          <PaginationBar onPageChange={setPage} page={page} pageCount={pageCount} total={matches.length} />
-        </div>
-      ) : games?.length ? (
-        <DataState
-          title="没有匹配的比赛"
-          description="请调整关键词或筛选条件。"
-          action={<ActionButton onClick={() => update({ q: null, type: null, status: null, visibility: null })} type="button">清空筛选</ActionButton>}
-        />
-      ) : (
-        <DataState title="暂无比赛" description="可以创建新比赛或导入已有比赛。" />
-      )}
-      <GameCreateDialog onClose={() => setDialog(null)} onCreated={openNewGame} open={dialog === 'create'} />
-      <GameImportDialog onClose={() => setDialog(null)} onImported={openNewGame} open={dialog === 'import'} />
-    </PageShell>
+          <PopoverSelect
+            label="筛选赛制" shape="rounded" value={type ?? ''} onChange={type => update({ type })}
+            options={[{ value: '', label: '全部赛制' }, ...gameTypeOptions]}
+          />
+          <PopoverSelect
+            label="筛选可见性" shape="rounded" value={visibility ?? ''} onChange={visibility => update({ visibility })}
+            options={[{ value: '', label: '不限可见性' }, { value: 'public', label: '公开' }, { value: 'hidden', label: '隐藏' }]}
+          />
+        </FilterBar>
+        <AdminListState
+          name="赛事" request={request} errorDescription={request.error && errorMessage(request.error, '请稍后重试。')}
+          pagination={{ page, pageCount, onPageChange: setPage }}
+        >
+          {rows.length ? (
+            <DataTable
+              caption="赛事管理列表" columns={columns} rows={rows} rowKey={game => game.id}
+              rowRef={game => game.id === lastVisit?.id ? selected : undefined}
+              onRowClick={game => {
+                lastVisit = { key, id: game.id, top: window.scrollY }
+                openGame(game.id)
+              }}
+            />
+          ) : games?.length ? (
+            <DataState
+              title="没有匹配的比赛" description="请调整关键词或筛选条件。"
+              action={<ActionButton onClick={() => update({ q: null, type: null, status: null, visibility: null })}>清空筛选</ActionButton>}
+            />
+          ) : (
+            <DataState title="暂无比赛" description="可以新建比赛或导入已有比赛。" />
+          )}
+        </AdminListState>
+        <GameCreateDialog onClose={() => setDialog(null)} onCreated={openNewGame} open={dialog === 'create'} />
+        <GameImportDialog onClose={() => setDialog(null)} onImported={openNewGame} open={dialog === 'import'} />
+      </PageShell>
+    </AdminSection>
   )
 }

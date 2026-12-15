@@ -8,7 +8,10 @@ export interface AdminLink {
   route: string
   icon: LucideIcon
   aliases?: string[]
+  /** 同一路径下按查询参数切换的目录项，由页面指定选中状态。 */
+  current?: boolean
   count?: number
+  countKind?: 'total' | 'pending'
 }
 
 interface AdminModule {
@@ -17,7 +20,7 @@ interface AdminModule {
   items: AdminLink[]
 }
 
-// 每组第一项就是顶栏的落点。赛事的二级目录由已选比赛的赛制决定。
+// 每组第一项就是顶栏的落点。赛事模块在赛程目录与单场菜单之间切换。
 export const adminNavigation: AdminModule[] = [
   {
     label: '概览',

@@ -35,8 +35,12 @@
 
 .count {
   margin-left: auto;
-  color: var(--yn-color-warning);
+  color: var(--yn-color-muted);
   font-family: var(--yn-font-mono);
+}
+
+.count[data-kind='pending'] {
+  color: var(--yn-color-warning);
 }
 
 .links[data-orientation='vertical'] {
@@ -92,7 +96,6 @@
 }
 
 .detailWorkspace {
-  --yn-page-max-width: 1420px;
   --yn-compact-header-padding: 0;
 }
 
@@ -108,21 +111,12 @@
   padding-inline: var(--yn-space-4);
 }
 
-.backLink,
-.badges {
+.backLink {
   display: flex;
   align-items: center;
   gap: var(--yn-space-2);
   color: var(--yn-color-muted);
   font-size: var(--yn-font-sm);
-}
-
-.badges {
-  flex-wrap: wrap;
-  font-size: var(--yn-font-xs);
-}
-
-.backLink {
   width: fit-content;
   min-height: 32px;
 }

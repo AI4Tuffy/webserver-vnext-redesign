@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { motion } from 'motion/react'
-import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 import { DataState } from './Primitives'
 import styles from './DataView.module.css'
@@ -113,6 +113,7 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
+  rowRef,
   rowClassName,
   onRowClick,
   onRowHover,
@@ -125,6 +126,7 @@ export function DataTable<T>({
   columns: DataColumn<T>[]
   rows: T[]
   rowKey: (row: T) => string | number
+  rowRef?: (row: T) => Ref<HTMLTableRowElement> | undefined
   rowClassName?: (row: T) => string | undefined
   onRowClick?: (row: T) => void
   onRowHover?: (row: T | null) => void
@@ -176,6 +178,7 @@ export function DataTable<T>({
               className={[styles.tableRow, rowClassName?.(row)].filter(Boolean).join(' ')}
               data-clickable={Boolean(onRowClick) || undefined}
               key={rowKey(row)}
+              ref={rowRef?.(row)}
               onClick={(event) => activate(row, event)}
               onPointerEnter={onRowHover && (() => onRowHover(row))}
               onPointerLeave={onRowHover && (() => onRowHover(null))}

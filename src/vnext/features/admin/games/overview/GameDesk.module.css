@@ -4,29 +4,21 @@
   --hairline-hover: var(--yn-color-canvas-raised);
   --hairline-padding-block: var(--yn-space-3);
   --yn-section-heading-margin: 0;
+  --yn-section-align: center;
   --yn-section-title-size: var(--yn-font-xl);
   overflow-wrap: anywhere;
 }
 
-.banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--yn-space-4);
-  padding: var(--yn-space-5);
-  border-radius: var(--yn-radius-lg);
-  background: var(--yn-color-canvas-raised);
+.task {
+  composes: heading from "../../shared/EditorLayout.module.css";
+  padding: var(--yn-space-3) 0;
 }
 
 .caption {
-  margin-bottom: var(--yn-space-2);
-  font-size: var(--yn-font-sm);
+  margin-inline-end: var(--yn-space-3);
+  vertical-align: middle;
+  font: 400 var(--yn-font-sm)/1.5 var(--yn-font-sans);
   color: var(--yn-color-muted);
-}
-
-.headline {
-  font: 500 var(--yn-font-2xl)/1.4 var(--yn-font-serif);
 }
 
 .label {
@@ -54,14 +46,4 @@
   display: grid;
   gap: var(--yn-space-1);
   min-width: 0;
-}
-
-@media (max-width: 600px) {
-  .banner {
-    padding: var(--yn-space-4);
-  }
-
-  .headline {
-    font-size: var(--yn-font-xl);
-  }
 }

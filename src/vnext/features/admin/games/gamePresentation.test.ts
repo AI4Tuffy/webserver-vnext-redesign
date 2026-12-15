@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { ChallengeCategory, ChallengeType, EnvironmentType, GameType, ImageStatus, ImageType, OSType } from '@Api'
-import { challengeConfigurationIssues, emptyGameCreateDraft, fromLocalDateTimeInput, gameCreatePayload, gameLifecycle, toLocalDateTimeInput, validateGameCreateDraft, validateGameImportFile } from './gamePresentation'
+import { challengeConfigurationIssues, emptyGameCreateDraft, formatGameSchedule, fromLocalDateTimeInput, gameCreatePayload, gameLifecycle, toLocalDateTimeInput, validateGameCreateDraft, validateGameImportFile } from './gamePresentation'
 import { templateAvailableForEnvironment } from './../questions/challengeOptions'
 
 describe('game admin presentation', () => {
+  it('keeps both years across New Year and only repeats dates when needed', () => {
+    const year = new Date().getFullYear()
+    const start = new Date(year, 11, 31, 18, 30).getTime()
+    const later = new Date(year, 11, 31, 20, 15).getTime()
+    const next = new Date(year + 1, 0, 1, 1, 30).getTime()
+    expect(formatGameSchedule({ start, end: later }, true)).toEqual({ start: '12/31 18:30', end: '20:15' })
+    expect(formatGameSchedule({ start, end: next }, true)).toEqual({
+      start: `${year}/12/31 18:30`, end: `${year + 1}/01/01 01:30`,
+    })
+  })
+
   it('derives the lifecycle from the real start and end timestamps', () => {
     const game = { start: 2_000, end: 4_000 }
     expect(gameLifecycle(game, 1_000)).toBe('scheduled')

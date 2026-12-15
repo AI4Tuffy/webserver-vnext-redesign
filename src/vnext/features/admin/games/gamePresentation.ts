@@ -6,8 +6,10 @@ import {
   GameInfoModel,
   GameType,
 } from '@Api'
+import { formatGameTime } from '../../games/gameCatalog'
 import { isContainerChallenge } from '../questions/challengeOptions'
 import type { AdminStatusTone } from '../shared/AdminWorkbench'
+import { formatAdminDate } from '../shared/adminFormat'
 
 export type GameLifecycle = 'scheduled' | 'running' | 'ended'
 
@@ -35,6 +37,21 @@ export function gameTypeLabel(type?: GameType) {
 }
 
 export const gameTypeOptions = Object.values(GameType).map(value => ({ value, label: gameTypeLabel(value) }))
+
+/** 同日只写一次日期，当年赛程在紧凑位置省略年份，跨年始终保留两个年份。 */
+export function formatGameSchedule(game: Pick<GameInfoModel, 'start' | 'end'>, compact = false) {
+  const start = new Date(game.start)
+  const end = new Date(game.end)
+  const sameYear = start.getFullYear() === end.getFullYear()
+  const short = compact && sameYear && start.getFullYear() === new Date().getFullYear()
+  const format = (value: number) => short ? formatGameTime(value) : formatAdminDate(value, false)
+  return {
+    start: format(game.start),
+    end: start.toDateString() === end.toDateString()
+      ? end.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+      : format(game.end),
+  }
+}
 
 export function gameLifecycle(game: Pick<GameInfoModel, 'start' | 'end'>, now = Date.now()): GameLifecycle {
   if (game.start > now) return 'scheduled'

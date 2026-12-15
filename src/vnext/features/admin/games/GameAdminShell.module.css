@@ -1,4 +1,5 @@
-.settings {
+.heading {
+  composes: heading from '../shared/EditorLayout.module.css';
   width: min(var(--yn-page-max-width), 100%);
   margin-inline: auto;
   padding: var(--yn-space-6) var(--yn-page-gutter) 0;

@@ -67,7 +67,7 @@ export function useAdminGames() {
     return () => window.clearTimeout(timer)
   }, [catalog.nextChange, now])
 
-  return { games: catalog.games, error: result.error, isLoading: result.isLoading, mutate: result.mutate }
+  return { data: catalog.games, error: result.error, mutate: result.mutate }
 }
 
 export function useAdminGame(gameId: number) {

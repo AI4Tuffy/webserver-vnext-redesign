@@ -42,8 +42,9 @@ export function AdminPageHeader({
 }
 
 /** 列表只负责提供内容和页码。首次读取、重试和翻页使用同一套反馈。 */
-export function AdminListState({ name, request, pagination, children }: {
+export function AdminListState({ name, request, errorDescription, pagination, children }: {
   name: string
+  errorDescription?: string
   request: { data?: unknown; error?: unknown; mutate: () => Promise<unknown> }
   pagination: ComponentProps<typeof PaginationBar>
   children: ReactNode
@@ -52,6 +53,7 @@ export function AdminListState({ name, request, pagination, children }: {
     return (
       <DataState
         title={name + '列表加载失败'}
+        description={errorDescription}
         error={request.error}
         action={<ActionButton onClick={() => request.mutate()}>重试</ActionButton>}
       />

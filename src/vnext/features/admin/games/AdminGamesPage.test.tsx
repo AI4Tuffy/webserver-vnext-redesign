@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { SWRConfig } from 'swr'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameType, type GameInfoModel } from '@Api'
@@ -19,7 +19,12 @@ function choose(label: string, name: string) {
 
 function Overview() {
   const { pathname, state } = useLocation()
-  return <div>{pathname} {state?.gameSearch}</div>
+  return (
+    <>
+      <div>{pathname} {state?.gameSearch}</div>
+      <Link to={'/admin/games' + state.gameSearch} state={state}>返回赛事列表</Link>
+    </>
+  )
 }
 
 function mount(search = '') {
@@ -65,22 +70,46 @@ describe('AdminGamesPage', () => {
     expect(rows[2]).toHaveTextContent('下一场')
     expect(rows[3]).toHaveTextContent('比赛 100')
     expect(rows[4]).toHaveTextContent('比赛 99')
+    const menu = within(screen.getByRole('navigation', { name: '赛事目录' }))
+    expect(menu.getByRole('link', { current: 'page' })).toHaveTextContent('全部赛事102')
+    expect(menu.getByRole('link', { name: /已结束/ })).toHaveTextContent('已结束100')
+    expect(screen.queryByRole('combobox', { name: '筛选比赛状态' })).toBeNull()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'web' } })
     choose('筛选赛制', 'AWDP')
-    choose('筛选比赛状态', '进行中')
+    fireEvent.click(menu.getByRole('link', { name: /进行中/ }))
     choose('筛选可见性', '公开')
     expect(screen.getByText('没有匹配的比赛')).toBeVisible()
+    expect(menu.getByRole('link', { current: 'page' })).toHaveTextContent('进行中0')
     choose('筛选可见性', '隐藏')
     expect(screen.getByText('决赛')).toBeVisible()
-    expect(screen.getByText('1 条记录')).toBeVisible()
+    expect(menu.getByRole('link', { current: 'page' })).toHaveTextContent('进行中1')
+    expect(screen.queryByText('1 条记录')).toBeNull()
     expect(api.list).toHaveBeenCalledTimes(2)
   })
 
-  it('preserves filters and page on keyboard entry into the overview', async () => {
+  it('restores the filtered page, scroll position and keyboard focus on return', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     mount('?status=ended&page=2')
     const row = await screen.findByRole('row', { name: /比赛 10/ })
     fireEvent.keyDown(row, { key: 'Enter' })
     expect(await screen.findByText('/admin/games/10/overview ?status=ended&page=2')).toBeVisible()
+    fireEvent.click(screen.getByRole('link', { name: '返回赛事列表' }))
+    expect(await screen.findByRole('row', { name: /比赛 10/ })).toHaveFocus()
+    expect(scroll).toHaveBeenCalledWith({ top: window.scrollY, behavior: 'instant' })
+    scroll.mockRestore()
+  })
+
+  it('keeps sibling totals and clears the page when selecting a schedule view', async () => {
+    mount('?q=比赛&visibility=public&status=ended&page=2')
+    await screen.findByText('比赛 10')
+    const running = screen.getByRole('link', { name: /进行中/ })
+    expect(running).toHaveAttribute('href', '/admin/games?q=%E6%AF%94%E8%B5%9B&visibility=public&status=running')
+    fireEvent.click(running)
+    expect(screen.getByText('没有匹配的比赛')).toBeVisible()
+    expect(screen.getByRole('link', { name: /已结束/ })).toHaveTextContent('已结束40')
+    fireEvent.click(screen.getByRole('link', { name: /全部赛事/ }))
+    expect(screen.getByText('比赛 40')).toBeVisible()
+    expect(screen.getByRole('searchbox')).toHaveValue('比赛')
   })
 
   it('reports incomplete data and retries without displaying a partial catalog', async () => {
@@ -88,15 +117,15 @@ describe('AdminGamesPage', () => {
     mount()
     expect(await screen.findByText('读取中断')).toBeVisible()
     expect(screen.queryByRole('table')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '重新加载' }))
+    fireEvent.click(screen.getByRole('button', { name: '重试' }))
     expect(await screen.findByText('比赛 40')).toBeVisible()
   })
 
   it('creates a hidden game in one form after validating the time range', async () => {
     api.create.mockResolvedValue({ id: 90 })
     mount('?visibility=public')
-    fireEvent.click(screen.getByRole('button', { name: '创建比赛' }))
-    const dialog = within(screen.getByRole('dialog', { name: '创建比赛' }))
+    fireEvent.click(screen.getByRole('button', { name: '新建比赛' }))
+    const dialog = within(screen.getByRole('dialog', { name: '新建比赛' }))
     const advanced = dialog.getByRole('button', { name: '高级选项' })
     expect(advanced).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(advanced)

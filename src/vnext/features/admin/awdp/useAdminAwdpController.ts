@@ -4,6 +4,7 @@ import { errorMessage } from '../../../shared/errors'
 import { awdpPhase, type AwdpInstance } from '../../awdp/awdpDomain'
 import { useAwdpMonitor } from '../../awdp/useAwdpMonitor'
 import { recordTypes, useAwdpRecords } from './useAwdpRecords'
+import { useAwdpServices, useAwdpStatus } from './useAwdpSummary'
 import { useAdminSection } from '../shared/AdminSections'
 import { awdpAdminApi } from './api/awdpAdminApi'
 import { AwdpServiceDraft, toAwdpServiceWriteModel } from './awdpServiceForm'
@@ -28,8 +29,7 @@ const routes = [...awdpTabs, ...recordTypes]
 export function useAdminAwdpController(gameId: number) {
   const [operation, setOperation] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
-  const status = useSWR(gameId ? ['vnext:admin:awdp-status', gameId] : null,
-    () => awdpAdminApi.status(gameId), { refreshInterval: 30_000 })
+  const status = useAwdpStatus(gameId)
   const phase = awdpPhase(status.data?.status ?? null)
   const running = phase === 'attack' || phase === 'patch'
   const { section: route, select } = useAdminSection(routes, running ? 'runtime' : phase === 'finished' ? 'scoreboard' : 'services')
@@ -37,7 +37,7 @@ export function useAdminAwdpController(gameId: number) {
   const recordFilter = recordFilters.find(item => item.value === route)?.value
   const selectRecord = (value: string) => select(recordTypes.find(item => item.id === value)?.id ?? 'records')
   const active = gameId && !status.isLoading ? section : null
-  const services = useSWR(active === 'services' ? ['awdp:services', gameId] : null, () => awdpAdminApi.services(gameId))
+  const services = useAwdpServices(active === 'services' ? gameId : 0)
   const runtime = useSWR(active === 'runtime' ? ['awdp:runtime', gameId] : null, () => awdpAdminApi.runtime(gameId), { refreshInterval: 30_000 })
   const records = useAwdpRecords(gameId, active ? recordFilter : undefined)
   const scoreboard = useSWR(active === 'scoreboard' ? ['awdp:scoreboard', gameId] : null, () => awdpAdminApi.scoreboard(gameId))

@@ -36,5 +36,6 @@
 - [资源管理的环境模板与运行实例](records/2026-12-15-resource-workbench.md)
 - [运行概览、节点与部署队列](records/2026-12-15-operations-overview.md)
 - [管理端共享控件与样式清理](records/2026-12-15-admin-ui-hygiene.md)
+- [赛事目录、单场工作区与赛务总览](records/2026-12-15-contest-alignment.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

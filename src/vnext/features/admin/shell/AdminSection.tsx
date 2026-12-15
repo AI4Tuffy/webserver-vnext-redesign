@@ -8,6 +8,7 @@ import styles from './AdminSection.module.css'
 
 interface AdminSectionProps {
   title: string
+  mobileLabel?: string
   navigationLabel?: string
   workspaceClassName?: string
   groups: { label?: string; items: AdminLink[] }[]
@@ -15,7 +16,7 @@ interface AdminSectionProps {
   children: ReactNode
 }
 
-export function AdminSection({ title, navigationLabel = title, groups, context, children, workspaceClassName }: AdminSectionProps) {
+export function AdminSection({ title, mobileLabel = title, navigationLabel = title, groups, context, children, workspaceClassName }: AdminSectionProps) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -23,14 +24,14 @@ export function AdminSection({ title, navigationLabel = title, groups, context, 
   const navigation = (close?: DrawerRequestClose) => (
     <nav aria-label={navigationLabel} className={styles.menu}>
       {context}
-      <SegmentedControl aria-label={title} role="group" className={styles.links} orientation="vertical" keepVertical>
+      {groups.length > 0 && <SegmentedControl aria-label={title} role="group" className={styles.links} orientation="vertical" keepVertical>
         {groups.map(({ label, items }) => (
           <Fragment key={label ?? title}>
             {label && <div className={styles.groupTitle}>{label}</div>}
-            {items.map(({ label: name, route, aliases = [], count, icon: Icon }) => (
+            {items.map(({ label: name, route, aliases = [], current, count, countKind = 'pending', icon: Icon }) => (
               <Link
-                key={route}
-                aria-current={[route, ...aliases].some(path => matchPath({ path, end: false }, pathname)) ? 'page' : undefined}
+                key={name}
+                aria-current={(current ?? [route, ...aliases].some(path => matchPath({ path, end: false }, pathname))) ? 'page' : undefined}
                 className={segmentedItemClassName}
                 to={route}
                 onClick={event => {
@@ -41,13 +42,15 @@ export function AdminSection({ title, navigationLabel = title, groups, context, 
               >
                 <Icon aria-hidden size={17} strokeWidth={1.7} />
                 {name}
-                {count ? <span className={styles.count}>{count}</span> : null}
+                {count != null && (countKind === 'total' || count > 0) && (
+                  <span className={styles.count} data-kind={countKind}>{count}</span>
+                )}
                 {!route.startsWith('/admin/') && <ArrowUpRight aria-hidden size={14} className={styles.away} />}
               </Link>
             ))}
           </Fragment>
         ))}
-      </SegmentedControl>
+      </SegmentedControl>}
     </nav>
   )
 
@@ -66,7 +69,7 @@ export function AdminSection({ title, navigationLabel = title, groups, context, 
           size="sm"
           tone="ghost"
         >
-          <span className={styles.caption}>{title}</span>
+          <span className={styles.caption}>{mobileLabel}</span>
         </ActionButton>
         <VNextDrawer open={open} onClose={() => setOpen(false)} side="left" size="narrow" title={title}>
           {navigation}
