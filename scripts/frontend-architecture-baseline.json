@@ -47,29 +47,11 @@
       "src/vnext/features/games/awdp/AwdpServiceTable.tsx"
     ],
     "legacyCssLineBudgets": {
-      "src/vnext/features/admin/logs/AdminLogsPage.module.css": 318,
-      "src/vnext/features/admin/nodes/NodeRegistrationDialog.module.css": 182,
-      "src/vnext/features/admin/nodes/NodeTelemetryPanel.module.css": 191,
-      "src/vnext/features/admin/queue/AdminQueuePage.module.css": 188,
       "src/vnext/features/games/awdp/AwdpWorkspace.module.css": 707,
       "src/vnext/features/games/teamlab/TeamLabWorkspacePage.module.css": 373
     },
     "legacyCssSelectorBudgets": {
       "src/vnext/app/VNextState.module.css": 5,
-      "src/vnext/features/admin/games/AdminGameInfoPage.module.css": 2,
-      "src/vnext/features/admin/games/GameDialogs.module.css": 3,
-      "src/vnext/features/admin/games/challenges/AdminChallengeEditorPage.module.css": 15,
-      "src/vnext/features/admin/games/challenges/ChallengeEditorPanels.module.css": 12,
-      "src/vnext/features/admin/games/challenges/FlagEditorDialog.module.css": 8,
-      "src/vnext/features/admin/logs/AdminLogsPage.module.css": 20,
-      "src/vnext/features/admin/nodes/AdminNodeDetailPage.module.css": 14,
-      "src/vnext/features/admin/nodes/AdminNodesPage.module.css": 15,
-      "src/vnext/features/admin/nodes/NodeCapacitySettings.module.css": 22,
-      "src/vnext/features/admin/nodes/NodeRegistrationDialog.module.css": 25,
-      "src/vnext/features/admin/nodes/NodeResourceTab.module.css": 3,
-      "src/vnext/features/admin/nodes/NodeTelemetryPanel.module.css": 20,
-      "src/vnext/features/admin/queue/AdminQueuePage.module.css": 13,
-      "src/vnext/features/admin/system/AdminSystemPage.module.css": 5,
       "src/vnext/features/games/awdp/AwdpWorkspace.module.css": 108,
       "src/vnext/features/games/teamlab/TeamLabWorkspacePage.module.css": 71,
       "src/vnext/features/teamlab/NetlabWorkspace.module.css": 1

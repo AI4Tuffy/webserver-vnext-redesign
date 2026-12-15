@@ -1,9 +1,9 @@
 import { Clipboard, ImagePlus, Save, Trash2, Upload } from 'lucide-react'
-import { FormEvent, useRef, useState } from 'react'
+import { FormEvent, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router'
 import { GameInfoModel, GameType } from '@Api'
 import { NumericField, PopoverField, TextAreaField, TextField, ToggleField } from '../../../shared/FormControls'
-import { PageShell } from '../../../shared'
+import { FilePickerButton, PageShell } from '../../../shared'
 import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../shared/Interaction'
 import { MarkdownEditor } from '../../../shared/MarkdownEditor'
 import { GamePoster } from '../../games/GamePosterArt'
@@ -74,7 +74,6 @@ export function AdminGameInfoPage() {
   const [timeChanges, setTimeChanges] = useState<Partial<GameTimeInputs>>({})
   const draft = { ...game, ...changes }
   const timeInputs = { ...gameTimeInputs(game), ...timeChanges }
-  const posterInput = useRef<HTMLInputElement>(null)
   const [posterFile, setPosterFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [auxiliaryPending, setAuxiliaryPending] = useState(false)
@@ -239,21 +238,15 @@ export function AdminGameInfoPage() {
           <div className={styles.posterGrid}>
             <div className={styles.poster}><GamePoster title={game.title} seed={game.id ?? 0} src={game.poster} status={gameListStatus(game)} /></div>
             <div className={styles.posterControls}>
-              <input
-                hidden
-                ref={posterInput}
-                type="file"
+              <FilePickerButton
+                label="海报文件"
                 accept="image/png,image/jpeg,image/webp"
-                aria-label="海报文件"
-                onChange={event => {
-                  const file = event.currentTarget.files?.[0]
-                  if (file) setPosterFile(file)
-                  event.currentTarget.value = ''
-                }}
-              />
-              <ActionButton disabled={auxiliaryPending} icon={<ImagePlus size={16} />} onClick={() => posterInput.current?.click()} type="button">
+                disabled={auxiliaryPending}
+                icon={<ImagePlus size={16} />}
+                onChange={setPosterFile}
+              >
                 选择海报
-              </ActionButton>
+              </FilePickerButton>
               <ActionButton disabled={!posterFile || auxiliaryPending || saving} icon={<Upload size={16} />} loading={auxiliaryPending} onClick={() => uploadPoster()} tone="primary" type="button">
                 上传海报
               </ActionButton>

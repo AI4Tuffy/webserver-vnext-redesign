@@ -553,13 +553,13 @@ function createAdminPreview(profile, game, now) {
   }))
 
   function node(id, name, cpuLoad, memoryLoad, containers, vms) {
-    const usedCpuUnits = Math.round(cpuLoad * 80)
-    const usedMemoryMiB = Math.round(memoryLoad * 16384)
+    const usedCpuUnits = Math.ceil(cpuLoad * 80)
+    const usedMemoryMiB = Math.ceil(memoryLoad * 16384)
     return {
       id, name, hostAddress: '192.0.2.' + id, isLocal: id === '1', status: 1, capabilities: 3,
-      cpuLoad, memoryLoad, isSchedulable: true, automaticCapacity: true, agentPort: 8080,
+      cpuLoad, memoryLoad, isSchedulable: true, automaticCapacity: false, agentPort: 8080,
       currentContainers: containers, allocatedContainers: containers, maxContainers: 12, reservedContainers: 0,
-      currentVms: vms, allocatedVms: vms, maxVms: 4, reservedVms: id === '2' ? 1 : 0,
+      currentVms: vms, allocatedVms: vms + (id === '2' ? 1 : 0), maxVms: 4, reservedVms: id === '2' ? 1 : 0,
       totalCpuUnits: 80, usedCpuUnits, availableCpuUnits: 80 - usedCpuUnits,
       totalMemoryMiB: 16384, usedMemoryMiB, availableMemoryMiB: 16384 - usedMemoryMiB,
       usedPorts: containers + vms, totalPorts: 100, portPoolStart: 21000, portPoolEnd: 21099, portPoolMode: 'Static',
@@ -577,7 +577,10 @@ function createAdminPreview(profile, game, now) {
     node('2', '实验节点 01', 0.62, 0.74, 3, 2),
     node('3', '实验节点 02', 0.34, 0.49, 2, 1),
   ]
+  // 演示中的活动实例与任务每五分钟重播，避免服务运行一段时间后整批过期。
+  const replayOffset = () => Math.floor((Date.now() - now) / (5 * minute)) * 5 * minute
   function resources(node) {
+    const reference = now + replayOffset()
     return Array.from({ length: node.currentContainers + node.currentVms + 1 }, (_, i) => {
       const kind = i < node.currentContainers ? 'container' : 'vm'
       const isActive = i < node.currentContainers + node.currentVms
@@ -586,8 +589,8 @@ function createAdminPreview(profile, game, now) {
       const remaining = Number(node.id) * 7 + i * 18
       return {
         id: node.id + '-' + i, name: image + ' · ' + owner.userName, kind, isActive,
-        status: isActive ? 'Running' : 'Stopped', startedAt: now - (isActive ? 120 - remaining : 130) * minute,
-        expectedStopAt: isActive ? now + remaining * minute : null, stoppedAt: isActive ? null : now - 10 * minute,
+        status: isActive ? 'Running' : 'Stopped', startedAt: reference - (isActive ? 120 - remaining : 130) * minute,
+        expectedStopAt: isActive ? reference + remaining * minute : null, stoppedAt: isActive ? null : reference - 10 * minute,
         duration: '', image, runtimeId: null, entry: null, ip: null, port: null, gameId: null, gameTitle: null,
         challengeId: null, challengeTitle: image, challengeCategory: null, teamId: null, teamName: null,
         userId: owner.id, userName: owner.userName, providerName: null, osType: 'Linux',
@@ -610,6 +613,13 @@ function createAdminPreview(profile, game, now) {
     createdAt: now - (i * i + 1) * minute, startedAt: target ? now - i * i * minute : null,
     completedAt: status >= 4 ? now - (i * i - 1) * minute : null,
   }))
+  function replayTask(task) {
+    const offset = replayOffset()
+    return {
+      ...task, createdAt: task.createdAt + offset,
+      startedAt: task.startedAt && task.startedAt + offset, completedAt: task.completedAt && task.completedAt + offset,
+    }
+  }
   const logs = [
     ['Information', '读图实验室正在创建虚拟机', 1, 'Started', nodes[1], tasks[1]],
     ['Error', '档案复核镜像校验失败', 3, 'Failed', nodes[2], tasks[2]],
@@ -676,15 +686,36 @@ function createAdminPreview(profile, game, now) {
       const [intervalSeconds, length] = range === '7d' ? [1800, 336] : range === '24h' ? [300, 288] : [60, 60]
       const selected = nodes.filter((n) => !query.has('nodeId') || n.id === query.get('nodeId'))
       if (!selected.length) return fail(404, '节点不存在。')
-      const mean = (key) => selected.reduce((sum, n) => sum + n[key], 0) / selected.length
       const step = intervalSeconds * 1000
-      const toUtc = Math.floor(Date.now() / step) * step
+      const timestamp = Date.now()
+      const toUtc = (Math.floor(timestamp / step) + 1) * step
       const fromUtc = toUtc - length * step
-      const points = Array.from({ length }, (_, i) => ({
-        timestamp: fromUtc + i * step, nodeCount: selected.length, sampleCount: selected.length * 6,
-        cpuLoad: mean('cpuLoad') + 0.08 * Math.sin(i / 4) + 0.04 * Math.cos(i * 2),
-        memoryLoad: mean('memoryLoad') + 0.05 * Math.sin(i / 8),
-      }))
+      // 同一条分钟序列按所选窗口聚合。短作业影响 CPU，内存随并发规模缓慢变化。
+      const noise = (index) => {
+        const n = Math.sin(index * 13.127) * 43758.5453
+        return n - Math.floor(n)
+      }
+      function variation(t, period, seed) {
+        const index = Math.floor(t / period)
+        const phase = (t % period) / period
+        return noise(index + seed) * (1 - phase) + noise(index + seed + 1) * phase - 0.5
+      }
+      const points = Array.from({ length }, (_, i) => {
+        const start = fromUtc + i * step
+        let cpu = 0, memory = 0, samples = 0
+        for (let at = start; at < start + step && at <= timestamp; at += minute) {
+          const t = at / minute
+          const weight = Math.min(1, (timestamp - at) / (minute * 15))
+          const load = variation(t, 140, 17) + 0.45 * variation(t, 42, 35)
+          for (const n of selected) {
+            const burst = variation(t, 12, 19 * Number(n.id))
+            cpu += Math.min(1, Math.max(0.03, n.cpuLoad + weight * (0.46 * load + 0.24 * burst)))
+            memory += Math.min(1, Math.max(0.08, n.memoryLoad + weight * (0.18 * load + 0.13 * variation(t, 60, 7))))
+            samples++
+          }
+        }
+        return { timestamp: start, nodeCount: selected.length, sampleCount: samples * 6, cpuLoad: cpu / samples, memoryLoad: memory / samples }
+      })
       return json({ fromUtc, toUtc, intervalSeconds, points })
     }
     const nodePath = /^\/api\/v1\/nodes\/(\d+)(\/resources)?$/.exec(path)
@@ -713,16 +744,16 @@ function createAdminPreview(profile, game, now) {
     const template = images.find((image) => path === '/api/v1/image-templates/' + image.id)
     if (template) return json(template)
     if (path === '/api/v1/deployment-queue' || path === '/api/v1/deployment-targets') {
-      const rows = tasks.filter((task) => !query.has('status') || query.get('status') === task.statusKey)
+      const rows = tasks.filter((task) => !query.has('status') || query.get('status') === task.statusKey).map(replayTask)
       return path.endsWith('queue') ? cursorPage(rows, pageSize) : json(paged(rows))
     }
     const task = tasks.find((t) => path === '/api/v1/deployment-queue/' + t.id || path === '/api/v1/deployment-targets/' + t.id)
-    if (task) return json(task)
+    if (task) return json(replayTask(task))
     if (path === '/api/admin/logs') {
       const fields = ['level', 'correlationId', 'workerNodeId', 'deploymentTicketId', 'eventCode', 'resourceType', 'resourceId']
       return cursorPage(logs.filter((log) =>
         fields.every((key) => !query.get(key) || query.get(key) === 'All' || query.get(key) === log[key])
-      ), count)
+      ).map((log) => ({ ...log, time: log.time + replayOffset() })), count)
     }
     return null
   }

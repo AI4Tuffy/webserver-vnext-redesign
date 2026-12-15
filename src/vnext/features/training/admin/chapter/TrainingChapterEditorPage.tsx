@@ -295,9 +295,8 @@ export function TrainingChapterEditorPage() {
                     {draft.videoProvider === TrainingCourseVideoProvider.LocalFile ? (
                       <FileField
                         accept="video/*"
-                        hint={
-                          videoFile ? `待上传：${videoFile.name}` : editing ? '不重新选择则保留现有视频。' : undefined
-                        }
+                        file={videoFile}
+                        hint={!videoFile && editing ? '不重新选择则保留现有视频。' : undefined}
                         label="本地视频文件"
                         onChange={setVideoFile}
                       />

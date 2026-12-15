@@ -1,4 +1,4 @@
-import { ChevronDown, Eye, EyeOff } from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, Paperclip } from 'lucide-react'
 import {
   ChangeEventHandler,
   type ComponentProps,
@@ -6,8 +6,11 @@ import {
   ReactNode,
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
+  useId,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
+import fileStyles from './FileField.module.css'
 import { PopoverSelect } from './PopoverSelect'
 import choiceStyles from './ChoiceControl.module.css'
 import styles from './FormControls.module.css'
@@ -253,28 +256,56 @@ export function SelectField({
   )
 }
 
+/** 选中的文件由表单持有。读取后即可清空原生控件，允许再次选择同一文件。 */
+export function FileInput({ onPick, ...props }: Omit<ComponentProps<'input'>, 'onChange' | 'type' | 'value'> & {
+  onPick: (file: File) => void
+}) {
+  return (
+    <input
+      {...props}
+      type="file"
+      onChange={event => {
+        const next = event.currentTarget.files?.[0]
+        event.currentTarget.value = ''
+        if (next) onPick(next)
+      }}
+    />
+  )
+}
+
 export function FileField({
   label,
   hint,
   accept,
   disabled,
+  file,
   onChange,
 }: {
   label: string
   hint?: string
   accept?: string
   disabled?: boolean
+  file?: File | null
   onChange: (file: File | null) => void
 }) {
+  const { t } = useTranslation('common')
+  const filename = useId()
   return (
     <FieldChrome hint={hint} label={label}>
-      <input
-        accept={accept}
-        disabled={disabled}
-        className={`${styles.input} ${styles.fileInput}`}
-        onChange={(event) => onChange(event.currentTarget.files?.[0] ?? null)}
-        type="file"
-      />
+      <span className={fileStyles.picker} aria-disabled={disabled} title={file?.name}>
+        <Paperclip aria-hidden size={16} />
+        <span id={filename} className={fileStyles.name}>
+          {file?.name || t('button.select_file', '选择文件')}
+        </span>
+        <FileInput
+          aria-label={label}
+          aria-describedby={filename}
+          accept={accept}
+          disabled={disabled}
+          className={fileStyles.input}
+          onPick={onChange}
+        />
+      </span>
     </FieldChrome>
   )
 }

@@ -1,7 +1,7 @@
 import { ArrowLeft, Save, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useState } from 'react'
 import { useNavigate, useOutletContext, useParams } from 'react-router'
-import { ActionMenu, PageShell } from '../../../../shared'
+import { ActionMenu, PageShell, ToolbarGroup } from '../../../../shared'
 import { ChallengeBasics, ChallengeScoring } from './ChallengeFields'
 import { AdminSections } from '../../shared/AdminSections'
 import { ChallengeStatement } from '../../questions/QuestionFields'
@@ -20,7 +20,6 @@ import { challengeConfigurationIssues } from '../gamePresentation'
 import { challengeTypeLabel } from '../../questions/challengeOptions'
 import { useChallengeRuntime } from './useChallengeRuntime'
 import layout from '../../shared/EditorLayout.module.css'
-import styles from './AdminChallengeEditorPage.module.css'
 import { AdminChallengeRuntimePanel } from './AdminChallengeRuntimePanel'
 import { ChallengeAttachmentPanel } from './ChallengeAttachmentPanel'
 import { ChallengeFlagPanel } from './ChallengeFlagPanel'
@@ -150,7 +149,7 @@ export function AdminChallengeEditorPage() {
         }
         title={challenge.title}
       />
-      <div className={styles.statusLine}>
+      <ToolbarGroup>
         <StatusBadge tone={challenge.isEnabled ? 'success' : 'neutral'}>
           {challenge.isEnabled ? '已启用' : '未启用'}
         </StatusBadge>
@@ -158,8 +157,8 @@ export function AdminChallengeEditorPage() {
         <StatusBadge tone={configurationIssues.length ? 'warning' : 'success'}>
           {configurationIssues.length ? `${configurationIssues.length} 项待配置` : '配置完整'}
         </StatusBadge>
-        <span>已解出 {challenge.acceptedCount} 队</span>
-      </div>
+        <span className={layout.note}>已解出 {challenge.acceptedCount} 队</span>
+      </ToolbarGroup>
       {feedback ? (
         <InlineFeedback tone={feedback.tone === 'neutral' ? undefined : feedback.tone}>
           {feedback.message}

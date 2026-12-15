@@ -197,6 +197,17 @@ for (const path of sourceFiles) {
         }
         const isTest = /\.(?:test|spec)\.tsx$/.test(file)
         if (!netlabSource && !isTest && !file.startsWith('src/vnext/shared/')) {
+          if (file.startsWith('src/vnext/features/admin/') || file.startsWith('src/vnext/features/training/admin/')) {
+            if (/<(?:input|textarea|select|option|details|summary|FileInput|SelectControl|SelectField)\b/.test(content)) {
+              failures.push(`${file}: use shared form controls and PopoverSelect/PopoverField in admin views`)
+            }
+            if (/<TextField\b[^<]*\btype\s*=\s*['"]number['"]/.test(content)) {
+              failures.push(`${file}: use NumericField to preserve empty numeric drafts`)
+            }
+            if (/<button\b/.test(content) && !file.startsWith('src/vnext/features/admin/shared/')) {
+              failures.push(`${file}: use ActionButton, IconButton or AdminSections in admin views`)
+            }
+          }
           if (/<svg\b/.test(content) && !allowedSvgFiles.has(file)) {
             failures.push(`${file}: use lucide-react or shared/art EditorialPlate/SpotTile instead of raw <svg>`)
           }

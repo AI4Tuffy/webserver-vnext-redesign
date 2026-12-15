@@ -9,8 +9,8 @@ import type {
   NodeResourceItem,
   NodeSummary,
 } from './contracts'
-import { readAllPages } from './readAllPages'
 import { nodeAdminApi } from './nodeAdminApi'
+import { readAllPages } from './readAllPages'
 import { runtimeJsonClient, type RuntimeJsonClient } from './runtimeJsonClient'
 
 function isLegacyContainer(value: unknown): value is LegacyContainerInstance {
@@ -103,9 +103,6 @@ export function createInstanceAdminApi(
     async listContainers() {
       return parseLegacyContainers(await client.get('/api/admin/instances'))
     },
-    async destroyContainer(containerGuid: string) {
-      await client.delete(`/api/admin/instances/${containerGuid}`)
-    },
     async destroy(resource: NodeResourceItem) {
       if (resource.kind === 'container') {
         await client.delete(`/api/admin/instances/${resource.id}`)
@@ -136,7 +133,8 @@ export function createInstanceAdminApi(
         }))
       const loadedNodeIds = results.filter((result) => !result.error).map(({ node }) => node.id)
 
-      if (!nodeId && status === 'active' && selectedNodes.length > 0 && loadedNodeIds.length === 0) return legacyInventory()
+      if (!nodeId && status === 'active' && selectedNodes.length > 0 && loadedNodeIds.length === 0)
+        return legacyInventory()
 
       return {
         source: 'node-resources' as const,

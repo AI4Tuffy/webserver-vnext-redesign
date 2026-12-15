@@ -1,19 +1,22 @@
 import { Download, Link2, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { ChallengeEditDetailModel, ChallengeType, FileType } from '@Api'
-import { isHttpUrl, safeResourceHref } from '../../../../shared/urls'
+import { ToolbarGroup } from '../../../../shared'
 import { FileField, TextField } from '../../../../shared/FormControls'
-import { ActionButton, VNextConfirmDialog } from '../../../../shared/Interaction'
+import { ActionButton, InlineFeedback, VNextConfirmDialog } from '../../../../shared/Interaction'
+import { isHttpUrl, safeResourceHref } from '../../../../shared/urls'
 import { gameAdminApi } from '../../api'
-import type { ChallengeEditorFeedback } from './challengeEditorModel'
-import { formatBytes } from '../../shared/adminFormat'
 import layout from '../../shared/EditorLayout.module.css'
+import { formatBytes } from '../../shared/adminFormat'
 import styles from './ChallengeEditorPanels.module.css'
+import type { ChallengeEditorFeedback } from './challengeEditorModel'
 
 function attachmentName(url?: string | null) {
   if (!url) return '题目附件'
   try {
-    return decodeURIComponent(new URL(url, window.location.origin).pathname.split('/').filter(Boolean).at(-1) || '题目附件')
+    return decodeURIComponent(
+      new URL(url, window.location.origin).pathname.split('/').filter(Boolean).at(-1) || '题目附件'
+    )
   } catch {
     return '题目附件'
   }
@@ -37,10 +40,10 @@ export function ChallengeAttachmentPanel({
 
   if (challenge.type === ChallengeType.DynamicAttachment) {
     return (
-      <div className={styles.noticePanel}>
+      <InlineFeedback>
         <strong>动态附件由 Flag 管理</strong>
-        <p>每条 Flag 绑定一份本地文件或外部链接，平台按队伍分配对应附件。请在下方 Flag 管理中添加。</p>
-      </div>
+        <div>每条 Flag 绑定一份本地文件或外部链接，平台按队伍分配对应附件。请在下方 Flag 管理中添加。</div>
+      </InlineFeedback>
     )
   }
 
@@ -109,34 +112,61 @@ export function ChallengeAttachmentPanel({
     <div className={layout.stack}>
       {attachment?.url ? (
         <div className={styles.attachmentSummary}>
-          <div>
-            <span>{attachment.type === FileType.Remote ? '外部附件' : '本地附件'}</span>
-            <strong>{attachmentName(attachment.url)}</strong>
-            <small>{attachment.fileSize ? formatBytes(attachment.fileSize) : '大小未知'}</small>
+          <div className={styles.identity}>
+            <span className={layout.note}>{attachment.type === FileType.Remote ? '外部附件' : '本地附件'}</span>
+            <strong className={styles.name}>{attachmentName(attachment.url)}</strong>
+            <small className={layout.note}>{attachment.fileSize ? formatBytes(attachment.fileSize) : '大小未知'}</small>
           </div>
-          <div className={styles.panelActions}>
-            <ActionButton icon={<Download size={16} />} disabled={!downloadUrl} onClick={() => downloadUrl && window.open(downloadUrl, '_blank', 'noopener,noreferrer')} type="button">
+          <ToolbarGroup>
+            <ActionButton
+              icon={<Download size={16} />}
+              disabled={!downloadUrl}
+              onClick={() => downloadUrl && window.open(downloadUrl, '_blank', 'noopener,noreferrer')}
+              type="button"
+            >
               检查下载
             </ActionButton>
-            <ActionButton disabled={pending} icon={<Trash2 size={16} />} onClick={() => setClearOpen(true)} tone="danger" type="button">
+            <ActionButton
+              disabled={pending}
+              icon={<Trash2 size={16} />}
+              onClick={() => setClearOpen(true)}
+              tone="danger"
+              type="button"
+            >
               清除
             </ActionButton>
-          </div>
+          </ToolbarGroup>
         </div>
       ) : (
-        <div className={styles.emptyPanel}>尚未绑定附件。</div>
+        <InlineFeedback>尚未绑定附件。</InlineFeedback>
       )}
 
       <div className={styles.attachmentControls}>
         <div className={styles.bindingBlock}>
-          <FileField hint={file?.name} label="本地附件" onChange={setFile} />
-          <ActionButton disabled={!file || pending} icon={<Upload size={16} />} onClick={() => bindLocal()} type="button">
+          <FileField file={file} label="本地附件" onChange={setFile} />
+          <ActionButton
+            disabled={!file || pending}
+            icon={<Upload size={16} />}
+            onClick={() => bindLocal()}
+            type="button"
+          >
             上传并绑定
           </ActionButton>
         </div>
         <div className={styles.bindingBlock}>
-          <TextField label="外部附件 URL" onValueChange={setRemoteUrl} placeholder="https://..." type="url" value={remoteUrl} />
-          <ActionButton disabled={!remoteUrl.trim() || pending} icon={<Link2 size={16} />} onClick={() => bindRemote()} type="button">
+          <TextField
+            label="外部附件 URL"
+            onValueChange={setRemoteUrl}
+            placeholder="https://..."
+            type="url"
+            value={remoteUrl}
+          />
+          <ActionButton
+            disabled={!remoteUrl.trim() || pending}
+            icon={<Link2 size={16} />}
+            onClick={() => bindRemote()}
+            type="button"
+          >
             绑定链接
           </ActionButton>
         </div>

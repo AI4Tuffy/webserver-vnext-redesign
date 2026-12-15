@@ -21,7 +21,6 @@ export function AwdpActionPanel({
   const [flag, setFlag] = useState('')
   const [serviceId, setServiceId] = useState(0)
   const [file, setFile] = useState<File | null>(null)
-  const [fileInputKey, setFileInputKey] = useState(0)
 
   useEffect(() => {
     if (!patchStatus.some((item) => item.serviceId === serviceId)) setServiceId(patchStatus[0]?.serviceId ?? 0)
@@ -35,7 +34,6 @@ export function AwdpActionPanel({
     event.preventDefault()
     if (file && (await onSubmitPatch(serviceId, file))) {
       setFile(null)
-      setFileInputKey((current) => current + 1)
     }
   }
   const currentPatch = patchStatus.find((item) => item.serviceId === serviceId)
@@ -77,7 +75,7 @@ export function AwdpActionPanel({
           <FileField
             label="补丁包（.tgz / .tar.gz）"
             accept=".tgz,.tar.gz,application/gzip"
-            key={fileInputKey}
+            file={file}
             onChange={setFile}
           />
           <ActionButton loading={operation === `patch:${serviceId}`}

@@ -169,6 +169,7 @@ export function ImageActionDialog({
         )}
         {upload && (
           <FileField
+            file={file}
             key={mode + vmType.value}
             label={docker ? 'Docker 归档包' : vmType.label}
             accept={docker ? '.tar,.tar.gz,.tgz' : vmType.accept}

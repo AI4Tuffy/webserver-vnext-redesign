@@ -8,6 +8,7 @@ import { ToolbarDisclosure } from './ToolbarDisclosure'
 import {
   DataTable,
   EditorialPlate,
+  FileField,
   HairlineItem,
   HairlineList,
   NumericField,
@@ -35,6 +36,22 @@ describe('unified shared UI kit', () => {
     expect(input).toHaveValue('0.')
     await user.type(input, '.３5')
     expect(input).toHaveValue('0.35')
+  })
+
+  it('allows choosing the same file again and follows the parent when cleared', async () => {
+    const user = userEvent.setup()
+    const file = new File(['preview'], 'preview.zip')
+    const select = vi.fn()
+    const field = (value: File | null) => <FileField label="本地文件" file={value} onChange={select} />
+    const view = render(field(null))
+    const input = screen.getByLabelText('本地文件')
+    await user.upload(input, file)
+    view.rerender(field(file))
+    expect(input).toHaveAccessibleDescription(file.name)
+    await user.upload(input, file)
+    expect(select).toHaveBeenCalledTimes(2)
+    view.rerender(field(null))
+    expect(screen.queryByText(file.name)).toBeNull()
   })
 
   it('renders PageHeader with optional eyebrow', () => {

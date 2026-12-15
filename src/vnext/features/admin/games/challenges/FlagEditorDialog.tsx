@@ -1,22 +1,13 @@
 import { FormEvent, useEffect, useId, useState } from 'react'
-import {
-  AnswerType,
-  FileType,
-  FlagInfoModel,
-  FlagScoreMode,
-} from '@Api'
+import { AnswerType, FileType, FlagInfoModel, FlagScoreMode } from '@Api'
+import { EditorSection, ToolbarGroup } from '../../../../shared'
 import { NumericField, FileField, PopoverField, TextAreaField, TextField } from '../../../../shared/FormControls'
 import { ActionButton, InlineFeedback, VNextDialog } from '../../../../shared/Interaction'
-import { safeResourceHref } from '../../../../shared/urls'
 import { errorMessage } from '../../../../shared/errors'
-import {
-  emptyFlagEditorDraft,
-  flagEditorDraft,
-  type FlagEditorDraft,
-  validateFlagEditorDraft,
-} from './flagEditorModel'
+import { safeResourceHref } from '../../../../shared/urls'
+import table from '../../shared/AdminTable.module.css'
 import layout from '../../shared/EditorLayout.module.css'
-import styles from './FlagEditorDialog.module.css'
+import { emptyFlagEditorDraft, flagEditorDraft, type FlagEditorDraft, validateFlagEditorDraft } from './flagEditorModel'
 
 export function FlagEditorDialog({
   dynamicAttachment,
@@ -81,10 +72,11 @@ export function FlagEditorDialog({
 
   return (
     <VNextDialog
-      eyebrow="FLAG RULE"
       footer={
         <>
-          <ActionButton disabled={submitting} onClick={onClose} type="button">取消</ActionButton>
+          <ActionButton disabled={submitting} onClick={onClose} type="button">
+            取消
+          </ActionButton>
           <ActionButton loading={submitting} disabled={submitting} form={formId} tone="primary" type="submit">
             {submitting ? '正在保存' : editing ? '保存 Flag' : '添加 Flag'}
           </ActionButton>
@@ -118,13 +110,15 @@ export function FlagEditorDialog({
             hint="0 表示自动排在现有 Flag 末尾。"
             label="显示顺序"
             onValueChange={(value) => update('orderIndex', Number(value))}
-            placeholder="自动" value={draft.orderIndex || ''}
+            placeholder="自动"
+            value={draft.orderIndex || ''}
           />
           <NumericField
             hint="0 表示不限制。"
             label="最大尝试次数"
             onValueChange={(value) => update('maxAttempts', Number(value))}
-            placeholder="不限" value={draft.maxAttempts || ''}
+            placeholder="不限"
+            value={draft.maxAttempts || ''}
           />
           <PopoverField
             label="计分方式"
@@ -139,7 +133,8 @@ export function FlagEditorDialog({
             <NumericField
               label="固定分值"
               onValueChange={(value) => update('fixedScore', Number(value))}
-              placeholder="0" value={draft.fixedScore || ''}
+              placeholder="0"
+              value={draft.fixedScore || ''}
             />
           ) : null}
           <PopoverField
@@ -171,17 +166,19 @@ export function FlagEditorDialog({
         />
 
         {dynamicAttachment ? (
-          <section className={styles.attachmentSection}>
-            <header>
-              <strong>队伍附件</strong>
-              <p>附件供选手下载，文件答案按 SHA256 判分。</p>
-            </header>
+          <EditorSection title="队伍附件" description="附件供选手下载，文件答案按 SHA256 判分。">
             {editing ? (
-              <div className={styles.immutableAttachment}>
-                <span>{attachmentUrl ? '当前 Flag 已绑定附件' : '当前 Flag 未绑定附件'}</span>
-                {attachmentUrl ? <a href={attachmentUrl} rel="noreferrer" target="_blank">检查附件</a> : null}
-                <small>无提交记录时，可删除此 Flag 并添加新附件。</small>
-              </div>
+              <>
+                <ToolbarGroup>
+                  <span>{attachmentUrl ? '当前 Flag 已绑定附件' : '当前 Flag 未绑定附件'}</span>
+                  {attachmentUrl ? (
+                    <a className={table.entry} href={attachmentUrl} rel="noreferrer" target="_blank">
+                      检查附件
+                    </a>
+                  ) : null}
+                </ToolbarGroup>
+                <span className={layout.note}>无提交记录时，可删除此 Flag 并添加新附件。</span>
+              </>
             ) : (
               <div className={layout.pair}>
                 <PopoverField
@@ -194,7 +191,7 @@ export function FlagEditorDialog({
                   ]}
                 />
                 {draft.attachmentType === FileType.Local ? (
-                  <FileField hint={file?.name} label="选择附件" onChange={setFile} />
+                  <FileField file={file} label="选择附件" onChange={setFile} />
                 ) : (
                   <TextField
                     label="附件 URL"
@@ -206,7 +203,7 @@ export function FlagEditorDialog({
                 )}
               </div>
             )}
-          </section>
+          </EditorSection>
         ) : null}
       </form>
     </VNextDialog>

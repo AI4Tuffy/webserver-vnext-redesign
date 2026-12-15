@@ -250,13 +250,8 @@ export function CourseResourcesPanel({
           />
           {draft.type === TrainingCourseResourceType.File ? (
             <FileField
-              hint={
-                file
-                  ? `待上传：${file.name}`
-                  : editingResource?.fileName
-                    ? `当前文件：${editingResource.fileName}`
-                    : undefined
-              }
+              file={file}
+              hint={!file && editingResource?.fileName ? `当前文件：${editingResource.fileName}` : undefined}
               label="资源文件"
               onChange={setFile}
             />

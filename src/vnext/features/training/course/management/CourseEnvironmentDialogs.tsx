@@ -155,7 +155,7 @@ export function EnvironmentTemplateDialog({
             />
             <FileField
               accept=".tar,.tgz,.gz,application/x-tar,application/gzip"
-              hint={file?.name}
+              file={file}
               label="Docker 镜像包"
               onChange={setFile}
             />
@@ -172,7 +172,7 @@ export function EnvironmentTemplateDialog({
                 { value: 'true', label: '虚拟机归档包' },
               ]}
             />
-            <FileField hint={file?.name} label="模板文件" onChange={setFile} />
+            <FileField file={file} label="模板文件" onChange={setFile} />
           </>
         )}
         {dialog === 'local' && (

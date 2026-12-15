@@ -15,7 +15,11 @@ export function SpecStrip({
   className?: string
 }) {
   return (
-    <section className={className ? `${styles.specStrip} ${className}` : styles.specStrip} data-density={density} data-ruled={ruled}>
+    <section
+      className={className ? `${styles.specStrip} ${className}` : styles.specStrip}
+      data-density={density}
+      data-ruled={ruled}
+    >
       {children}
     </section>
   )
@@ -52,21 +56,28 @@ export function ResourceMeter({
   max,
   detail,
   tone = 'capacity',
+  inline = false,
 }: {
   label: string
   value: number
   max: number
   detail?: string
-  tone?: 'capacity' | 'ink'
+  tone?: 'capacity' | 'ink' | 'sky' | 'clay'
+  inline?: boolean
 }) {
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0
   const level = ratio >= 0.9 ? 'danger' : ratio >= 0.7 ? 'warning' : 'normal'
+  const reading = <small className={styles.meterDetail}>{detail ?? `${value} / ${max}`}</small>
   return (
-    <div className={styles.meter} data-level={tone === 'ink' ? 'normal' : level}>
-      <div className={styles.meterHeader}>
-        <strong className={styles.meterLabel}>{label}</strong>
-        <small className={styles.meterDetail}>{detail ?? `${value} / ${max}`}</small>
-      </div>
+    <div className={styles.meter} data-level={tone === 'capacity' ? level : tone} data-inline={inline || undefined}>
+      {inline ? (
+        reading
+      ) : (
+        <div className={styles.meterHeader}>
+          <strong className={styles.meterLabel}>{label}</strong>
+          {reading}
+        </div>
+      )}
       <progress aria-label={label} className={styles.meterProgress} max={Math.max(max, 1)} value={value} />
     </div>
   )

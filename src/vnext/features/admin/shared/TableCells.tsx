@@ -9,6 +9,6 @@ export function TableText({ value }: { value?: string | null }) {
   )
 }
 
-export function TableDate({ value }: { value?: number | null }) {
-  return value ? <time className={styles.date}>{formatAdminDate(value, false)}</time> : <>—</>
+export function TableDate({ value, includeSeconds = false }: { value?: number | null; includeSeconds?: boolean }) {
+  return value ? <time className={styles.date}>{formatAdminDate(value, includeSeconds)}</time> : <>—</>
 }

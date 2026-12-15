@@ -111,9 +111,9 @@
   display: flex;
   flex-wrap: wrap;
   min-width: 0;
-  align-items: flex-end;
+  align-items: var(--yn-section-align, flex-end);
   justify-content: space-between;
-  gap: var(--yn-space-5);
+  gap: var(--yn-section-gap, var(--yn-space-5));
   margin-bottom: var(--yn-section-heading-margin, var(--yn-space-4));
 }
 

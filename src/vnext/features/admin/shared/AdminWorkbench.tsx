@@ -11,8 +11,6 @@ import {
   PageHeader,
   PaginationBar,
   ResourceMeter,
-  SpecItem,
-  SpecStrip,
   StatusBadge,
   ToolbarGroup,
   type ColumnVisibility,
@@ -30,15 +28,17 @@ export type AdminDataColumn<T> = DataColumn<T>
 export function AdminPageHeader({
   eyebrow,
   title,
+  titleAccessory,
   description,
   actions,
 }: {
   eyebrow?: string
   title: string
+  titleAccessory?: ReactNode
   description?: string
   actions?: ReactNode
 }) {
-  return <PageHeader border={false} actions={actions} density="compact" description={description} eyebrow={eyebrow} title={title} />
+  return <PageHeader titleAccessory={titleAccessory} border={false} actions={actions} density="compact" description={description} eyebrow={eyebrow} title={title} />
 }
 
 /** 列表只负责提供内容和页码。首次读取、重试和翻页使用同一套反馈。 */
@@ -90,13 +90,8 @@ export {
   EditorSection as AdminEditorSection,
   PaginationBar,
   ResourceMeter,
-  SpecItem as MetricItem,
   StatusBadge,
   ToolbarGroup,
-}
-
-export function MetricStrip(props: ComponentProps<typeof SpecStrip>) {
-  return <SpecStrip ruled={false} {...props} />
 }
 
 export function FilterToolbar({ children }: { children: ReactNode }) {

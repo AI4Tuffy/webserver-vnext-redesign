@@ -6,6 +6,13 @@
   gap: var(--yn-space-4);
 }
 
+.fieldset {
+  composes: stack;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

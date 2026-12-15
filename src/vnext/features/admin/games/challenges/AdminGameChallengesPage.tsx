@@ -106,9 +106,9 @@ export function AdminGameChallengesPage() {
       header: '状态',
       width: 'compact',
       render: (challenge) => (
-        <button className={styles.statusButton} disabled={!challenge.id || pendingIds.has(challenge.id)} onClick={() => void toggle(challenge)} type="button">
+        <ActionButton tone="ghost" size="sm" aria-pressed={Boolean(challenge.isEnabled)} disabled={!challenge.id || pendingIds.has(challenge.id)} onClick={() => void toggle(challenge)} type="button">
           <StatusBadge pulse={Boolean(challenge.id && pendingIds.has(challenge.id))} tone={challenge.isEnabled ? 'success' : 'neutral'}>{challenge.isEnabled ? '已启用' : '未启用'}</StatusBadge>
-        </button>
+        </ActionButton>
       ),
     },
     {

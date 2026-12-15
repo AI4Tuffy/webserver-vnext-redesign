@@ -34,5 +34,7 @@
 - [教学管理的课程工作台](records/2026-12-15-course-workbench.md)
 - [组织管理的用户、战队与学员组](records/2026-12-15-organization-workbench.md)
 - [资源管理的环境模板与运行实例](records/2026-12-15-resource-workbench.md)
+- [运行概览、节点与部署队列](records/2026-12-15-operations-overview.md)
+- [管理端共享控件与样式清理](records/2026-12-15-admin-ui-hygiene.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

@@ -16,8 +16,8 @@ function AttachmentFields({ item, update }: { item: Attachment; update: (patch: 
       <PopoverField label="附件类型" value={item.attachmentType} options={attachmentTypes}
         onChange={value => update({ attachmentType: value as FileType })} />
       {item.attachmentType === FileType.Local && (
-        <FileField label="选择附件" onChange={file => update({ file })}
-          hint={item.file?.name ?? (item.fileHash ? '已绑定文件，留空保留原件。' : undefined)} />
+        <FileField file={item.file} label="选择附件" onChange={file => update({ file })}
+          hint={!item.file && item.fileHash ? '已绑定文件，留空保留原件。' : undefined} />
       )}
       {item.attachmentType === FileType.Remote && (
         <TextField label="附件地址" value={item.remoteUrl ?? ''} type="url" placeholder="https://"

@@ -254,7 +254,8 @@ export function TrainingChallengeEditorPage() {
             />
             {draft.attachmentType === FileType.Local ? (
               <FileField
-                hint={attachmentFile?.name || detail?.attachmentFileName || undefined}
+                file={attachmentFile}
+                hint={attachmentFile ? undefined : detail?.attachmentFileName || undefined}
                 label="附件文件"
                 onChange={setAttachmentFile}
               />

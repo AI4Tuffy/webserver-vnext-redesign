@@ -5,7 +5,6 @@ import { AdminEditorSection } from '../../shared/AdminWorkbench'
 import { challengeCategoryOptions } from '../../questions/challengeOptions'
 import type { ChallengeEditorDraft } from './challengeEditorModel'
 import layout from '../../shared/EditorLayout.module.css'
-import styles from './AdminChallengeEditorPage.module.css'
 
 export interface ChallengeFieldProps {
   draft: ChallengeEditorDraft
@@ -105,7 +104,7 @@ export function ChallengeScoring({ draft, update }: ChallengeFieldProps) {
             onChange={(checked) => update({ disableBloodBonus: checked })}
           />
         </div>
-        {minimum !== null && <span className={styles.scorePreview}>最低约 {minimum} 分</span>}
+        {minimum !== null && <span className={layout.note}>最低约 {minimum} 分</span>}
       </div>
     </AdminEditorSection>
   )

@@ -248,15 +248,19 @@ test('管理概览与详情的节点容量、筛选结果和游标一致', async
   const nodes = await get('/api/v1/nodes')
   assert.ok(nodes.length > 0)
   for (const node of nodes) {
+    assert.equal(node.allocatedVms, node.currentVms + node.reservedVms)
+    assert.equal(node.allocatedContainers, node.currentContainers + node.reservedContainers)
     const path = '/api/v1/nodes/' + node.id
     const resources = await get(path + '/resources?status=active')
     assert.equal(resources.total, node.currentContainers + node.currentVms)
-    assert.ok(resources.items.every((item) => item.isActive))
+    assert.ok(resources.items.every((item) => item.isActive && item.expectedStopAt > Date.now()))
     assert.equal((await member(path, 'DELETE')).status, 405)
   }
   for (const [range, length] of [['1h', 60], ['24h', 288], ['7d', 336]]) {
     const history = await get('/api/v1/nodes/metrics/history?range=' + range)
     assert.equal(history.points.length, length)
+    assert.ok(history.points.every((point) => point.nodeCount === nodes.length &&
+      point.cpuLoad >= 0 && point.cpuLoad <= 1 && point.memoryLoad >= 0 && point.memoryLoad <= 1))
     assert.equal(history.toUtc - history.fromUtc, history.intervalSeconds * length * 1000)
   }
   assert.ok((await get('/api/v1/image-templates')).items.some((image) => image.status === 2))

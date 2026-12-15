@@ -14,7 +14,6 @@ vi.mock('../api', () => ({
     legacyInventory: async () => ({ source: 'legacy-containers', items: [], loadedNodeIds: [], totalNodes: 0 }),
   },
   deploymentQueueAdminApi: { list: async () => ({ items: [] }) },
-  adminLogApi: { list: async () => ({ items: [] }) },
 }))
 vi.mock('../api/nodeMetricHistoryApi', () => ({
   nodeMetricHistoryApi: { history: vi.fn().mockResolvedValue({ points: [] }) },
@@ -35,7 +34,8 @@ describe('运行概览', () => {
     mount()
     expect(screen.getByText('正在读取节点…')).toBeInTheDocument()
     expect(await screen.findByText('暂无注册节点')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '异常镜像 0' })).toHaveAttribute('href', '/admin/images?status=2')
+    expect(screen.queryByRole('region', { name: '需要处理' })).not.toBeInTheDocument()
+    expect(screen.queryByText('异常镜像 0')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '查看日志' })).toHaveAttribute('href', '/admin/logs?level=Error')
     fireEvent.click(screen.getByRole('button', { name: '近 7 天' }))
     await waitFor(() => expect(nodeMetricHistoryApi.history).toHaveBeenLastCalledWith('7d', undefined))
@@ -49,7 +49,8 @@ describe('运行概览', () => {
     vi.mocked(nodeAdminApi.list).mockRejectedValueOnce(new Error('unavailable'))
     mount()
     expect(await screen.findByText('仅统计传统容器')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '在线节点 —' })).toBeInTheDocument()
+    expect(screen.getByText('节点读取失败，请刷新概览重试。')).toBeInTheDocument()
+    expect(screen.getByText('暂无实时读数')).toBeInTheDocument()
     expect(screen.getByText('暂无部署任务')).toBeInTheDocument()
     expect(screen.queryByText('暂无注册节点')).not.toBeInTheDocument()
   })

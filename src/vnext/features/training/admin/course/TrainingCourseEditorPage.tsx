@@ -295,13 +295,8 @@ export function TrainingCourseEditorPage() {
               <div className={layout.stack}>
                 <FileField
                   accept="image/png,image/jpeg,image/webp"
-                  hint={
-                    coverFile
-                      ? `待上传：${coverFile.name}`
-                      : course?.coverFileHash
-                        ? '已使用当前课程海报。'
-                        : '未上传时使用平台几何占位图。'
-                  }
+                  file={coverFile}
+                  hint={coverFile ? undefined : course?.coverFileHash ? '已使用当前课程海报。' : '未上传时使用平台几何占位图。'}
                   label="选择海报文件"
                   onChange={setCoverFile}
                 />

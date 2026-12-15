@@ -3,26 +3,20 @@ import { useState } from 'react'
 import {
   ActionButton,
   DataState,
-  DataTable,
   FilterBar,
   InlineFeedback,
   PageShell,
   PopoverSelect,
   SearchInput,
-  type DataColumn,
 } from '../../../shared'
 import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
-import type { GlobalInstanceItem } from '../api'
 import { useAdminNodes } from '../nodes/useAdminNodes'
 import { AdminSections } from '../shared/AdminSections'
-import styles from '../shared/AdminTable.module.css'
 import { AdminListState, AdminPageHeader } from '../shared/AdminWorkbench'
-import { NodeResourceEntry } from '../shared/NodeResourceEntry'
-import { TableDate, TableText } from '../shared/TableCells'
-import { TableIdentity } from '../shared/TableIdentity'
 import { useAdminLocalPage, useAdminQueryState } from '../shared/useAdminQueryState'
-import { InstanceDetailDrawer, InstanceStatus } from './InstanceDetailDrawer'
-import { instanceKindLabel, instanceOwnerLabel, matchesInstance, resourceKey } from './instancePresentation'
+import { InstanceDetailDrawer } from './InstanceDetailDrawer'
+import { InstanceTable } from './InstanceTable'
+import { instanceNeedsAttention, instanceTypeOptions, matchesInstance, resourceKey } from './instancePresentation'
 import { useAdminInstances } from './useAdminInstances'
 import { useInstanceRemoval } from './useInstanceRemoval'
 
@@ -30,18 +24,13 @@ const sections = [
   { id: 'active', label: '运行中' },
   { id: 'history', label: '历史记录' },
 ] as const
-const kinds = ['container', 'vm', 'pentest', 'teamlab']
-const typeOptions = [
-  { value: '', label: '全部类型' },
-  ...kinds.map((value) => ({ value, label: instanceKindLabel(value) })),
-]
-
 export function AdminInstancesPage() {
   useVNextPageTitle('运行实例')
   const query = useAdminQueryState()
   const history = query.params.get('status') === 'history'
+  const attention = !history && query.params.get('attention') === '1'
   const nodeId = query.params.get('node') || undefined
-  const type = kinds.find((kind) => kind === query.params.get('type')) ?? ''
+  const type = instanceTypeOptions.find((item) => item.value === query.params.get('type'))?.value ?? ''
   const search = query.params.get('q') ?? ''
   const keyword = search.trim().toLowerCase()
   const nodes = useAdminNodes()
@@ -51,7 +40,7 @@ export function AdminInstancesPage() {
   const items = inventory?.items
   const selected = items?.find((item) => resourceKey(item) === selectedKey)
   const page = useAdminLocalPage(
-    items?.filter((item) => matchesInstance(item, keyword, type)),
+    items?.filter((item) => (!attention || instanceNeedsAttention(item)) && matchesInstance(item, keyword, type)),
     query,
     20
   )
@@ -64,56 +53,6 @@ export function AdminInstancesPage() {
   }
   const { isPending, remove } = useInstanceRemoval(history ? undefined : inventory, refresh)
 
-  const columns: DataColumn<GlobalInstanceItem>[] = [
-    {
-      id: 'name',
-      header: '实例',
-      cellClassName: styles.name,
-      render: (item) => (
-        <TableIdentity title={item.name} detail={'#' + item.id + ' · ' + instanceKindLabel(item.kind)} />
-      ),
-    },
-    {
-      id: 'owner',
-      header: '所有者',
-      visibility: 'desktop',
-      render: (item) => <TableText value={instanceOwnerLabel(item)} />,
-    },
-    {
-      id: 'node',
-      header: '所属节点',
-      visibility: 'tablet',
-      render: (item) => <TableText value={item.nodeName} />,
-    },
-    {
-      id: 'start',
-      header: '开始时间',
-      visibility: 'wide',
-      render: (item) => <TableDate value={item.startedAt} />,
-    },
-    {
-      id: 'time',
-      header: history ? '停止时间' : '到期时间',
-      visibility: 'desktop',
-      render: (item) => <TableDate value={history ? item.stoppedAt : item.expectedStopAt} />,
-    },
-    {
-      id: 'status',
-      header: '状态',
-      width: 'compact',
-      render: (item) => <InstanceStatus instance={item} pending={!history && isPending(item)} />,
-    },
-  ]
-  if (!history && items?.some((item) => item.entry || item.ip)) {
-    columns.push({
-      id: 'entry',
-      header: '入口',
-      width: 'compact',
-      visibility: 'wide',
-      render: (item) => <NodeResourceEntry resource={item} />,
-    })
-  }
-
   return (
     <PageShell>
       <AdminPageHeader
@@ -124,7 +63,7 @@ export function AdminInstancesPage() {
               label="实例状态范围"
               sections={sections}
               section={history ? 'history' : 'active'}
-              onChange={(status) => query.update({ status: status === 'active' ? null : status })}
+              onChange={(status) => query.update({ attention: null, status: status === 'active' ? null : status })}
             />
             <ActionButton icon={<RefreshCw size={16} />} onClick={refresh}>
               刷新资源
@@ -144,7 +83,7 @@ export function AdminInstancesPage() {
           label="实例类型"
           shape="rounded"
           value={type}
-          options={typeOptions}
+          options={instanceTypeOptions}
           onChange={(type) => query.update({ type })}
         />
         <PopoverSelect
@@ -155,6 +94,14 @@ export function AdminInstancesPage() {
           onChange={(node) => query.update({ node })}
         />
       </FilterBar>
+      {attention && (
+        <InlineFeedback>
+          仅显示异常或超过预计停止时间仍在运行的实例。
+          <ActionButton tone="ghost" size="sm" onClick={() => query.update({ attention: null })}>
+            查看全部
+          </ActionButton>
+        </InlineFeedback>
+      )}
       {legacy && <InlineFeedback>节点资源不可用，当前仅显示传统比赛容器，无法按节点区分。</InlineFeedback>}
       {!!inventory?.failures.length && (
         <InlineFeedback tone="danger">
@@ -179,14 +126,11 @@ export function AdminInstancesPage() {
           }}
           pagination={{ page: page.page, pageCount: page.pageCount, onPageChange: query.setPage }}
         >
-          <DataTable
-            caption="全域运行实例"
-            columns={columns}
-            rows={page.rows}
-            rowKey={resourceKey}
-            emptyTitle="没有符合条件的运行实例"
-            emptyDescription="调整类型、节点或关键词后重试。"
-            onRowClick={(item) => setSelectedKey(resourceKey(item))}
+          <InstanceTable
+            items={page.rows}
+            status={history ? 'history' : 'active'}
+            isPending={history ? undefined : isPending}
+            onSelect={setSelectedKey}
           />
         </AdminListState>
       )}

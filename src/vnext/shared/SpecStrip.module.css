@@ -83,6 +83,35 @@
   gap: 6px;
 }
 
+.meter[data-inline] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--yn-space-2);
+}
+
+.meter[data-inline] .meterDetail {
+  order: 1;
+  min-width: 6ch;
+}
+
+@media (max-width: 600px) {
+  .meter[data-inline] {
+    grid-template-columns: 0 auto;
+    gap: 0;
+  }
+
+  .meter[data-inline] .meterDetail {
+    min-width: 0;
+  }
+}
+
+.meter[data-level='sky'] {
+  --meter-fill: var(--yn-track-sky);
+}
+.meter[data-level='clay'] {
+  --meter-fill: var(--yn-track-clay);
+}
+
 .meterHeader {
   display: flex;
   align-items: baseline;
