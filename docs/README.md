@@ -32,5 +32,6 @@
 - [赛事内容管理的理论试卷、AWDP 服务和渗透演练](records/2026-12-15-contest-modules.md)
 - [赛事与教学管理维护](records/2026-12-15-admin-maintenance.md)
 - [教学管理的课程工作台](records/2026-12-15-course-workbench.md)
+- [组织管理的用户、战队与学员组](records/2026-12-15-organization-workbench.md)
 - [来源身份](../EXTRACTION.json)
 - [协作规则](../AGENTS.md)

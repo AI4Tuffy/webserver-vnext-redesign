@@ -68,6 +68,18 @@ function DrawerHarness({ side = 'right' }: { side?: 'left' | 'right' }) {
 }
 
 describe('VNextConfirmDialog', () => {
+  it('keeps the confirmation open on failure and allows retry', async () => {
+    const onClose = vi.fn()
+    const onConfirm = vi.fn().mockRejectedValueOnce(new Error('保存失败')).mockResolvedValueOnce(true)
+    render(<VNextConfirmDialog open title="归档" message="确认归档？" onClose={onClose} onConfirm={onConfirm} />)
+    const confirm = screen.getByRole('button', { name: '确认' })
+    fireEvent.click(confirm)
+    expect(await screen.findByRole('alert')).toHaveTextContent('保存失败')
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(confirm)
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+  })
+
   it('requires exact confirmation text before invoking the action', async () => {
     const onConfirm = vi.fn()
     const user = userEvent.setup()
@@ -92,6 +104,19 @@ describe('VNextConfirmDialog', () => {
 })
 
 describe('VNextDrawer', () => {
+  it('leaves the drawer open when a nested modal is cancelled', () => {
+    const close = vi.fn()
+    render(
+      <VNextDrawer open title="学员组" onClose={vi.fn()}>
+        <VNextConfirmDialog open title="移除" message="确认移除？" onClose={close} onConfirm={vi.fn()} />
+      </VNextDrawer>
+    )
+    const drawer = screen.getByRole('dialog', { name: '学员组' })
+    fireEvent(screen.getByRole('dialog', { name: '移除' }), new Event('cancel', { cancelable: true }))
+    expect(close).toHaveBeenCalledOnce()
+    expect(drawer.className).not.toMatch(/drawerClosing/)
+  })
+
   it.each(['left', 'right'] as const)('animates and restores focus for a %s drawer', async (side) => {
     const user = userEvent.setup()
     render(<DrawerHarness side={side} />)

@@ -53,8 +53,6 @@
       "src/vnext/features/admin/nodes/NodeRegistrationDialog.module.css": 182,
       "src/vnext/features/admin/nodes/NodeTelemetryPanel.module.css": 191,
       "src/vnext/features/admin/queue/AdminQueuePage.module.css": 188,
-      "src/vnext/features/admin/student-groups/AdminStudentGroupsPage.module.css": 233,
-      "src/vnext/features/admin/users/AdminUsersPage.module.css": 283,
       "src/vnext/features/games/awdp/AwdpWorkspace.module.css": 707,
       "src/vnext/features/games/teamlab/TeamLabWorkspacePage.module.css": 373
     },
@@ -76,10 +74,7 @@
       "src/vnext/features/admin/nodes/NodeResourceTab.module.css": 8,
       "src/vnext/features/admin/nodes/NodeTelemetryPanel.module.css": 20,
       "src/vnext/features/admin/queue/AdminQueuePage.module.css": 13,
-      "src/vnext/features/admin/student-groups/AdminStudentGroupsPage.module.css": 34,
       "src/vnext/features/admin/system/AdminSystemPage.module.css": 5,
-      "src/vnext/features/admin/teams/AdminTeamsPage.module.css": 28,
-      "src/vnext/features/admin/users/AdminUsersPage.module.css": 29,
       "src/vnext/features/games/awdp/AwdpWorkspace.module.css": 108,
       "src/vnext/features/games/teamlab/TeamLabWorkspacePage.module.css": 71,
       "src/vnext/features/teamlab/NetlabWorkspace.module.css": 1

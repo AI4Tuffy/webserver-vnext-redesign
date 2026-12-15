@@ -183,7 +183,7 @@
     max-height: var(--dialog-height, calc(100vh - 20px));
   }
   .dialogPanel { max-height: var(--dialog-height, calc(100vh - 20px)); }
-  .drawer { width: 100vw; }
+  .drawer { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

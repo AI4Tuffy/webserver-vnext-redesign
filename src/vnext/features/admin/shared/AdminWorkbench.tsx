@@ -1,5 +1,7 @@
 import { type ComponentProps, type ReactNode } from 'react'
 import {
+  ActionButton,
+  DataState,
   CursorPaginationBar,
   DataTable,
   DetailDrawer,
@@ -37,6 +39,31 @@ export function AdminPageHeader({
   actions?: ReactNode
 }) {
   return <PageHeader border={false} actions={actions} density="compact" description={description} eyebrow={eyebrow} title={title} />
+}
+
+/** 列表只负责提供内容和页码。首次读取、重试和翻页使用同一套反馈。 */
+export function AdminListState({ name, request, pagination, children }: {
+  name: string
+  request: { data?: unknown; error?: unknown; mutate: () => Promise<unknown> }
+  pagination: ComponentProps<typeof PaginationBar>
+  children: ReactNode
+}) {
+  if (request.error) {
+    return (
+      <DataState
+        title={name + '列表加载失败'}
+        error={request.error}
+        action={<ActionButton onClick={() => request.mutate()}>重试</ActionButton>}
+      />
+    )
+  }
+  if (!request.data) return <DataState loading title={'正在读取' + name} />
+  return (
+    <>
+      {children}
+      <PaginationBar {...pagination} />
+    </>
+  )
 }
 
 export function AdminDangerRow({ title, description, children }: {

@@ -226,7 +226,16 @@ test('工作台预览要求登录，管理数据只读，沿用原赛事、练�
   assert.deepEqual(await get('/api/exercise/manage/page' + search), await get('/api/exercise/page' + search))
   const users = await get('/api/admin/users?role=Admin&count=1')
   assert.equal(users.data[0].id, (await get('/api/account/profile')).userId)
-  const [group] = await get('/api/admin/student-groups')
+  const active = await get('/api/admin/student-groups')
+  const [group] = active
+  assert.ok(active.every(g => !g.isArchived))
+  assert.ok((await get('/api/admin/student-groups?includeArchived=true')).some(g => g.isArchived))
+  const detail = await get('/api/admin/student-groups/' + group.id)
+  assert.equal(detail.members.length, group.memberCount)
+  assert.equal(detail.managers.length, group.managerCount)
+  assert.equal(detail.managers[0].roleInGroup, 'Owner')
+  assert.equal((await get('/api/admin/users?keyword=' + detail.members[0].stdNumber)).total, 1)
+  assert.equal((await member('/api/admin/student-groups/' + group.id, 'PUT')).status, 405)
   assert.equal((await get('/api/admin/users?groupId=' + group.id)).total, group.memberCount)
   const team = (await get('/api/admin/teams')).data[0]
   const match = await member('/api/admin/teams/search?hint=' + encodeURIComponent(team.name), 'POST')

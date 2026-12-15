@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/
 import { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { createPortal } from 'react-dom'
+import { errorMessage } from './errors'
 import { TextField } from './FormControls'
 import styles from './Interaction.module.css'
 import overlayStyles from './Overlay.module.css'
@@ -208,10 +209,10 @@ function DialogSurface({
     }
     if (!open && dialog.open) dialog.close()
     return () => {
-      if (paperTransition && dialog.open) {
+      if (dialog.open) {
         // AnimatePresence retains the native modal and its contents until the paper has settled.
         dialog.close()
-        afterCloseRef.current?.()
+        if (paperTransition) afterCloseRef.current?.()
       }
     }
   }, [open, paperTransition])
@@ -310,19 +311,26 @@ export function VNextConfirmDialog({
   tone?: Extract<ActionTone, 'primary' | 'danger'>
 }) {
   const [input, setInput] = useState('')
+  const [failure, setFailure] = useState('')
   const [confirming, setConfirming] = useState(false)
   const accepted = !confirmationText || input === confirmationText
 
   useEffect(() => {
-    if (!open) setInput('')
+    if (!open) {
+      setInput('')
+      setFailure('')
+    }
   }, [open])
 
   const confirm = async () => {
     if (!accepted || confirming) return
+    setFailure('')
     setConfirming(true)
     try {
       const result = await onConfirm()
       if (result !== false) onClose()
+    } catch (error) {
+      setFailure(errorMessage(error, '操作失败，请重试。'))
     } finally {
       setConfirming(false)
     }
@@ -350,6 +358,7 @@ export function VNextConfirmDialog({
     >
       <div className={overlayStyles.confirmContent}>
         <p className={overlayStyles.confirmMessage}>{message}</p>
+        {failure && <InlineFeedback tone="danger">{failure}</InlineFeedback>}
         {confirmationText ? (
           <TextField
             autoComplete="off"
@@ -459,12 +468,13 @@ export function VNextDrawer({
     }
   }, [open])
 
-  useEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    const drawer = ref.current
+    return () => {
       if (closeTimeoutRef.current !== null) window.clearTimeout(closeTimeoutRef.current)
-    },
-    []
-  )
+      if (drawer?.open) drawer.close()
+    }
+  }, [])
 
   useEffect(() => {
     if (!open) return undefined
@@ -485,6 +495,8 @@ export function VNextDrawer({
               : ''
       }`}
       onCancel={(event) => {
+        // 由 portal 打开的内层弹窗也会沿 React 树冒泡取消事件。
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         requestClose()
       }}

@@ -47,3 +47,10 @@
   font-size: var(--yn-font-sm);
   color: var(--yn-color-muted);
 }
+
+.searchForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--yn-space-2);
+}

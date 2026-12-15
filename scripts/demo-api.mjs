@@ -499,6 +499,45 @@ function adminGameFixtures(game, teams, now) {
 }
 
 // 只在内置演示站提供管理快照。节点用文档示例地址，实例不提供可访问的入口。
+function organizationFixtures(profile, now) {
+  const admin = { id: profile.userId, userName: profile.userName, bio: profile.bio, realName: profile.realName }
+  const students = [...dossierMembers, clockworkCaptain].map((student, i) => ({
+    ...student, role: 'Student', realName: ['林砚青', '江南星', '苏木棉', '陆游标'][i], stdNumber: '2026000' + (i + 1),
+  }))
+  const teachers = ['苏砚', '林知远', '沈秋'].map((userName, i) => ({
+    id: 'f2aa10fd-790c-4021-8a37-1a6f4f38001' + i, userName, realName: userName, role: 'Teacher',
+  }))
+  function group(id, name, description, members, managers, isArchived = false) {
+    return {
+      id, name, description, isArchived, memberCount: members.length, managerCount: managers.length,
+      updatedAt: now - id * day,
+      members: members.map(({id: studentId, userName, realName, stdNumber}) => ({
+        studentId, userName, realName, stdNumber, joinedAt: now - 45 * day,
+      })),
+      managers: managers.map(({id: teacherId, userName, realName}, index) => ({
+        teacherId, userName, realName, roleInGroup: index ? 'Assistant' : 'Owner',
+      })),
+    }
+  }
+  const details = [
+    group(1, '观测实验班', '数据采样与读图练习', students.slice(0, 3), teachers.slice(0, 2)),
+    group(2, '信号与编码', '编码基础与校验实验', students.slice(2), [teachers[1]]),
+    group(3, '冬季研习组', '冬季联赛预备班', [], [teachers[2]]),
+    group(4, '秋季研习组', '秋季课程结业', students, [teachers[0]], true),
+  ]
+  const groups = details.map(({members, managers, ...brief}) => brief)
+  const users = [{ ...admin, role: profile.role }, ...students, ...teachers].map((user, i) => ({
+    ...user, email: 'member' + i + '@example.invalid', emailConfirmed: true, registerTimeUtc: now - 395 * day,
+    lastVisitedUtc: now - i * i * 30 * 60000,
+    studentGroups: groups.filter((g, index) => !g.isArchived && details[index].members.some(m => m.studentId === user.id)),
+  }))
+  const teams = [
+    { id: 875010, name: '墨线工作台', bio: '把每个人的发现接成同一条线。', members: [{ ...admin, captain: true }, ...dossierMembers], locked: false },
+    { id: 875011, name: '钟摆实验室', bio: '整理测量笔记，复核每一次记录。', members: [clockworkCaptain, admin], locked: true },
+  ]
+  return {users, groups, details, teams}
+}
+
 function createAdminPreview(profile, game, now) {
   const minute = 60_000
   const images = [
@@ -580,19 +619,7 @@ function createAdminPreview(profile, game, now) {
     workerNodeId: worker.id, workerNodeName: worker.name, correlationId: task?.id, deploymentTicketId: task?.id,
     id: i + 1, time: now - ago * minute, name: 'System', actorKind: 'System', level, msg, status, ip: null,
   }))
-  const group = {
-    id: 1, name: '观测实验班', description: '数据采样与读图练习', isArchived: false,
-    memberCount: dossierMembers.length, managerCount: 0, updatedAt: now - day,
-  }
-  const admin = { id: profile.userId, userName: profile.userName, bio: profile.bio, realName: profile.realName }
-  const users = [admin, ...dossierMembers, clockworkCaptain].map((user, i) => ({
-    ...user, role: i ? 'Student' : profile.role, emailConfirmed: true, registerTimeUtc: now - 395 * day,
-    lastVisitedUtc: now - i * i * 30 * minute, studentGroups: dossierMembers.includes(user) ? [group] : [],
-  }))
-  const teams = [
-    { id: 875010, name: '墨线工作台', members: [{ ...admin, captain: true }, ...dossierMembers], locked: false },
-    { id: 875011, name: '钟摆实验室', members: [clockworkCaptain, admin], locked: false },
-  ]
+  const { users, groups, details, teams } = organizationFixtures(profile, now)
   const { competitions, gameResources } = adminGameFixtures(game, teams, now)
 
   return (path, query) => {
@@ -623,13 +650,14 @@ function createAdminPreview(profile, game, now) {
       return list(users.filter((user) =>
         (!query.has('role') || query.get('role') === user.role) &&
         (!query.has('groupId') || user.studentGroups.some((g) => g.id === Number(query.get('groupId')))) &&
-        matches([user.userName, user.realName, user.id].join(' '))
+        matches([user.userName, user.realName, user.id, user.email, user.stdNumber].join(' '))
       ))
     if (path === '/api/admin/teams' || path === '/api/admin/teams/search')
       return list(teams.filter((team) => matches(team.name)))
-    if (path === '/api/admin/student-groups') return json(matches(group.name) ? [group] : [])
-    if (path === '/api/admin/student-groups/1')
-      return json({ ...group, members: dossierMembers.map(({ id, userName }) => ({ studentId: id, userName })), managers: [] })
+    if (path === '/api/admin/student-groups')
+      return json(groups.filter(g => (!g.isArchived || query.get('includeArchived') === 'true') && matches(g.name + ' ' + g.description)))
+    const group = details.find(g => path === '/api/admin/student-groups/' + g.id)
+    if (group) return json(group)
     if (path === '/api/admin/theory/questions')
       return json(adminBank.map((q, i) => ({ ...q, updatedAt: now - (i + 1) * day }))
         .filter((q) => matches(q.title + q.content)).slice(skip, skip + count))

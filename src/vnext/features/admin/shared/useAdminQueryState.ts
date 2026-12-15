@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 export function positiveInteger(value: string | null, fallback: number) {
@@ -85,4 +85,32 @@ export function useAdminLocalPage<T>(
   const result = localPage(items ?? [], query.page, size)
   usePageCorrection(query, items && result.page)
   return result
+}
+
+/** 地址栏即时保存搜索词，仅延后向服务端发起的查询。 */
+export function useAdminSearch(query: ReturnType<typeof useAdminQueryState>) {
+  const value = query.params.get('q') ?? ''
+  const [debounced, setKeyword] = useState(value.trim())
+  useEffect(() => {
+    const timer = window.setTimeout(() => setKeyword(value.trim()), 250)
+    return () => window.clearTimeout(timer)
+  }, [value])
+  return {
+    // 编辑搜索词总会回到第一页。恢复带页码的历史地址时直接使用该地址的关键词，避免旧结果校正新页码。
+    keyword: query.page > 1 ? value.trim() : debounced,
+    searchProps: { value, onValueChange: (q: string) => query.update({ q }, { replace: true }) },
+  }
+}
+
+export function useAdminServerPage(
+  query: ReturnType<typeof useAdminQueryState>,
+  { data, isValidating, error }: {
+    data?: { total: number; pageSize: number; searchResult?: boolean }
+    isValidating: boolean
+    error?: unknown
+  }
+) {
+  const pageCount = data && !data.searchResult ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
+  usePageCorrection(query, data && !isValidating && !error ? Math.min(query.page, pageCount) : undefined)
+  return { page: query.page, pageCount, onPageChange: query.setPage }
 }

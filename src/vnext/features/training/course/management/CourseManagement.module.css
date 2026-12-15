@@ -9,19 +9,11 @@
   overflow-wrap: anywhere;
 }
 
-.registryBar,
-.searchForm {
+.registryBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--yn-space-2);
-}
-
-.searchForm {
-  align-items: end;
-}
-
-.registryBar {
   justify-content: space-between;
   padding-block: var(--yn-space-2);
   border-block-end: 1px solid var(--yn-color-border);
@@ -48,13 +40,6 @@
 
 .formGrid > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
-}
-
-@media (max-width: 720px) {
-  .searchForm {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 
 .name {
