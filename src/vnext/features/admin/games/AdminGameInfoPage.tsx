@@ -14,6 +14,7 @@ import { useVNextPageTitle } from '../../../shared/useVNextPageTitle'
 import { gameAdminApi } from '../api'
 import {
   AdminEditorActionBar,
+  AdminDangerRow,
   AdminEditorSection,
   AdminPageHeader,
 } from '../shared/AdminWorkbench'
@@ -274,10 +275,9 @@ export function AdminGameInfoPage() {
         </AdminEditorSection>
 
         <AdminEditorSection description="删除会移除比赛、题目、参赛记录和相关配置。" title="危险区">
-          <div className={styles.dangerRow}>
-            <div><strong>删除比赛</strong><p>此操作不可撤销，必须输入完整比赛名称确认。</p></div>
+          <AdminDangerRow title="删除比赛" description="此操作不可撤销，必须输入完整比赛名称确认。">
             <ActionButton disabled={auxiliaryPending} icon={<Trash2 size={16} />} onClick={() => setDeleteOpen(true)} tone="danger" type="button">删除比赛</ActionButton>
-          </div>
+          </AdminDangerRow>
         </AdminEditorSection>
 
         <AdminEditorActionBar status={dirty ? '有未保存更改。' : feedback?.message || '当前配置已与服务器同步。'}>

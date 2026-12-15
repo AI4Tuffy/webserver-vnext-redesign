@@ -1,23 +1,23 @@
+import type { TheoryQuestionEditModel } from '@Api'
 import useSWR from 'swr'
 import { THEORY_LIMIT, theoryAdminApi, theoryAdminKeys } from '../api'
+
+export type TheoryCommands = {
+  createQuestion: (draft: TheoryQuestionEditModel) => Promise<unknown>
+  updateQuestion: (id: number, draft: TheoryQuestionEditModel) => Promise<unknown>
+  removeQuestion: (id: number) => Promise<unknown>
+}
 
 function validGameId(gameId: number) {
   return Number.isInteger(gameId) && gameId > 0
 }
 
 export function useTheoryQuestions() {
-  const result = useSWR(
+  return useSWR(
     theoryAdminKeys.questions({ count: THEORY_LIMIT }),
     () => theoryAdminApi.listQuestions({ count: THEORY_LIMIT }),
     { revalidateOnFocus: false }
   )
-  return {
-    questions: result.data,
-    error: result.error,
-    isLoading: result.isLoading,
-    isRefreshing: result.isValidating,
-    mutate: result.mutate,
-  }
 }
 
 export function useTheoryPaper(gameId: number) {

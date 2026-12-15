@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { Link, MemoryRouter, Route, Routes } from 'react-router'
+import { Link, useLocation, MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { rememberPosition } from '../readingPosition'
 import { TrainingCoursePage } from './TrainingCoursePage'
@@ -54,11 +54,17 @@ vi.mock('../api/trainingLearnerApi', () => ({
   trainingLearnerApi: {},
 }))
 
+function Destination() {
+  const { pathname, search } = useLocation()
+  return <div>{pathname + search}</div>
+}
+
 function course(entry: string) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <Link to="/training/courses/2">另一门课程</Link>
       <Routes>
+        <Route path="/admin/courses/*" element={<Destination />} />
         <Route path="/training/courses/:courseId" element={<TrainingCoursePage />} />
       </Routes>
     </MemoryRouter>
@@ -66,6 +72,11 @@ function course(entry: string) {
 }
 
 describe('课程教材与教师工作台', () => {
+  it('学员视图排除备课草稿，并保留教师返回目录的入口', () => {
+    course('/training/courses/4?view=student')
+    expect(screen.queryByText('备课草稿')).toBeNull()
+    expect(screen.getByRole('link', { name: '返回课程管理' })).toHaveAttribute('href', '/admin/courses/4/chapters')
+  })
   it('访客可看公开资源摘要，不能进入章节或访问附件地址', () => {
     course('/training/courses/1?tab=resources')
     expect(screen.getByRole('heading', { name: '章节大纲' })).toBeVisible()
@@ -161,33 +172,19 @@ describe('课程教材与教师工作台', () => {
     expect(screen.getByRole('heading', { name: '课程导读' })).toBeVisible()
     expect(screen.queryByRole('heading', { name: '配套资料' })).toBeNull()
   })
-  it('教师默认看到教材，切到工作台才显示二级导航和教材维护操作', () => {
+  it('教师仍可阅读教材，管理入口打开章节编排', () => {
     course('/training/courses/4')
-    expect(screen.getByRole('button', { name: '教材视图' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('草稿')).toBeVisible()
-    expect(screen.queryByRole('navigation', { name: '课程管理' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '课程管理' }))
-    fireEvent.click(screen.getByRole('button', { name: '教材编排' }))
-    expect(screen.getByRole('link', { name: '添加章节' })).toHaveAttribute('href', '/training/courses/4/chapters/new')
-    expect(screen.getByRole('button', { name: '添加资源' })).toBeVisible()
-    expect(screen.getByRole('link', { name: /观察/ })).toHaveAttribute('href', '/training/courses/4/chapters/12/edit')
-    expect(screen.getByRole('link', { name: '编辑课程' })).toHaveAttribute('href', '/training/courses/4/edit')
-    expect(screen.queryByRole('list', { name: '课程章节' })).toBeNull()
-  })
-  it('教师管理深链接可用，教材模式退出管理面板', () => {
-    course('/training/courses/4?tab=homework')
-    expect(screen.getByRole('button', { name: '课程管理' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: '作业与测验' })).toHaveAttribute('aria-current', 'page')
-    fireEvent.click(screen.getByRole('button', { name: '教材视图' }))
-    expect(screen.queryByRole('navigation', { name: '课程管理' })).toBeNull()
     expect(screen.getByRole('heading', { name: '章节大纲' })).toBeVisible()
+    expect(screen.getByRole('link', { name: '课程管理' })).toHaveAttribute('href', '/admin/courses/4/chapters')
   })
-  it('仅有学员审核权限不能绕过深链接进入题库或编辑材料', () => {
+  it('旧测验深链接定位到本课程的测验目录', () => {
+    course('/training/courses/4?tab=homework')
+    expect(screen.getByText('/admin/courses/4/chapters?tab=quizzes')).toBeVisible()
+  })
+  it('仅有学员审核权限时只提供学员管理入口', () => {
     course('/training/courses/6?tab=theoryBank')
-    expect(screen.queryByRole('navigation', { name: '课程管理' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '课程管理' }))
-    expect(within(screen.getByRole('navigation', { name: '课程管理' })).getAllByRole('button')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: '学员审核' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: '课程管理' })).toHaveAttribute('href', '/admin/courses/6/students')
     expect(screen.queryByRole('link', { name: '编辑课程' })).toBeNull()
   })
 })

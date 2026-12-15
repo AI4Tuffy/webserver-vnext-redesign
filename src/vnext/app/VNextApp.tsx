@@ -1,3 +1,4 @@
+import { LegacyCourseEditor } from '../features/training/course/courseRoutes'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { VNextRouteLoading } from './VNextRouteLoading'
@@ -91,11 +92,9 @@ const TrainingChallengeEditorPage = lazy(() =>
     default: module.TrainingChallengeEditorPage,
   }))
 )
-const TrainingTheoryPaperEditorPage = lazy(() =>
-  import('../features/training/admin/theory/TrainingTheoryPaperEditorPage').then((module) => ({
-    default: module.TrainingTheoryPaperEditorPage,
-  }))
-)
+const CourseAdminShell = lazy(() => import('../features/admin/courses/CourseAdminShell'))
+const AdminCoursesPage = lazy(() => import('../features/admin/courses/AdminCoursesPage'))
+const CourseManagement = lazy(() => import('../features/training/course/CourseManagement'))
 const PendingPage = lazy(() =>
   import('../features/pending/PendingPage').then((module) => ({ default: module.PendingPage }))
 )
@@ -237,6 +236,17 @@ export function VNextApp() {
           <Route path="games" element={<AdminGamesPage />} />
           <Route path="exercises" element={<AdminExercisesPage />} />
           <Route path="theory-bank" element={<AdminTheoryBankPage />} />
+          <Route path="courses" element={<AdminCoursesPage />} />
+          <Route path="courses/new" element={<TrainingCourseEditorPage />} />
+          <Route path="courses/:courseId" element={<CourseAdminShell />}>
+            <Route index element={<CourseManagement />} />
+            <Route path=":area" element={<CourseManagement />} />
+            <Route path="chapters/new" element={<TrainingChapterEditorPage />} />
+            <Route path="chapters/:chapterId" element={<TrainingChapterEditorPage />} />
+            <Route path="bank/new" element={<TrainingChallengeEditorPage />} />
+            <Route path="bank/:challengeId" element={<TrainingChallengeEditorPage />} />
+            <Route path="settings" element={<TrainingCourseEditorPage />} />
+          </Route>
           <Route path="teamlab/*" element={<TeamLabPage />} />
           <Route path="games/:gameId" element={<GameAdminShell />}>
             <Route index element={<Navigate replace to="overview" />} />
@@ -296,19 +306,13 @@ export function VNextApp() {
             <Route path="training/courses/:courseId" element={<TrainingCoursePage />} />
             <Route path="training/courses/:courseId/chapters/:chapterId" element={<TrainingChapterPage />} />
           </Route>
-          <Route path="training/courses/new" element={<TrainingCourseEditorPage />} />
-          <Route path="training/courses/:courseId/edit" element={<TrainingCourseEditorPage />} />
-          <Route path="training/courses/:courseId/chapters/new" element={<TrainingChapterEditorPage />} />
-          <Route path="training/courses/:courseId/chapters/:chapterId/edit" element={<TrainingChapterEditorPage />} />
-          <Route path="training/courses/:courseId/challenges/new" element={<TrainingChallengeEditorPage />} />
-          <Route
-            path="training/courses/:courseId/challenges/:challengeId/edit"
-            element={<TrainingChallengeEditorPage />}
-          />
-          <Route
-            path="training/courses/:courseId/chapters/:chapterId/theory-edit"
-            element={<TrainingTheoryPaperEditorPage />}
-          />
+          <Route path="training/courses/new" element={<Navigate replace to="/admin/courses/new" />} />
+          <Route path="training/courses/:courseId/edit" element={<LegacyCourseEditor />} />
+          <Route path="training/courses/:courseId/chapters/new" element={<LegacyCourseEditor create="chapters" />} />
+          <Route path="training/courses/:courseId/chapters/:chapterId/edit" element={<LegacyCourseEditor />} />
+          <Route path="training/courses/:courseId/challenges/new" element={<LegacyCourseEditor create="bank" />} />
+          <Route path="training/courses/:courseId/challenges/:challengeId/edit" element={<LegacyCourseEditor />} />
+          <Route path="training/courses/:courseId/chapters/:chapterId/theory-edit" element={<LegacyCourseEditor quiz />} />
           <Route path="training/courses/:courseId/chapters/:chapterId/theory" element={<TrainingTheoryPage />} />
           <Route path="account/profile" element={<Navigate replace to="/settings/profile" />} />
           <Route path="account/settings" element={<Navigate replace to="/settings/security" />} />

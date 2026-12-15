@@ -10,7 +10,7 @@ import {
   TheoryImportDuplicateStrategy,
   theoryQuestionTypeLabel,
 } from '../../theory/questionModel'
-import { theoryAdminApi } from '../api'
+import type { TheoryCommands } from './useTheoryAdmin'
 import { DataTable } from '../../../shared'
 import layout from '../shared/EditorLayout.module.css'
 
@@ -21,12 +21,14 @@ const strategyLabels: Record<TheoryImportDuplicateStrategy, string> = {
 }
 
 export function TheoryQuestionImportDialog({
+  commands,
   existing,
   onClose,
   onCompleted,
   onRefresh,
   open,
 }: {
+  commands: TheoryCommands
   existing: TheoryQuestionBankItemModel[]
   onClose: () => void
   onCompleted: (message: string) => void
@@ -77,9 +79,9 @@ export function TheoryQuestionImportDialog({
     try {
       for (const item of actionable) {
         if (item.action === 'update' && item.existingId) {
-          await theoryAdminApi.updateQuestion(item.existingId, item.question)
+          await commands.updateQuestion(item.existingId, item.question)
         } else {
-          await theoryAdminApi.createQuestion(item.question)
+          await commands.createQuestion(item.question)
         }
         applied += 1
         setCompleted(applied)

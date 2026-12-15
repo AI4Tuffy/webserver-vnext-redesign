@@ -5,6 +5,7 @@ import { GameInfoModel, ParticipationStatus } from '@Api'
 import { DataState, InlineFeedback, SegmentedControl, segmentedItemClassName, StatusBadge } from '../../../shared'
 import { GameReadError } from './GameReadError'
 import { AdminSection } from '../shell/AdminSection'
+import shell from '../shell/AdminSection.module.css'
 import styles from './GameAdminShell.module.css'
 import { gameLifecycle, gameLifecycleMeta, gameTypeLabel } from './gamePresentation'
 import { gameSections, settingsSections } from './gameSections'
@@ -71,15 +72,15 @@ export function GameAdminShell() {
       title="赛务菜单"
       navigationLabel={game.title || `比赛 #${id}`}
       groups={groups}
-      workspaceClassName={styles.workspace}
+      workspaceClassName={shell.detailWorkspace}
       context={
-        <div className={styles.identity}>
-          <div className={styles.badges}>
+        <div className={shell.identity}>
+          <div className={shell.badges}>
             <StatusBadge tone={lifecycle.tone}>{lifecycle.label}</StatusBadge>
             {game.hidden && <StatusBadge tone="warning">隐藏</StatusBadge>}
             {gameTypeLabel(game.gameType)}
           </div>
-          <Link className={styles.backLink} to={{ pathname: '/admin/games', search }}>
+          <Link className={shell.backLink} to={{ pathname: '/admin/games', search }}>
             <ArrowLeft aria-hidden size={15} />返回赛事列表
           </Link>
         </div>

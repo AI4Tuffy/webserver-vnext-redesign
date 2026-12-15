@@ -1,25 +1,24 @@
-import { Check, Eye, Search, UserPlus, X } from 'lucide-react'
-import { FormEvent, useMemo, useRef, useState } from 'react'
-import {
-  TrainingCourseEnrollmentStatus,
-  TrainingCourseModel,
-  TrainingCourseStudentCandidateModel,
-  TrainingCourseStudentLearningDetailModel,
-} from '@Api'
+import { Check, Eye, UserPlus, X } from 'lucide-react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { TrainingCourseEnrollmentStatus, TrainingCourseStudentLearningDetailModel } from '@Api'
 import { PaginationBar } from '../../../../shared/CatalogPagination'
 import { DataTable } from '../../../../shared/DataView'
-import { SelectField, TextField } from '../../../../shared/FormControls'
-import { ActionButton, InlineFeedback, VNextDialog, DetailDrawer } from '../../../../shared/Interaction'
-import { DataState, SectionHeader, StatusPill } from '../../../../shared/Primitives'
-import { IconButton } from '../../../../shared/Toolbar'
+import { ActionButton, InlineFeedback, DetailDrawer } from '../../../../shared/Interaction'
+import { DataState, StatusPill } from '../../../../shared/Primitives'
+import { IconButton, ToolbarGroup } from '../../../../shared/Toolbar'
 import { errorMessage } from '../../../../shared/errors'
+import { AdminPageHeader } from '../../../admin/shared/AdminWorkbench'
+import { TableIdentity } from '../../../admin/shared/TableIdentity'
+import { useAdminLocalPage, useAdminQueryState } from '../../../admin/shared/useAdminQueryState'
 import {
   trainingAdminApi,
   useTrainingAdminEnrollments,
   useTrainingAdminLearningSummaries,
-} from '../../admin/trainingAdminApi'
+} from '../../api/trainingAdminApi'
 import { formatTrainingDate } from '../../training'
+import type { ManagedCourse } from '../courseRoutes'
 import styles from './CourseManagement.module.css'
+import { CourseMemberDialog } from './CourseMemberDialog'
 import { StudentLearningDetail } from './StudentLearningDetail'
 
 const pageSize = 8
@@ -37,16 +36,20 @@ function enrollmentTone(status?: TrainingCourseEnrollmentStatus): 'success' | 'w
   return 'neutral'
 }
 
-export function CourseStudentsPanel({ course }: { course: TrainingCourseModel }) {
-  const courseId = course.id ?? 0
+export function CourseStudentsPanel({
+  course,
+  switcher,
+  pending,
+}: {
+  course: ManagedCourse
+  switcher: ReactNode
+  pending: boolean
+}) {
+  const courseId = course.id
   const enrollmentsRequest = useTrainingAdminEnrollments(courseId, Boolean(course.canManageEnrollments && courseId))
   const summariesRequest = useTrainingAdminLearningSummaries(courseId, Boolean(course.canManageEnrollments && courseId))
-  const [page, setPage] = useState(1)
+  const query = useAdminQueryState()
   const [addOpen, setAddOpen] = useState(false)
-  const [keyword, setKeyword] = useState('')
-  const [candidates, setCandidates] = useState<TrainingCourseStudentCandidateModel[]>([])
-  const [selectedUserId, setSelectedUserId] = useState('')
-  const [searching, setSearching] = useState(false)
   const [saving, setSaving] = useState(false)
   const [detail, setDetail] = useState<TrainingCourseStudentLearningDetailModel | null>(null)
   const [detailOpen, setDetailOpen] = useState(false)
@@ -60,15 +63,16 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
   const summaryMap = useMemo(() => new Map(summaries.map((item) => [item.userId, item])), [summaries])
   const rows = useMemo(
     () =>
-      enrollments.map((enrollment) => ({
-        enrollment,
-        learning: summaryMap.get(enrollment.userId),
-      })),
-    [enrollments, summaryMap]
+      enrollments
+        .filter((e) => !pending || e.status === TrainingCourseEnrollmentStatus.Pending)
+        .map((enrollment) => ({
+          enrollment,
+          learning: summaryMap.get(enrollment.userId),
+        })),
+    [enrollments, pending, summaryMap]
   )
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
-  const visibleRows = rows.slice((Math.min(page, pageCount) - 1) * pageSize, Math.min(page, pageCount) * pageSize)
-
+  const { page, pageCount, rows: visibleRows } = useAdminLocalPage(enrollmentsRequest.data && rows, query, pageSize)
+  const { setPage } = query
   const refresh = async () => {
     await Promise.all([enrollmentsRequest.mutate(), summariesRequest.mutate()])
   }
@@ -86,40 +90,6 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
       })
     } catch (requestError) {
       setFeedback({ tone: 'danger', message: errorMessage(requestError, '报名状态更新失败。') })
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const searchCandidates = async (event?: FormEvent) => {
-    event?.preventDefault()
-    setSearching(true)
-    setFeedback(null)
-    try {
-      const response = await trainingAdminApi.findStudentCandidates(courseId, keyword.trim() || null)
-      const available = response.filter((candidate) => !candidate.alreadyEnrolled)
-      setCandidates(available)
-      setSelectedUserId(available[0]?.userId ?? '')
-    } catch (requestError) {
-      setFeedback({ tone: 'danger', message: errorMessage(requestError, '学员搜索失败。') })
-    } finally {
-      setSearching(false)
-    }
-  }
-
-  const addStudent = async () => {
-    if (!selectedUserId || saving) return
-    setSaving(true)
-    setFeedback(null)
-    try {
-      await trainingAdminApi.addEnrollment(courseId, selectedUserId)
-      await refresh()
-      setAddOpen(false)
-      setCandidates([])
-      setSelectedUserId('')
-      setFeedback({ tone: 'success', message: '学员已加入课程。' })
-    } catch (requestError) {
-      setFeedback({ tone: 'danger', message: errorMessage(requestError, '添加学员失败。') })
     } finally {
       setSaving(false)
     }
@@ -154,13 +124,16 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
 
   return (
     <section className={styles.panel}>
-      <SectionHeader
+      <AdminPageHeader
         actions={
-          <ActionButton icon={<UserPlus size={17} />} onClick={() => setAddOpen(true)} type="button">
-            添加学员
-          </ActionButton>
+          <>
+            {switcher}
+            <ActionButton icon={<UserPlus size={17} />} onClick={() => setAddOpen(true)} type="button">
+              添加学员
+            </ActionButton>
+          </>
         }
-        title="学员与学习状态"
+        title="学员管理"
       />
       {feedback ? <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback> : null}
       {!enrollmentsRequest.data && !enrollmentsRequest.error ? (
@@ -178,10 +151,10 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
                 id: 'student',
                 header: '学员',
                 render: ({ enrollment }) => (
-                  <div className={styles.identity}>
-                    <strong>{enrollment.realName || enrollment.userName || '未命名学员'}</strong>
-                    <small>{enrollment.stdNumber || enrollment.userName || '—'}</small>
-                  </div>
+                  <TableIdentity
+                    title={enrollment.realName || enrollment.userName || '未命名学员'}
+                    detail={enrollment.stdNumber || (enrollment.realName && enrollment.userName)}
+                  />
                 ),
               },
               {
@@ -194,6 +167,7 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
               {
                 id: 'chapters',
                 header: '章节',
+                visibility: 'tablet',
                 render: ({ enrollment, learning }) =>
                   `${learning?.completedChapterCount ?? enrollment.completedChapterCount ?? 0} / ${learning?.totalChapterCount ?? enrollment.totalChapterCount ?? 0}`,
               },
@@ -202,13 +176,18 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
                 header: '实验',
                 visibility: 'desktop',
                 render: ({ learning }) =>
-                  `${learning?.challengeSolvedCount ?? 0} / ${learning?.challengeTotalCount ?? 0}`,
+                  learning?.challengeTotalCount
+                    ? (learning.challengeSolvedCount ?? 0) + ' / ' + learning.challengeTotalCount
+                    : '—',
               },
               {
                 id: 'theory',
                 header: '理论',
                 visibility: 'desktop',
-                render: ({ learning }) => `${learning?.theoryPassedCount ?? 0} / ${learning?.theoryTotalCount ?? 0}`,
+                render: ({ learning }) =>
+                  learning?.theoryTotalCount
+                    ? (learning.theoryPassedCount ?? 0) + ' / ' + learning.theoryTotalCount
+                    : '—',
               },
               {
                 id: 'activity',
@@ -219,11 +198,18 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
               },
               {
                 id: 'actions',
+                width: 'compact',
                 header: '操作',
                 align: 'right',
                 render: ({ enrollment }) => (
-                  <div className={styles.rowActions}>
-                    <IconButton label="查看学习详情" size="sm" onClick={() => void openDetail(enrollment.userId)}>
+                  <ToolbarGroup inline>
+                    <IconButton
+                      label="查看学习详情"
+                      size="sm"
+                      shape="rounded"
+                      tone="ghost"
+                      onClick={() => void openDetail(enrollment.userId)}
+                    >
                       <Eye size={16} />
                     </IconButton>
                     {enrollment.status === TrainingCourseEnrollmentStatus.Pending && (
@@ -231,6 +217,8 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
                         <IconButton
                           label="通过报名"
                           size="sm"
+                          shape="rounded"
+                          tone="ghost"
                           disabled={saving}
                           onClick={() => void review(enrollment.userId, TrainingCourseEnrollmentStatus.Approved)}
                         >
@@ -239,6 +227,8 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
                         <IconButton
                           label="拒绝报名"
                           size="sm"
+                          shape="rounded"
+                          tone="ghost"
                           disabled={saving}
                           onClick={() => void review(enrollment.userId, TrainingCourseEnrollmentStatus.Rejected)}
                         >
@@ -246,62 +236,27 @@ export function CourseStudentsPanel({ course }: { course: TrainingCourseModel })
                         </IconButton>
                       </>
                     )}
-                  </div>
+                  </ToolbarGroup>
                 ),
               },
             ]}
           />
-          <PaginationBar
-            label="学员分页"
-            quiet
-            page={Math.min(page, pageCount)}
-            pageCount={pageCount}
-            total={rows.length}
-            onPageChange={setPage}
-          />
+          <PaginationBar label="学员分页" quiet page={page} pageCount={pageCount} onPageChange={setPage} />
         </>
       ) : (
-        <DataState description="当前没有报名或被添加到课程的学员。" title="暂无课程学员" />
+        <DataState title={pending ? '暂无待审核学员' : '暂无课程学员'} />
       )}
 
-      <VNextDialog
-        description="可按用户名、姓名、学号或邮箱搜索。"
-        footer={
-          <>
-            <ActionButton onClick={() => setAddOpen(false)} type="button">
-              取消
-            </ActionButton>
-            <ActionButton
-              disabled={!selectedUserId || saving}
-              icon={<UserPlus size={16} />}
-              onClick={() => addStudent()}
-              tone="primary"
-              type="button"
-            >
-              {saving ? '正在添加' : '加入课程'}
-            </ActionButton>
-          </>
-        }
-        onClose={() => setAddOpen(false)}
-        open={addOpen}
-        title="添加课程学员"
-        wide
-      >
-        <form className={styles.searchForm} onSubmit={(event) => void searchCandidates(event)}>
-          <TextField label="搜索用户" onValueChange={setKeyword} placeholder="输入姓名、用户名或学号" value={keyword} />
-          <ActionButton loading={searching} disabled={searching} icon={<Search size={16} />} type="submit">
-            {searching ? '搜索中' : '搜索'}
-          </ActionButton>
-        </form>
-        <SelectField label="选择学员" onValueChange={setSelectedUserId} value={selectedUserId}>
-          <option value="">请选择搜索结果</option>
-          {candidates.map((candidate) => (
-            <option key={candidate.userId} value={candidate.userId}>
-              {candidate.realName || candidate.userName} · {candidate.stdNumber || candidate.userName}
-            </option>
-          ))}
-        </SelectField>
-      </VNextDialog>
+      {addOpen && (
+        <CourseMemberDialog
+          courseId={courseId}
+          onClose={() => setAddOpen(false)}
+          onAdded={async () => {
+            await refresh()
+            setFeedback({ tone: 'success', message: '学员已加入课程。' })
+          }}
+        />
+      )}
 
       <DetailDrawer
         description={

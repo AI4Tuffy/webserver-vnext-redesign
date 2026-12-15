@@ -11,7 +11,7 @@ const data = vi.hoisted(() => ({
 }))
 vi.mock('../api', () => ({ THEORY_LIMIT: 5000, theoryAdminApi: { savePaper: data.save } }))
 vi.mock('./useTheoryAdmin', () => ({
-  useTheoryQuestions: () => ({ questions: data.bank }),
+  useTheoryQuestions: () => ({ data: data.bank }),
   useTheoryPaper: () => ({
     paper: { title: '期末测验', isPublished: true, questions: [{ ...data.bank[0], sourceQuestionId: 1, score: 10 }] },
   }),

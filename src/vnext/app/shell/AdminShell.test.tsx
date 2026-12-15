@@ -109,9 +109,18 @@ describe('AdminShell', () => {
     await user.click(nav.getByRole('link', { name: '教学' }))
     expect(screen.queryByRole('link', { name: '战队管理' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '练习题库', current: 'page' })).toBeVisible()
-    expect(screen.getByRole('link', { name: '我讲授的课程' })).toHaveAttribute('href', '/training?scope=teaching')
+    expect(screen.getByRole('link', { name: '课程管理' })).toHaveAttribute('href', '/admin/courses')
     await user.click(nav.getByRole('link', { name: '概览' }))
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
+  it('keeps teacher navigation inside course management', () => {
+    account.mockReturnValue({ user: { userName: 'teacher' }, isTeacher: true })
+    renderShell('/admin/courses/1/chapters')
+    const nav = within(screen.getByRole('navigation', { name: '管理模块' }))
+    expect(nav.getByRole('link', { name: '教学' })).toHaveAttribute('href', '/admin/courses')
+    expect(nav.queryByRole('link', { name: '系统' })).toBeNull()
+    expect(screen.getByText('管理内容')).toBeVisible()
   })
 
   it('retains the full return URL when a session expires', () => {
@@ -122,7 +131,7 @@ describe('AdminShell', () => {
     expect(screen.queryByText('管理内容')).not.toBeInTheDocument()
   })
 
-  it.each([{ error: { status: 403 } }, { user: { userName: 'member' }, isAdmin: false }])(
+  it.each([{ user: { userName: 'teacher' }, isTeacher: true }, { error: { status: 403 } }, { user: { userName: 'member' }, isAdmin: false }])(
     'prevents unauthorized access without sending the user back to login',
     result => {
       account.mockReturnValue(result)

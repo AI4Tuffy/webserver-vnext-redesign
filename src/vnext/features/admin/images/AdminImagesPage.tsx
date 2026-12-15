@@ -21,6 +21,7 @@ import {
   ToolbarGroup,
   type AdminDataColumn,
 } from '../shared/AdminWorkbench'
+import { imageOsLabel, imageStatusMeta, imageTypeLabel } from '../shared/imageDisplay'
 import { numericEnumValue, useAdminQueryState } from '../shared/useAdminQueryState'
 import styles from './AdminImagesPage.module.css'
 import { ImageActionDialog, type ImageActionMode } from './ImageActionDialog'
@@ -28,9 +29,6 @@ import { ImageRemoteAccessDialog } from './ImageRemoteAccessDialog'
 import {
   formatAdminTime,
   formatBytes,
-  imageOsLabel,
-  imageStatusMeta,
-  imageTypeLabel,
   useAdminImages,
   useDockerRegistry,
 } from './useAdminImages'

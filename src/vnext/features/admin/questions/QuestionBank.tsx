@@ -15,8 +15,9 @@ type Question = { id?: number; title: string }
 type Filter = { key: string; label: string; options: { value: string; label: string }[] }
 
 export function QuestionBank({
-  title, actions, query, searchLabel, placeholder, points, filters, error, ready, refreshing, refresh, children,
+  embedded = false, title, actions, query, searchLabel, placeholder, points, filters, error, ready, refreshing, refresh, children,
 }: {
+  embedded?: boolean
   title: string
   actions: ReactNode
   query: Query
@@ -35,17 +36,19 @@ export function QuestionBank({
   const tag = params.get('tag') ?? ''
   const active = keyword || tag || filters.some(({ key }) => params.get(key))
   const retry = () => void refresh()
-  return (
-    <PageShell className={styles.page}>
-      <AdminPageHeader title={title} actions={
-        <ToolbarGroup>
+  const toolbar = (
+    <ToolbarGroup>
           <IconButton disabled={!active} label="重置筛选" tone="ghost" onClick={() =>
             update(Object.fromEntries(['q', 'tag', ...filters.map(f => f.key)].map(key => [key, null])))
           }><FilterX size={16} /></IconButton>
           <IconButton label="刷新" tone="ghost" disabled={refreshing} onClick={retry}><RefreshCw size={16} /></IconButton>
           {actions}
         </ToolbarGroup>
-      } />
+  )
+  const Wrapper = embedded ? 'div' : PageShell
+  return (
+    <Wrapper className={embedded ? styles.embedded : styles.page}>
+      {embedded ? toolbar : <AdminPageHeader title={title} actions={toolbar} />}
       <FilterBar layout="search">
         <KnowledgeSearch
           shape="rounded"
@@ -78,7 +81,7 @@ export function QuestionBank({
         <DataState title={title + '加载失败'} description={errorMessage(error, '请稍后重试。')}
           action={<ActionButton onClick={retry}>重新加载</ActionButton>} />
       ) : <DataState loading title={title + '加载中'} description="正在读取题目。" />}
-    </PageShell>
+    </Wrapper>
   )
 }
 

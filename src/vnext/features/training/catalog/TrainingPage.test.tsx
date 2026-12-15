@@ -218,7 +218,7 @@ describe('培训目录', () => {
     })
     hooks.detail.mockReturnValue({ data: { ...learning, id: 3, title: '上次那门课', chapters } })
     catalog()
-    expect(screen.getByRole('link', { name: '新建课程' })).toHaveAttribute('href', '/training/courses/new')
+    expect(screen.getByRole('link', { name: '新建课程' })).toHaveAttribute('href', '/admin/courses/new')
     expect(screen.getByRole('link', { name: '继续学习' })).toHaveAttribute('href', '/training/courses/3/chapters/12')
     fireEvent.click(screen.getByRole('button', { name: '我讲授的' }))
     expect(screen.getByText('1 门课程')).toBeVisible()

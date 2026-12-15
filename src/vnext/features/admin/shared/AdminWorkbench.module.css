@@ -4,3 +4,30 @@
 }
 
 .filters { margin-block: var(--yn-space-5); }
+
+@media (min-width: 761px) {
+  .primaryColumn { width: 40%; }
+}
+
+.dangerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yn-space-5);
+  padding: var(--yn-space-4);
+  border-radius: var(--yn-radius-md);
+  background: color-mix(in srgb, var(--yn-color-danger) 6%, transparent);
+}
+
+.dangerCopy {
+  margin: var(--yn-space-1) 0 0;
+  color: var(--yn-color-muted);
+  font-size: var(--yn-font-sm);
+}
+
+@media (max-width: 680px) {
+  .dangerRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

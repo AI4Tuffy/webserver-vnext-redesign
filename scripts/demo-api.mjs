@@ -751,9 +751,13 @@ export function createDemoApi() {
     ).sort((left, right) => right.occurredAt - left.occurredAt)
   }
 
-  function courseView(course, signedIn) {
-    const canLearn = signedIn && progress.enrolled.has(course.id)
-    const chapters = course.chapters.map((ch) => {
+  function courseView(course, signedIn, managing = false) {
+    const canLearn = managing || (signedIn && progress.enrolled.has(course.id))
+    const outline = managing && course.id === 1
+      ? [...course.chapters, {id: 101, parentId: 1, title: '补充观察 · 改变采样间隔', order: 4,
+          content: '把采样间隔从 2 毫秒改为 4 毫秒，再比较记录。', isPublished: false}]
+      : course.chapters
+    const chapters = outline.map((ch) => {
       const done = canLearn && progress.completed.has(ch.id)
       const labs = course.labs.filter((lab) => lab.chapterId === ch.id)
       return {
@@ -761,7 +765,7 @@ export function createDemoApi() {
         courseId: course.id,
         content: canLearn ? ch.content : '',
         videoProvider: 'None',
-        isPublished: true,
+        isPublished: ch.isPublished ?? true,
         challenges: canLearn
           ? labs.map((lab) => ({
               exerciseChallengeId: lab.exerciseChallengeId,
@@ -805,9 +809,9 @@ export function createDemoApi() {
       enrollmentPolicy: 'AutoApprove',
       enrollmentStatus: signedIn && progress.enrolled.has(course.id) ? 'Approved' : null,
       canLearn,
-      canEdit: false,
-      canManageTeachers: false,
-      canManageEnrollments: false,
+      canEdit: signedIn,
+      canManageTeachers: signedIn,
+      canManageEnrollments: signedIn,
       canDelete: false,
       chapterCount: chapters.length,
       resourceCount: course.resources.length,
@@ -823,6 +827,78 @@ export function createDemoApi() {
       resources: canLearn ? course.resources.map(({ bytes: _bytes, ...r }) => r) : [],
       challenges: chapters.flatMap((ch) => ch.challenges),
     }
+  }
+
+  // 复用讲义和实验。未发布的测验、未绑定的实验及人员记录仅通过管理接口提供。
+  function coursePreview(path, query) {
+    const json = value => Response.json(value)
+    const [id, section, key, action] = path.split('/').slice(5)
+    if (!id) return json(courses.map(course => {
+      const { chapters, resources, challenges, ...summary } = courseView(course, true, true)
+      return summary
+    }))
+    const course = courses.find(row => row.id === Number(id))
+    if (!course) return fail(404, '课程不存在。')
+    const detail = courseView(course, true, true)
+    const courseId = course.id
+    const bank = adminBank.filter(q => q.bankName === '数据表示').map(q => ({ ...q, courseId }))
+    const paper = chapter => ({
+      title: chapter.title + ' · 课后测验', chapterId: chapter.id, courseId,
+      passRate: 60, isPublished: false, allowRetake: true,
+      questions: chapter.order === 1 ? bank.slice(0, 2).map((q, i) => ({
+        ...q, sourceQuestionId: q.id, score: 10, order: i + 1,
+      })) : [],
+    })
+    const roster = dossierMembers.slice(0, 3).map((member, i) => ({
+      userId: member.id, userName: member.userName, courseId, status: i ? 'Approved' : 'Pending',
+      completedChapterCount: i, totalChapterCount: course.chapters.length, requestedAt: now - day * (i + 1),
+    }))
+    const candidates = [clockworkCaptain, ...dossierMembers]
+      .filter(row => row.userName.includes(query.get('keyword') || ''))
+      .map(row => ({ userId: row.id, userName: row.userName, alreadyEnrolled: roster.some(r => r.userId === row.id) }))
+    const lab = practice.find(row => row.id === 1)
+    detail.challenges.push({ exerciseChallengeId: lab.id, title: lab.title, chapterId: null, order: 10,
+      category: lab.category, type: lab.type, environment: 'None', isRequired: false })
+    if (!section) {
+      for (const ch of detail.chapters) {
+        const quiz = paper(ch)
+        if (quiz.questions.length) ch.theoryPaper = { id: ch.id, questionCount: quiz.questions.length,
+          totalScore: quiz.questions.length * 10, passRate: quiz.passRate, isPublished: false }
+      }
+      detail.teachers[0].teacherId = profile.userId
+      detail.teachers[0].assignedAt = course.createdAt
+      detail.enrollmentPolicy = 'TeacherApproval'
+      return json(detail)
+    }
+    if (section === 'theory-questions') return json(bank)
+    if (section === 'chapters' && action === 'theory-paper') {
+      const chapter = detail.chapters.find(ch => ch.id === Number(key))
+      return chapter ? json(paper(chapter)) : fail(404, '章节不存在。')
+    }
+    if (section === 'challenges' && action === 'edit') {
+      const item = detail.challenges.find(row => row.exerciseChallengeId === Number(key))
+      if (!item) return fail(404, '课程题目不存在。')
+      const source = practice.find(row => row.id === Number(key))
+      return json({ ...item, content: source?.content ?? '', attachmentType: source?.attachment ? 'Local' : 'None' })
+    }
+    if (section === 'image-templates') return key === 'docker-registry' ? json({ enabled: false }) :
+      json([{ id: 1, name: '数据处理基础环境', status: 0, imageType: 0, osType: 0, description: '表格读取与数值计算', uploadedAt: now - day }])
+    if (section === 'student-candidates' || section === 'teacher-candidates') return json(candidates)
+    if (section === 'enrollments') return json(roster)
+    const summaries = roster.map(row => ({ ...row, enrollmentStatus: row.status,
+      challengeTotalCount: course.labs.length, challengeSolvedCount: 0, lastActivityAt: row.completedChapterCount ? now - day : null }))
+    if (section === 'learning-summaries') return json(summaries)
+    if (section === 'students' && action === 'learning') {
+      const student = summaries.find(row => row.userId === key)
+      if (!student) return fail(404, '学员不存在。')
+      return json({ ...student, chapters: detail.chapters.filter(ch => ch.isPublished).map((ch, i) => ({
+        chapterId: ch.id, title: ch.title, order: ch.order, isPublished: ch.isPublished,
+        progressStatus: i < student.completedChapterCount ? 'Completed' : 'NotStarted',
+        completedAt: i < student.completedChapterCount ? now - day : null,
+        readPercent: i < student.completedChapterCount ? 100 : 0,
+      })) })
+    }
+    return fail(404, '未提供该课程数据。')
   }
 
   const exerciseInfo = (e) => ({
@@ -854,6 +930,8 @@ export function createDemoApi() {
       // 生成的战队搜索接口使用 POST，只有查询参数，不会修改数据。
       if (method !== 'GET' && !(method === 'POST' && path === '/api/admin/teams/search'))
         return fail(405, '本地演示管理数据仅供浏览。')
+      if (path === '/api/admin/training/courses' || path.startsWith('/api/admin/training/courses/'))
+        return coursePreview(path, url.searchParams)
       return adminPreview(path, url.searchParams)
     }
 
@@ -1115,7 +1193,8 @@ export function createDemoApi() {
         progress.enrolled[method === 'POST' ? 'add' : 'delete'](course.id)
         return json({})
       }
-      if (!progress.enrolled.has(course.id)) return fail(403, '请先报名参加课程。')
+      const chapterRead = method === 'GET' && /^chapters\/\d+$/.test(sub)
+      if (!progress.enrolled.has(course.id) && !chapterRead) return fail(403, '请先报名参加课程。')
       const resource = /^resources\/(\d+)\/download$/.exec(sub ?? '')
       if (resource && method === 'GET') {
         const r = course.resources.find((row) => row.id === Number(resource[1]))
@@ -1129,10 +1208,11 @@ export function createDemoApi() {
       }
       const chapter = /^chapters\/(\d+)(?:\/(.+))?$/.exec(sub ?? '')
       if (chapter) {
-        const view = courseView(course, true)
+        const view = courseView(course, true, chapterRead)
         const ch = view.chapters.find((row) => row.id === Number(chapter[1]))
         if (!ch) return fail(404, '章节不存在。')
         if (!chapter[2] && method === 'GET') {
+          if (!ch.isPublished || !progress.enrolled.has(course.id)) return json(ch)
           progress.opened.set(ch.id, Date.now())
           return json({ ...ch, progressStatus: progress.completed.has(ch.id) ? 'Completed' : 'Learning' })
         }

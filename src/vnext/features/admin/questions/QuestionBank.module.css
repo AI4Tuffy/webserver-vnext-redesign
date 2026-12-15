@@ -14,3 +14,10 @@
 }
 
 .metadata { white-space: nowrap; }
+
+.embedded {
+  composes: page;
+  display: grid;
+  min-width: 0;
+  gap: var(--yn-space-5);
+}

@@ -10,9 +10,14 @@ import api, {
   TrainingCourseResourceEditModel,
   TrainingCourseTeacherRole,
 } from '@Api'
+import { THEORY_LIMIT } from '../../admin/api/theoryAdminApi'
 
 const swrOptions = { revalidateOnFocus: false } as const
 const resilientSwrOptions = { ...swrOptions, shouldRetryOnError: false } as const
+
+export function useTrainingAdminCourses() {
+  return api.trainingCourseAdmin.useTrainingCourseAdminCourses(swrOptions)
+}
 
 export function useTrainingAdminCourse(courseId: number, enabled: boolean) {
   return api.trainingCourseAdmin.useTrainingCourseAdminCourse(courseId, swrOptions, enabled)
@@ -43,8 +48,13 @@ export function useTrainingAdminImageTemplates(courseId: number, enabled: boolea
   )
 }
 
-export function useTrainingAdminTheoryQuestions(courseId: number, count: number, enabled: boolean) {
-  return api.trainingCourseAdmin.useTrainingCourseAdminTheoryQuestions(courseId, { count }, swrOptions, enabled)
+export function useCourseQuestions(courseId: number, enabled = true) {
+  return api.trainingCourseAdmin.useTrainingCourseAdminTheoryQuestions(
+    courseId,
+    { count: THEORY_LIMIT },
+    swrOptions,
+    enabled
+  )
 }
 
 export function useTrainingAdminTheoryPaper(courseId: number, chapterId: number, enabled: boolean) {
@@ -101,6 +111,12 @@ export const trainingAdminApi = {
   },
   async updateChallenge(courseId: number, challengeId: number, data: TrainingCourseChallengeCreateModel) {
     await api.trainingCourseAdmin.trainingCourseAdminUpdateCourseChallenge(courseId, challengeId, data)
+  },
+  // 课程接口整题更新。先读取编辑详情，避免用列表摘要覆盖附件或判题配置。
+  async bindChallenge(courseId: number, challengeId: number, previous: number | null, chapterId: number | null) {
+    const { data } = await api.trainingCourseAdmin.trainingCourseAdminCourseChallengeEditDetail(courseId, challengeId)
+    if ((data.chapterId ?? null) !== previous) throw new Error('绑定章节已变更，请刷新后重试。')
+    await this.updateChallenge(courseId, challengeId, { ...data, chapterId })
   },
   async removeChallenge(courseId: number, challengeId: number) {
     await api.trainingCourseAdmin.trainingCourseAdminRemoveChallenge(courseId, challengeId)

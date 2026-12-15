@@ -4,24 +4,23 @@ import { TrainingCourseEnrollmentStatus, TrainingCourseStatus, type TrainingCour
 import { ActionButton, ActionLink } from '../../../shared/Interaction'
 import { PageHeader, PosterImage, StatusPill } from '../../../shared/Primitives'
 import { type ChapterReadingChoice, courseProgress } from '../training'
-import { CourseModeSwitch } from './CourseNavigation'
 import styles from './TrainingCoursePage.module.css'
 
 export function CourseFrontispiece({
   course,
   reading,
-  managing,
+  management,
+  preview,
   canRead,
-  onMode,
   onEnroll,
   onCancel,
   submitting,
 }: {
   course: TrainingCourseModel
   reading: ChapterReadingChoice
-  managing: boolean
+  management?: string
+  preview?: boolean
   canRead: boolean
-  onMode?: (managing: boolean) => void
   onEnroll: () => void
   onCancel: () => Promise<void>
   submitting: boolean
@@ -41,7 +40,7 @@ export function CourseFrontispiece({
   else if (progress.completed > 0) studyLabel = `从第 ${number} 章读起`
   const title = course.title || '课程详情'
   return (
-    <div className={styles.frontispiece} data-book-page="course" data-managing={managing || undefined}>
+    <div className={styles.frontispiece} data-book-page="course">
       <div className={styles.topline}>
         <div className={styles.colophon}>
           {course.tags?.filter(Boolean).map((tag, i) => (
@@ -67,67 +66,60 @@ export function CourseFrontispiece({
             </span>
           )}
           <span className={styles.fact}>共 {total} 章</span>
-          {onMode && (draft || archived) && (
+          {management && (draft || archived) && (
             <StatusPill tone={draft ? 'warning' : 'neutral'}>{draft ? '草稿' : '已归档'}</StatusPill>
           )}
         </div>
-        {onMode && <CourseModeSwitch managing={managing} onChange={onMode} />}
-      </div>
-      <div className={styles.hero} data-managing={managing || undefined}>
-        <div className={styles.copy}>
-          <PageHeader density="compact" border={false} title={title} description={managing ? undefined : course.summary} />
-        </div>
-        {!managing && (
-          <div className={styles.cover} data-book-cover="">
-            <div className={styles.coverImage}>
-              <PosterImage
-                key={course.coverUrl}
-                alt={`${title}封面`}
-                title={course.title}
-                src={course.coverUrl}
-                seed={course.id}
-                tags={course.tags}
-              />
-            </div>
-          </div>
+        {management && (
+          <ActionLink shape="pill" size="sm" icon={<Pencil size={15} />} to={management}>
+            {preview ? '返回课程管理' : '课程管理'}
+          </ActionLink>
         )}
+      </div>
+      <div className={styles.hero}>
+        <div className={styles.copy}>
+          <PageHeader density="compact" border={false} title={title} description={course.summary} />
+        </div>
+
+        <div className={styles.cover} data-book-cover="">
+          <div className={styles.coverImage}>
+            <PosterImage
+              key={course.coverUrl}
+              alt={`${title}封面`}
+              title={course.title}
+              src={course.coverUrl}
+              seed={course.id}
+              tags={course.tags}
+            />
+          </div>
+        </div>
         <div className={styles.actions}>
-          {managing ? (
-            course.canEdit && (
-              <ActionLink shape="pill" size="sm" icon={<Pencil size={15} />} to={`/training/courses/${course.id}/edit`}>
-                编辑课程
+          {canRead ? (
+            start && (
+              <ActionLink
+                shape="pill"
+                tone="primary"
+                className={styles.start}
+                to={`/training/courses/${course.id}/chapters/${start.id}`}
+              >
+                <span>{studyLabel}</span> <ArrowRight size={16} aria-hidden />
               </ActionLink>
             )
+          ) : pending ? (
+            <ActionButton shape="pill" disabled={submitting} onClick={onCancel}>
+              撤回申请
+            </ActionButton>
           ) : (
-            <>
-              {canRead ? (
-                start && (
-                  <ActionLink
-                    shape="pill"
-                    tone="primary"
-                    className={styles.start}
-                    to={`/training/courses/${course.id}/chapters/${start.id}`}
-                  >
-                    <span>{studyLabel}</span> <ArrowRight size={16} aria-hidden />
-                  </ActionLink>
-                )
-              ) : pending ? (
-                <ActionButton shape="pill" disabled={submitting} onClick={onCancel}>
-                  撤回申请
-                </ActionButton>
-              ) : (
-                <ActionButton shape="pill" tone="primary" icon={<Send size={15} />} onClick={onEnroll}>
-                  {course.enrollmentStatus === TrainingCourseEnrollmentStatus.Rejected ? '重新申请' : '申请报名'}
-                </ActionButton>
-              )}
-              {canRead && total > 0 && (
-                <span className={styles.progress}>
-                  已完成 {progress.completed} / {total} 章
-                </span>
-              )}
-              {pending && <span className={styles.progress}>报名待审核</span>}
-            </>
+            <ActionButton shape="pill" tone="primary" icon={<Send size={15} />} onClick={onEnroll}>
+              {course.enrollmentStatus === TrainingCourseEnrollmentStatus.Rejected ? '重新申请' : '申请报名'}
+            </ActionButton>
           )}
+          {canRead && total > 0 && (
+            <span className={styles.progress}>
+              已完成 {progress.completed} / {total} 章
+            </span>
+          )}
+          {pending && <span className={styles.progress}>报名待审核</span>}
         </div>
       </div>
     </div>

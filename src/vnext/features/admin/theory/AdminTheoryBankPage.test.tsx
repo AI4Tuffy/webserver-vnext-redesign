@@ -8,11 +8,11 @@ vi.mock('../api', () => ({ THEORY_LIMIT: 5000, theoryAdminApi: { updateQuestion:
 vi.mock('../../../shared/useVNextPageTitle', () => ({ useVNextPageTitle: vi.fn() }))
 vi.mock('./useTheoryAdmin', () => ({
   useTheoryQuestions: () => ({
-    questions: [
+    data: [
       { id: 1, type: 'SingleChoice', title: '测试一', options: ['甲', '乙'], answerIndexes: [1], tags: ['集合'] },
       { id: 2, type: 'TrueFalse', title: '测试二', bankName: '数学', answerIndexes: [0] },
     ],
-    mutate: mocks.refresh, isRefreshing: false,
+    mutate: mocks.refresh, isValidating: false,
   }),
 }))
 

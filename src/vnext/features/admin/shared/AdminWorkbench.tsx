@@ -39,6 +39,22 @@ export function AdminPageHeader({
   return <PageHeader border={false} actions={actions} density="compact" description={description} eyebrow={eyebrow} title={title} />
 }
 
+export function AdminDangerRow({ title, description, children }: {
+  title: string
+  description: string
+  children: ReactNode
+}) {
+  return (
+    <div className={styles.dangerRow}>
+      <div>
+        <strong>{title}</strong>
+        <p className={styles.dangerCopy}>{description}</p>
+      </div>
+      <ToolbarGroup>{children}</ToolbarGroup>
+    </div>
+  )
+}
+
 export {
   CursorPaginationBar,
   DataTable,

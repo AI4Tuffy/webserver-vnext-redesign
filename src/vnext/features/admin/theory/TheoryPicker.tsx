@@ -24,12 +24,20 @@ function toggle<T>(set: Set<T>, value: T) {
 
 const pageSize = 20
 
-export function TheoryPicker({ questions, onClose, onAdd }: {
+type PickerProps = {
   questions: Question[]
   onClose: () => void
   onAdd: (rows: Question[]) => void
-}) {
+}
+
+export function TheoryPicker(props: PickerProps) {
   const request = useTheoryQuestions()
+  return <QuestionPicker {...props} request={request} />
+}
+
+export function QuestionPicker({ questions, onClose, onAdd, request }: PickerProps & {
+  request: ReturnType<typeof useTheoryQuestions>
+}) {
   const [selected, setSelected] = useState(new Set<number>())
   const [bank, setBank] = useState<Set<string> | null>(null)
   const [type, setType] = useState('')
@@ -38,11 +46,11 @@ export function TheoryPicker({ questions, onClose, onAdd }: {
   const [page, setPage] = useState(1)
   const [count, setCount] = useState('1')
   const [score, setScore] = useState('5')
-  const { banks, points, filtered } = useTheoryPool(request.questions, query, type, bank, tag)
+  const { banks, points, filtered } = useTheoryPool(request.data, query, type, bank, tag)
   const selectedBanks = bank ?? new Set<string>()
   const used = new Set(questions.map(row => row.sourceQuestionId))
   const pool = filtered.filter(item => item.id && !used.has(item.id) && !selected.has(item.id))
-  const choices = request.questions?.filter(q => q.id && selected.has(q.id) && !used.has(q.id)) ?? []
+  const choices = request.data?.filter(q => q.id && selected.has(q.id) && !used.has(q.id)) ?? []
   const current = localPage(filtered, page, pageSize)
 
   return (
@@ -57,7 +65,7 @@ export function TheoryPicker({ questions, onClose, onAdd }: {
     }>
       {request.error ? <DataState title="题库读取失败" error={request.error} action={<ActionButton onClick={() => request.mutate()}>重试</ActionButton>} /> :
         <div className={layout.stack}>
-          {request.questions && request.questions.length >= THEORY_LIMIT && <InlineFeedback>仅在前 {THEORY_LIMIT} 题中选题。</InlineFeedback>}
+          {request.data && request.data.length >= THEORY_LIMIT && <InlineFeedback>仅在前 {THEORY_LIMIT} 题中选题。</InlineFeedback>}
           <FilterBar layout="search">
             <KnowledgeSearch label="搜索理论题目" placeholder="搜索题目、编号或知识点" query={query}
               selected={tag} options={points} loading={request.isLoading} shape="rounded"
@@ -85,7 +93,7 @@ export function TheoryPicker({ questions, onClose, onAdd }: {
             </ActionButton>
             {!!selected.size && <ActionButton size="field" tone="ghost" onClick={() => setSelected(new Set())}>清空勾选</ActionButton>}
           </div>
-          <DataTable caption="共享理论题库" rowKey={q => q.id ?? q.title}
+          <DataTable caption="理论题库选题" rowKey={q => q.id ?? q.title}
             rows={current.rows}
             emptyTitle={request.isLoading ? '正在读取题库' : '没有匹配题目'}
             columns={[

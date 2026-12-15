@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios'
 import { Send } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { Navigate, useParams, useSearchParams } from 'react-router'
 import { TrainingCourseEnrollmentStatus } from '@Api'
 import { TextAreaField } from '../../../shared/FormControls'
 import { ActionButton, ActionLink, InlineFeedback, VNextDialog } from '../../../shared/Interaction'
@@ -15,8 +15,7 @@ import { trainingLearnerApi, useTrainingCourseDetail } from '../api/trainingLear
 import { readPosition } from '../readingPosition'
 import { chapterReadingChoice } from '../training'
 import { CourseFrontispiece } from './CourseFrontispiece'
-import { CourseManagement } from './CourseManagement'
-import { courseManagementTabs, type ManagementTab } from './CourseNavigation'
+import { courseDestination } from './courseRoutes'
 import { CourseSyllabus } from './CourseSyllabus'
 
 const legacySections: Record<string, string> = {
@@ -44,8 +43,8 @@ function CourseWorkspace({ id }: { id: number }) {
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'danger'; message: string } | null>(null)
   const rawTab = params.get('tab')
-  const tabs = course ? courseManagementTabs(course) : []
-  const active = tabs.find((tab) => tab === rawTab)
+  const management = course && courseDestination(course, null)
+  const active = rawTab && course && courseDestination(course, rawTab)
   const isReady = Boolean(course)
   useBookPageReady(isReady)
   useEffect(() => {
@@ -56,13 +55,6 @@ function CourseWorkspace({ id }: { id: number }) {
     next.delete('tab')
     setParams(next, { replace: true, preventScrollReset: true })
   }, [isReady, rawTab, active, params, setParams])
-
-  function selectTab(tab?: ManagementTab) {
-    const next = new URLSearchParams(params)
-    if (tab) next.set('tab', tab)
-    else next.delete('tab')
-    setParams(next, { preventScrollReset: true })
-  }
 
   async function changeEnrollment(withdraw: boolean) {
     if (!course || submitting) return
@@ -109,35 +101,28 @@ function CourseWorkspace({ id }: { id: number }) {
   }
   if (!course) return <DataState description="课程不存在，或当前账户没有查看权限。" title="无法打开课程" />
   const canRead = Boolean(course.canLearn || course.canEdit)
-  const reading = chapterReadingChoice(course, readPosition(user?.userId, course.id)?.chapterId)
+  const preview = Boolean(management && params.get('view') === 'student')
+  const syllabus = preview ? { ...course, canEdit: false } : course
+  const reading = chapterReadingChoice(syllabus, readPosition(user?.userId, course.id)?.chapterId)
 
+  if (active) return <Navigate replace to={active} />
   return (
     <PageShell>
       <CourseFrontispiece
-        course={course}
+        course={preview ? { ...syllabus, totalChapterCount: reading.chapters.length } : course}
+        preview={preview}
         reading={reading}
         canRead={canRead}
-        managing={Boolean(active)}
-        onMode={tabs.length ? (manage) => selectTab(manage ? tabs[0] : undefined) : undefined}
+        management={management}
         submitting={submitting}
         onEnroll={() => setEnrollOpen(true)}
         onCancel={() => changeEnrollment(true)}
       />
       {feedback && !enrollOpen && <InlineFeedback tone={feedback.tone}>{feedback.message}</InlineFeedback>}
-      {!active && course.enrollmentStatus === TrainingCourseEnrollmentStatus.Rejected && (
+      {course.enrollmentStatus === TrainingCourseEnrollmentStatus.Rejected && (
         <InlineFeedback tone="danger">上次报名未通过，可以修改申请理由后重新提交。</InlineFeedback>
       )}
-      {active ? (
-        <CourseManagement
-          course={course}
-          tabs={tabs}
-          active={active}
-          onTab={selectTab}
-          refresh={() => request.mutate()}
-        />
-      ) : (
-        <CourseSyllabus course={course} reading={reading} canRead={canRead} />
-      )}
+      <CourseSyllabus course={syllabus} reading={reading} canRead={canRead} />
       <VNextDialog
         open={enrollOpen}
         title="申请加入课程"

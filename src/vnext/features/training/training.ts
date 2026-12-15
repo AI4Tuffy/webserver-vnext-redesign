@@ -147,3 +147,32 @@ export function formatFileSize(value?: number | null) {
   }
   return `${size >= 10 || index === 0 ? size.toFixed(0) : size.toFixed(1)} ${units[index]}`
 }
+
+// 同级按课程顺序排列。旧数据缺父节点或成环时也保证每章显示一次。
+export function chapterOutline(course: TrainingCourseModel) {
+  const chapters = orderedCourseChapters(course)
+  const ids = new Set(chapters.map((ch) => ch.id))
+  const children = new Map<number, typeof chapters>()
+  for (const ch of chapters) {
+    const parent = ch.parentId && ids.has(ch.parentId) ? ch.parentId : 0
+    if (!children.has(parent)) children.set(parent, [])
+    children.get(parent)!.push(ch)
+  }
+  const rows: ((typeof chapters)[number] & { number: string })[] = []
+  const seen = new Set<number>()
+  function visit(ch: (typeof chapters)[number], number: string) {
+    if (seen.has(ch.id)) return
+    seen.add(ch.id)
+    rows.push({ ...ch, number })
+    children.get(ch.id)?.forEach((child, i) => visit(child, number + '.' + (i + 1)))
+  }
+  let root = 0
+  for (const ch of [...(children.get(0) ?? []), ...chapters]) {
+    if (!seen.has(ch.id)) visit(ch, String(++root))
+  }
+  return rows
+}
+
+export function courseLabs(course: TrainingCourseModel) {
+  return course.challenges ?? course.chapters?.flatMap((ch) => ch.challenges ?? []) ?? []
+}

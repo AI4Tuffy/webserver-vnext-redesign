@@ -138,7 +138,7 @@ export function TrainingPage() {
             </ActionButton>
           )}
           {isTeacher && (
-            <ActionLink icon={<Plus aria-hidden size={16} />} shape="pill" size="sm" to="/training/courses/new">
+            <ActionLink icon={<Plus aria-hidden size={16} />} shape="pill" size="sm" to="/admin/courses/new">
               新建课程
             </ActionLink>
           )}

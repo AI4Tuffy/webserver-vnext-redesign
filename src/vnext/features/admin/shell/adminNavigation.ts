@@ -35,7 +35,7 @@ export const adminNavigation: AdminModule[] = [
     items: [
       { label: '练习题库', route: '/admin/exercises', icon: Dumbbell },
       { label: '理论题库', route: '/admin/theory-bank', icon: BookOpenCheck },
-      { label: '我讲授的课程', route: '/training?scope=teaching', icon: GraduationCap },
+      { label: '课程管理', route: '/admin/courses', icon: GraduationCap },
     ],
   },
   {

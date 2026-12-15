@@ -60,7 +60,7 @@
     },
     "legacyCssSelectorBudgets": {
       "src/vnext/app/VNextState.module.css": 5,
-      "src/vnext/features/admin/games/AdminGameInfoPage.module.css": 4,
+      "src/vnext/features/admin/games/AdminGameInfoPage.module.css": 2,
       "src/vnext/features/admin/games/GameDialogs.module.css": 3,
       "src/vnext/features/admin/games/challenges/AdminChallengeEditorPage.module.css": 15,
       "src/vnext/features/admin/games/challenges/ChallengeEditorPanels.module.css": 12,

@@ -386,3 +386,20 @@ test('混合赛试卷、轮次、实例与演练场景对应已审核的队伍�
     assert.equal((await member(path, 'PUT')).status, 405)
   }
 })
+
+test('课程工作台的目录、题库与课后测验相符，演示接口拒绝管理写入', async (t) => {
+  const { get, guest, member } = await preview(t)
+  const path = '/api/admin/training/courses'
+  assert.equal((await guest(path)).status, 401)
+  const courses = await get(path)
+  const course = await get(path + '/1')
+  assert.equal(courses.find(c => c.id === 1).chapterCount, course.chapters.length)
+  const draft = course.chapters.find(ch => ch.parentId && !ch.isPublished)
+  assert.equal((await get('/api/training/courses/1/chapters/' + draft.id)).title, draft.title)
+  assert.ok(!(await get('/api/training/courses/1')).chapters.some(ch => ch.id === draft.id))
+  const bank = await get(path + '/1/theory-questions')
+  const paper = await get(path + '/1/chapters/1/theory-paper')
+  assert.equal(paper.questions.length, course.chapters.find(ch => ch.id === 1).theoryPaper.questionCount)
+  assert.ok(paper.questions.every(q => bank.some(source => source.id === q.sourceQuestionId)))
+  assert.equal((await member(path + '/1', 'PUT')).status, 405)
+})

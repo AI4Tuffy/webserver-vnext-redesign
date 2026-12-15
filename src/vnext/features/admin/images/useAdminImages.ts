@@ -57,24 +57,6 @@ export function useDockerRegistry() {
   }
 }
 
-export function imageTypeLabel(type: ImageType) {
-  if (type === ImageType.Docker) return 'Docker'
-  if (type === ImageType.Qcow2) return 'QCOW2'
-  if (type === ImageType.Ova) return 'OVA'
-  return 'VMDK'
-}
-
-export function imageOsLabel(os: OSType) {
-  return os === OSType.Windows ? 'Windows' : 'Linux'
-}
-
-export function imageStatusMeta(status: ImageStatus) {
-  if (status === ImageStatus.Ready) return { label: '可用', tone: 'success' as const, active: false }
-  if (status === ImageStatus.Importing) return { label: '处理中', tone: 'info' as const, active: true }
-  if (status === ImageStatus.Error) return { label: '异常', tone: 'danger' as const, active: false }
-  return { label: '删除中', tone: 'warning' as const, active: true }
-}
-
 export function formatBytes(value: number) {
   if (!value) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
